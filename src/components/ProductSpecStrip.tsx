@@ -71,62 +71,80 @@ export const ProductSpecStrip: React.FC<ProductSpecStripProps> = ({
       <div
         className={`grid ${
           overlay
-            ? 'grid-cols-[minmax(0,1.05fr)_minmax(0,1.05fr)_minmax(0,0.85fr)_minmax(0,0.7fr)] gap-x-3 gap-y-1.5 border-t border-[#111111]/18 pt-2'
+            ? 'grid-cols-[minmax(0,1.05fr)_minmax(0,1.05fr)_minmax(0,0.85fr)_minmax(0,0.7fr)] gap-x-3 gap-y-0.5 border-t border-[#111111]/18 pt-1.5'
             : compact
               ? 'grid-cols-3 gap-x-2 gap-y-1 border-y border-[#E8E6E0] py-1.5'
               : 'grid-cols-[minmax(0,1.05fr)_minmax(0,1.05fr)_minmax(0,0.85fr)_minmax(0,0.7fr)] gap-x-4 gap-y-2 border-y border-[#E8E6E0] py-2.5'
         }`}
       >
-        {fields.map((field) => (
-          <div
-            key={field.label}
-            className={`min-w-0 ${field.spanClass} py-0.5`}
-          >
-            <span
-              className={`block ${
-                overlay
-                  ? 'font-mono text-[7.5px] font-medium uppercase tracking-[0.12em] text-[#4E4C47]'
-                  : compact
-                    ? 'text-[7.5px] text-[#85837F]'
-                    : 'text-[9px] font-semibold tracking-wide text-[#555555]'
-              }`}
+        {fields.map((field) => {
+          if (overlay && field.label === 'Fabric Content') {
+            return (
+              <div
+                key={field.label}
+                className="col-span-4 flex min-w-0 flex-wrap items-baseline gap-x-1.5 pt-0.5 leading-tight"
+              >
+                <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.09em] text-[#2B2926]">
+                  {field.label}:
+                </span>
+                <span className="font-sans text-[11.5px] font-semibold leading-tight text-[#0A0A0A]">
+                  {field.value || '—'}
+                </span>
+              </div>
+            );
+          }
+
+          return (
+            <div
+              key={field.label}
+              className={`min-w-0 ${field.spanClass} ${overlay ? 'py-0' : 'py-0.5'}`}
             >
-              {field.label}
-            </span>
-            {field.label === 'Fabric Code' && onSelectFabricCode ? (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onSelectFabricCode(item.specs.fabricRollRef)}
-                className={`mt-0.5 block max-w-full text-left leading-snug text-[#0A0A0A] underline decoration-[#6E6C65] underline-offset-2 hover:decoration-[#0A0A0A] disabled:no-underline cursor-pointer ${
-                  field.mono ? 'font-mono tabular-nums' : 'font-sans'
-                } ${
-                  overlay
-                    ? 'text-[10.5px] font-semibold'
-                    : compact
-                      ? 'text-[8px]'
-                      : 'text-[12px] font-bold'
-                }`}
-              >
-                {field.value || '—'}
-              </button>
-            ) : (
               <span
-                className={`mt-0.5 block leading-snug text-[#0A0A0A] ${
-                  field.mono ? 'font-mono tabular-nums' : 'font-sans'
-                } ${
+                className={`block leading-none ${
                   overlay
-                    ? 'text-[10.5px] font-semibold'
+                    ? 'font-mono text-[9.5px] font-medium uppercase tracking-[0.09em] text-[#2B2926]'
                     : compact
-                      ? 'text-[8px]'
-                      : 'text-[12px] font-bold'
+                      ? 'text-[8.5px] text-[#55524B]'
+                      : 'text-[9.5px] font-semibold tracking-wide text-[#45423C]'
                 }`}
               >
-                {field.value || '—'}
+                {field.label}
               </span>
-            )}
-          </div>
-        ))}
+              {field.label === 'Fabric Code' && onSelectFabricCode ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onSelectFabricCode(item.specs.fabricRollRef)}
+                  className={`mt-0.5 block max-w-full text-left leading-tight text-[#0A0A0A] underline decoration-[#6E6C65] underline-offset-2 hover:decoration-[#0A0A0A] disabled:no-underline cursor-pointer ${
+                    field.mono ? 'font-mono tabular-nums' : 'font-sans'
+                  } ${
+                    overlay
+                      ? 'text-[11.5px] font-semibold'
+                      : compact
+                        ? 'text-[9px]'
+                        : 'text-[12px] font-bold'
+                  }`}
+                >
+                  {field.value || '—'}
+                </button>
+              ) : (
+                <span
+                  className={`mt-0.5 block leading-tight text-[#0A0A0A] ${
+                    field.mono ? 'font-mono tabular-nums' : 'font-sans'
+                  } ${
+                    overlay
+                      ? 'text-[11.5px] font-semibold'
+                      : compact
+                        ? 'text-[9px]'
+                        : 'text-[12px] font-bold'
+                  }`}
+                >
+                  {field.value || '—'}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* Fabric Family & Cross-Reference Path */}

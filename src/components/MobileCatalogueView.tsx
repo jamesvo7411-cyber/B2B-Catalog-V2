@@ -246,28 +246,6 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       folioCode: 'P.02B',
     });
 
-    // 2 .. productOffset - 1: Fabric Swatch Library
-    for (let s = 2; s < productOffset; s++) {
-      const code = fabrics[s - 2]?.fabricCode ?? `Fabric ${s - 1}`;
-      const pNum = String(s + 1).padStart(2, '0');
-      list.push({
-        id: `${s}-verso`,
-        spreadIndex: s,
-        side: 'verso',
-        sectionId: 'fabrics',
-        shortTitle: `Fabric ${code} · Specs`,
-        folioCode: `P.${pNum}A`,
-      });
-      list.push({
-        id: `${s}-recto`,
-        spreadIndex: s,
-        side: 'recto',
-        sectionId: 'fabrics',
-        shortTitle: `Fabric ${code} · Colorways`,
-        folioCode: `P.${pNum}B`,
-      });
-    }
-
     // Products: Two authentic A4 leaves per garment (Hero Verso + Specs/Details Recto)
     garments.forEach((item, idx) => {
       const s = productOffset + idx;
@@ -291,6 +269,30 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         folioCode: `P.${pNum}B`,
       });
     });
+
+    // Fabric Swatch Library (after Men's & Women's Collections, before Technical Information)
+    const fabricOffset = navMap?.fabricOffset ?? productOffset + garments.length;
+    for (let i = 0; i < fabrics.length; i++) {
+      const s = fabricOffset + i;
+      const code = fabrics[i]?.fabricCode ?? `Fabric ${i + 1}`;
+      const pNum = String(s + 1).padStart(2, '0');
+      list.push({
+        id: `${s}-verso`,
+        spreadIndex: s,
+        side: 'verso',
+        sectionId: 'fabrics',
+        shortTitle: `Fabric ${code} · Specimen`,
+        folioCode: `P.${pNum}A`,
+      });
+      list.push({
+        id: `${s}-recto`,
+        spreadIndex: s,
+        side: 'recto',
+        sectionId: 'fabrics',
+        shortTitle: `Fabric ${code} · Shades & Styles`,
+        folioCode: `P.${pNum}B`,
+      });
+    }
 
     // Penultimate spread: Size Charts
     const sizeSpread = totalSpreads - 2;
@@ -498,10 +500,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   }, [isFullscreen, mode]);
 
   const fitScale = useMemo(() => {
-    const availW = Math.max(220, slotSize.w - 12);
-    const topBottomPad = isFullscreen ? 10 : 12;
+    const availW = Math.max(220, slotSize.w - 4);
+    const topBottomPad = isFullscreen ? 6 : 8;
     const availH = Math.max(220, slotSize.h - topBottomPad);
-    const raw = Math.min(availW / LEAF_W, availH / LEAF_H, 1.16);
+    const raw = Math.min(availW / LEAF_W, availH / LEAF_H, 1.18);
     return Math.round(Math.max(0.32, raw) * 1000) / 1000;
   }, [slotSize.w, slotSize.h, isFullscreen]);
 
@@ -1219,8 +1221,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           isZoomed
             ? 'items-start justify-start overflow-auto p-2 pb-4'
             : isFullscreen
-              ? 'items-center justify-center overflow-hidden px-1.5 py-1'
-              : 'items-center justify-center overflow-hidden px-1.5 py-1.5'
+              ? 'items-center justify-center overflow-hidden px-0.5 py-0.5'
+              : 'items-center justify-center overflow-hidden px-0.5 py-1'
         }`}
       >
 
@@ -1541,10 +1543,12 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {Array.from({ length: totalSpreads }, (_, idx) => {
                 const isCurrent = idx === bookPage;
+                const fabricOffset = navMap?.fabricOffset ?? productOffset + garments.length;
+                const fabricCount = navMap?.orderedFabrics.length ?? 0;
                 const isProd = idx >= productOffset && idx < productOffset + garments.length;
                 const prod = isProd ? garments[idx - productOffset] : null;
-                const isSwatch = idx >= 2 && idx < productOffset;
-                const swatch = isSwatch ? navMap?.orderedFabrics[idx - 2] : null;
+                const isSwatch = idx >= fabricOffset && idx < fabricOffset + fabricCount;
+                const swatch = isSwatch ? navMap?.orderedFabrics[idx - fabricOffset] : null;
                 const swatchHero = swatch
                   ? getPreferredFactoryFabricImage(swatch.fabricCode, fabricColorImages)
                   : undefined;

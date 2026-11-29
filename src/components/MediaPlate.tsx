@@ -20,7 +20,7 @@ interface MediaPlateProps {
   displayScale?: number;
   topOverlay?: React.ReactNode;
   imageOverlay?: React.ReactNode;
-  overlayMode?: 'gradient' | 'card';
+  overlayMode?: 'gradient' | 'card' | 'tag';
   customActionLabel?: string;
   onCustomClick?: () => void;
   onReplaceFile?: (slotKey: MediaSlotKey, dataUrl: string) => void;
@@ -427,8 +427,26 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
 
         {imageOverlay && (
           overlayMode === 'card' ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#F7F6F2]/94 via-[#F7F6F2]/76 via-58% to-transparent px-4 pb-3.5 pt-20 text-[#0A0A0A] sm:px-5 sm:pb-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#F7F6F2]/94 via-[#F7F6F2]/80 via-65% to-transparent px-4 pb-2.5 pt-9 text-[#0A0A0A] sm:px-5 sm:pb-3 sm:pt-10">
               <div className="pointer-events-auto">{imageOverlay}</div>
+            </div>
+          ) : overlayMode === 'tag' ? (
+            <div
+              className={`pointer-events-none absolute flex items-end justify-between gap-2 ${
+                slotKey === 'swatch'
+                  ? 'inset-x-1.5 bottom-1.5 z-20 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100'
+                  : 'inset-x-2.5 bottom-2.5 z-10'
+              }`}
+            >
+              <div
+                className={
+                  slotKey === 'swatch'
+                    ? 'pointer-events-none max-w-full group-hover:pointer-events-auto group-focus-within:pointer-events-auto'
+                    : 'pointer-events-auto max-w-full'
+                }
+              >
+                {imageOverlay}
+              </div>
             </div>
           ) : (
             <div
@@ -535,10 +553,12 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
         {/* Non-overlapping Workbench Action Pill Group (when not actively cropping) */}
         {interactive && hasImage && !cropMode && (
           <div
-            className={`no-print absolute z-20 flex items-center gap-1.5 transition-opacity duration-200 ${
+            className={`no-print absolute z-20 flex flex-wrap items-center gap-1 transition-opacity duration-200 ${
               overlayMode === 'card'
                 ? 'top-3 right-3 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'
-                : 'top-2 left-2 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'
+                : slotKey === 'swatch'
+                  ? 'top-1.5 left-1.5 right-1.5 pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100'
+                  : 'top-2 left-2 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'
             }`}
           >
             {canReframe && (
@@ -550,9 +570,11 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
                   setCropMode(true);
                 }}
                 aria-label={`Move and crop ${titleLabel}`}
-                className="inline-flex items-center gap-1 border border-[#DCDAD3] bg-white/95 px-2 py-1 text-[9.5px] font-medium text-[#111111] shadow-xs transition-colors hover:border-[#0A0A0A] hover:bg-white cursor-pointer"
+                className={`inline-flex items-center gap-1 border border-[#DCDAD3] bg-white/95 font-medium text-[#111111] shadow-xs transition-colors hover:border-[#0A0A0A] hover:bg-white cursor-pointer ${
+                  slotKey === 'swatch' ? 'px-1.5 py-0.5 text-[8px]' : 'px-2 py-1 text-[9.5px]'
+                }`}
               >
-                <Crop className="h-3 w-3" />
+                <Crop className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
                 <span>{hasCustomFraming ? 'Framed' : 'Move / Crop'}</span>
               </button>
             )}
@@ -563,21 +585,23 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
                 event.stopPropagation();
                 handlePlateClick();
               }}
-              className="inline-flex items-center gap-1 border border-[#DCDAD3] bg-white/95 px-2 py-1 text-[9.5px] font-medium text-[#111111] shadow-xs transition-colors hover:border-[#0A0A0A] hover:bg-white cursor-pointer"
+              className={`inline-flex items-center gap-1 border border-[#DCDAD3] bg-white/95 font-medium text-[#111111] shadow-xs transition-colors hover:border-[#0A0A0A] hover:bg-white cursor-pointer ${
+                slotKey === 'swatch' ? 'px-1.5 py-0.5 text-[8.5px]' : 'px-2 py-1 text-[9.5px]'
+              }`}
             >
               {onCustomClick ? (
                 <>
-                  <Palette className="h-3 w-3" />
+                  <Palette className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
                   <span>{customActionLabel || 'Switch color'}</span>
                 </>
               ) : editMode && editable ? (
                 <>
-                  <Replace className="h-3 w-3" />
+                  <Replace className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
                   <span>Replace</span>
                 </>
               ) : (
                 <>
-                  <Maximize2 className="h-3 w-3" />
+                  <Maximize2 className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
                   <span>Inspect</span>
                 </>
               )}
@@ -588,7 +612,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
 
       {/* Editorial figure caption — strictly unboxed metadata with typographic separator */}
       {!compact && (
-        <figcaption className="mt-2.5 flex items-baseline justify-between gap-4 border-t border-[#F0F0F0] pt-2">
+        <figcaption className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-[#F0F0F0] pt-1.5">
           <span className="font-serif text-[13px] italic text-[#404040] leading-snug">
             {slot.caption}
           </span>

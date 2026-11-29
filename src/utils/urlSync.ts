@@ -148,7 +148,7 @@ export function buildCatalogueShareUrl(opts: {
   }
 
   if (opts.section === 'flipbook') {
-    const { productOffset, orderedGarments, orderedFabrics } = opts.navMap;
+    const { productOffset, fabricOffset, orderedGarments, orderedFabrics } = opts.navMap;
     if (
       opts.bookPage >= productOffset &&
       opts.bookPage < productOffset + orderedGarments.length
@@ -158,8 +158,11 @@ export function buildCatalogueShareUrl(opts: {
         params.set('style', garment.sku);
       }
       params.set('page', String(opts.bookPage + 1));
-    } else if (opts.bookPage >= 2 && opts.bookPage < productOffset) {
-      const fabric = orderedFabrics[opts.bookPage - 2];
+    } else if (
+      opts.bookPage >= fabricOffset &&
+      opts.bookPage < fabricOffset + orderedFabrics.length
+    ) {
+      const fabric = orderedFabrics[opts.bookPage - fabricOffset];
       if (fabric) {
         params.set('fabric', fabric.fabricCode);
       }

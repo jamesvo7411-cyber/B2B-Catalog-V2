@@ -22,25 +22,19 @@ import {
   METALLIC_THEMES,
   PRINT_PRODUCTION_SPEC,
 } from '../data/garments';
-import {
-  getFactoryColorImageKey,
-  getPreferredFactoryFabricImage,
-} from '../data/factoryFabricColors';
 import { readImageFileAsDataUrl } from '../utils/media';
 import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
 import {
   buildCatalogueNavigationMap,
-  getFabricFamilyName,
   type CatalogueNavigationMap,
   type SectionId,
 } from '../utils/catalogueOrder';
-import {
-  displayBuyerProductTitle,
-  getBuyerVisibleValue,
-  hasIncompleteFabricComposition,
-} from '../utils/productDisplay';
+import { displayBuyerProductTitle } from '../utils/productDisplay';
 import { RunningHeader } from './CatalogueNavigation';
-import { FabricColorwayTile } from './FabricColorwayTile';
+import {
+  FabricEditorialRectoBody,
+  FabricEditorialVersoBody,
+} from './FabricEditorialSpread';
 import { GarmentSpread, type SpreadLeafSide } from './GarmentSpread';
 import { SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
 
@@ -107,11 +101,14 @@ const LeafShell: React.FC<{
   children,
 }) => {
   const isVerso = side === 'verso';
+  const isMobileDisplay = useMobileDisplayMode();
 
   return (
     <div
-      className={`relative flex h-[842px] min-h-0 flex-col justify-between overflow-hidden ${bgClass} py-6 ${
-        isVerso ? 'pl-8 pr-12' : 'pl-12 pr-8'
+      className={`relative flex h-[842px] min-h-0 flex-col justify-between overflow-hidden ${bgClass} ${
+        isMobileDisplay
+          ? 'px-5 py-5'
+          : `py-6 ${isVerso ? 'pl-8 pr-12' : 'pl-12 pr-8'}`
       }`}
     >
       {/* Physical Binding Spine Crease Shadow */}
@@ -119,7 +116,7 @@ const LeafShell: React.FC<{
         aria-hidden="true"
         className={`${
           isVerso ? 'spine-verso-shadow right-0' : 'spine-recto-shadow left-0'
-        } pointer-events-none absolute inset-y-0 block w-14`}
+        } pointer-events-none absolute inset-y-0 block ${isMobileDisplay ? 'w-5 opacity-45' : 'w-14'}`}
       />
 
       {/* Optional Print Safe-Zone Guide (14mm outer / 18mm inner spine gutter) */}
@@ -127,13 +124,17 @@ const LeafShell: React.FC<{
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute top-4 bottom-4 border border-dashed border-[var(--metallic-soft)]/70 ${
-            isVerso ? 'left-4 right-8' : 'left-8 right-4'
+            isMobileDisplay
+              ? 'inset-x-3'
+              : isVerso
+                ? 'left-4 right-8'
+                : 'left-8 right-4'
           }`}
         />
       )}
 
       {/* Leaf Running Header */}
-      <div className="relative z-10 mb-3 shrink-0">
+      <div className="relative z-10 mb-2.5 shrink-0">
         <RunningHeader
           sectionId={sectionId}
           categoryLabel={categoryLabel}
@@ -147,7 +148,7 @@ const LeafShell: React.FC<{
       <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-start">{children}</div>
 
       {/* Leaf Outer Folio Footer */}
-      <div className="relative z-10 mt-3 shrink-0 flex items-center justify-between border-t border-[#EFEFEF] pt-2 font-mono text-[10px] text-[#8A8A8A] tabular-nums">
+      <div className="relative z-10 mt-2.5 shrink-0 flex items-center justify-between border-t border-[#E5E3DC] pt-2 font-mono text-[10.5px] text-[#55524B] tabular-nums">
         <span>{footerLeft}</span>
         <span>{footerRight}</span>
       </div>
@@ -203,6 +204,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
   const swatchPrograms = effectiveNavMap.orderedFabrics;
   const swatchSpreadCount = swatchPrograms.length;
   const productOffset = effectiveNavMap.productOffset;
+  const fabricOffset = effectiveNavMap.fabricOffset;
   const effectiveTotalSpreads = totalSpreads || effectiveNavMap.totalSpreads;
   const menItems = orderedGarments.filter((g) => g.gender === 'Men');
   const womenItems = orderedGarments.filter((g) => g.gender === 'Women');
@@ -370,7 +372,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     <div className="flex items-center gap-3 text-[11px] text-[#55534E]">
                       <button
                         type="button"
-                        onClick={() => onGoToPage(2)}
+                        onClick={() => onGoToPage(fabricOffset)}
                         className="underline decoration-[#D4D1CA] underline-offset-4 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
                       >
                         Fabrics
@@ -880,7 +882,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
             </div>
             <div className="grid grid-cols-3 gap-x-3.5 gap-y-1.5">
               {swatchPrograms.map((prog) => {
-                const targetPage = effectiveNavMap.fabricPageByCode.get(prog.fabricCode) ?? 2;
+                const targetPage = effectiveNavMap.fabricPageByCode.get(prog.fabricCode) ?? fabricOffset;
                 return canInteract ? (
                   <button
                     key={prog.fabricCode}
@@ -919,394 +921,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
   }
 
   /* ========================================================================
-     FABRIC LIBRARY: ONE TWO-PAGE SPREAD PER FABRIC FAMILY
-     ======================================================================== */
-  if (pageIndex >= 2 && pageIndex < productOffset) {
-    const swatchSpreadNum = pageIndex - 1;
-    const program = swatchPrograms[pageIndex - 2];
-    if (!program) return null;
-
-    const heroImage = getPreferredFactoryFabricImage(program.fabricCode, fabricColorImages);
-    const linkedProducts = program.linkedIndices.flatMap((styleIndex, linkedIndex) => {
-      const garment = garments.find((item) => item.index === styleIndex);
-      return garment ? [{ garment, sku: program.linkedSkus[linkedIndex] }] : [];
-    });
-    const uniqueLotGsm = new Set(
-      program.factoryColors.map((color) => color.lotWeightGsm.trim()).filter(Boolean)
-    );
-    const uniqueLotWidths = new Set(
-      program.factoryColors.map((color) => color.lotWidth.trim()).filter(Boolean)
-    );
-    const hasLotVariation = uniqueLotGsm.size > 1 || uniqueLotWidths.size > 1;
-    const programCategories = Array.from(
-      new Set(linkedProducts.map(({ garment }) => garment.category))
-    ).join(' · ');
-    const programGenders = Array.from(
-      new Set(linkedProducts.map(({ garment }) => garment.gender))
-    ).join(' / ');
-    const shadeCount = program.factoryColors.length;
-    const getAdaptiveColorwayGrid = (
-      count: number
-    ): { gridClass: string; getSpan: (index: number) => string } => {
-      switch (count) {
-        case 1:
-          return { gridClass: 'grid-cols-1 grid-rows-1', getSpan: () => '' };
-        case 2:
-          return { gridClass: 'grid-cols-1 grid-rows-2 gap-3.5', getSpan: () => '' };
-        case 3:
-          return {
-            gridClass: 'grid-cols-2 grid-rows-2 gap-3',
-            getSpan: (i) => (i === 0 ? 'col-span-2' : ''),
-          };
-        case 4:
-          return { gridClass: 'grid-cols-2 grid-rows-2 gap-3', getSpan: () => '' };
-        case 5:
-          return {
-            gridClass: 'grid-cols-6 grid-rows-2 gap-2.5',
-            getSpan: (i) => (i < 2 ? 'col-span-3' : 'col-span-2'),
-          };
-        case 6:
-          return { gridClass: 'grid-cols-2 grid-rows-3 gap-2.5', getSpan: () => '' };
-        case 7:
-          return {
-            gridClass: 'grid-cols-6 grid-rows-3 gap-2.5',
-            getSpan: (i) => (i < 4 ? 'col-span-3' : 'col-span-2'),
-          };
-        case 8:
-          return {
-            gridClass: 'grid-cols-6 grid-rows-3 gap-2.5',
-            getSpan: (i) => (i < 2 ? 'col-span-3' : 'col-span-2'),
-          };
-        case 9:
-          return { gridClass: 'grid-cols-3 grid-rows-3 gap-2.5', getSpan: () => '' };
-        case 10:
-          return {
-            gridClass: 'grid-cols-6 grid-rows-4 gap-2',
-            getSpan: (i) => (i < 4 ? 'col-span-3' : 'col-span-2'),
-          };
-        case 11:
-          return {
-            gridClass: 'grid-cols-6 grid-rows-4 gap-2',
-            getSpan: (i) => (i < 2 ? 'col-span-3' : 'col-span-2'),
-          };
-        case 12:
-          return { gridClass: 'grid-cols-3 grid-rows-4 gap-2', getSpan: () => '' };
-        case 13:
-          return {
-            gridClass: 'grid-cols-12 grid-rows-4 gap-2',
-            getSpan: (i) => (i < 9 ? 'col-span-4' : 'col-span-3'),
-          };
-        case 14:
-          return {
-            gridClass: 'grid-cols-12 grid-rows-4 gap-2',
-            getSpan: (i) => (i < 6 ? 'col-span-4' : 'col-span-3'),
-          };
-        case 15:
-          return {
-            gridClass: 'grid-cols-12 grid-rows-4 gap-2',
-            getSpan: (i) => (i < 3 ? 'col-span-4' : 'col-span-3'),
-          };
-        case 16:
-          return { gridClass: 'grid-cols-4 grid-rows-4 gap-2', getSpan: () => '' };
-        default:
-          return { gridClass: 'grid-cols-4 auto-rows-fr gap-2', getSpan: () => '' };
-      }
-    };
-    const adaptiveColorwayGrid = getAdaptiveColorwayGrid(shadeCount);
-    const isExpandedTile = shadeCount <= 8;
-
-    const spreadPadded = String(pageIndex + 1).padStart(2, '0');
-    const fabricFamilyName = getFabricFamilyName(program.fabricCode);
-
-    const renderFabricLeaf = (leafSide: 'verso' | 'recto') => (
-      <LeafShell
-        side={leafSide}
-        showSafeZones={showGuides}
-        sectionId="fabrics"
-        categoryLabel={
-          leafSide === 'verso'
-            ? `${program.fabricCode} · ${program.colorCount} SHADES`
-            : `${program.fabricCode} · COLORWAYS`
-        }
-        pageLabel={`P.${spreadPadded}${leafSide === 'verso' ? 'A' : 'B'}`}
-        rightContext={
-          leafSide === 'verso'
-            ? `SWATCH ${String(swatchSpreadNum).padStart(2, '0')}/${String(swatchSpreadCount).padStart(2, '0')}`
-            : !isWorkbench
-              ? 'COLORWAYS'
-              : 'PANTONE TCX ARCHIVE'
-        }
-        onSectionClick={canInteract ? () => onGoToPage(2) : undefined}
-        footerLeft={`P. ${spreadPadded}${leafSide === 'verso' ? 'A' : 'B'}`}
-        footerRight={leafSide === 'verso' ? 'FABRIC SPECIFICATION' : 'COLORWAY GALLERY'}
-      >
-        {leafSide === 'verso' ? (
-          <div className="flex flex-1 flex-col justify-between gap-2.5 overflow-hidden">
-            <div className="space-y-2.5">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--metallic-strong)]">
-                    Fabric Family · {fabricFamilyName}
-                  </p>
-                  <h2 className="mt-1 font-serif text-4xl font-normal leading-none tracking-tight text-[#111111]">
-                    {program.fabricCode}
-                  </h2>
-                </div>
-                {programGenders && (
-                  <span className="font-mono text-[9px] font-semibold uppercase tracking-wider text-[#66645F]">
-                    {programGenders}
-                  </span>
-                )}
-              </div>
-
-              {heroImage ? (
-                <div>
-                  <div
-                    className={`${
-                      linkedProducts.length >= 5 ? 'aspect-[16/9]' : 'aspect-[16/10]'
-                    } w-full overflow-hidden bg-[#F5F4F0]`}
-                  >
-                    <img
-                      src={resolveMobileDisplayUrl(heroImage.imageUrl, isMobileDisplay)}
-                      alt={`${program.fabricCode} close-up fabric texture`}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full scale-[1.65] object-cover"
-                    />
-                  </div>
-                  <div className="mt-1.5 flex items-baseline justify-between gap-2 font-mono text-[9px] font-semibold uppercase tracking-wide text-[#33322F]">
-                    <span>Fabric Image</span>
-                    <span className="text-[8px] font-medium text-[#77756F]">
-                      Macro Weave · {heroImage.colorName}
-                    </span>
-                  </div>
-                </div>
-              ) : !isWorkbench ? (
-                <div
-                  className={`flex ${
-                    linkedProducts.length >= 5 ? 'aspect-[16/9]' : 'aspect-[16/10]'
-                  } w-full flex-col items-center justify-center bg-[#FAF9F5] px-4 text-center`}
-                >
-                  <p className="font-serif text-2xl font-normal tracking-tight text-[#3E3C37]">
-                    {fabricFamilyName}
-                  </p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#77756F]">
-                    {program.fabricCode}
-                  </p>
-                </div>
-              ) : (
-                <div>
-                  <div
-                    className={`flex ${
-                      linkedProducts.length >= 5 ? 'aspect-[16/9]' : 'aspect-[16/10]'
-                    } w-full flex-col items-center justify-center border border-dashed border-[#D8D6D0] bg-[#FAF9F5] px-4 text-center`}
-                  >
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#33322F]">
-                      Fabric hero image not supplied
-                    </p>
-                    <p className="mt-1 max-w-[36ch] text-[10px] leading-relaxed text-[#68665F]">
-                      Add a verified {program.fabricCode} fabric drape in the Fabric Library.
-                    </p>
-                  </div>
-                  <p className="mt-1.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-[#33322F]">
-                    Fabric Image
-                  </p>
-                </div>
-              )}
-
-              {(() => {
-                const compositionIsIncomplete = hasIncompleteFabricComposition(
-                  program.dataFlags
-                );
-                const composition = compositionIsIncomplete
-                  ? undefined
-                  : getBuyerVisibleValue(program.composition);
-                const weight = getBuyerVisibleValue(program.weightGsm);
-                const width = getBuyerVisibleValue(program.fabricWidth);
-                const visibleSpecs = !isWorkbench
-                  ? [
-                      ...(composition ? [{ label: 'Fabric content', value: composition }] : []),
-                      ...(weight ? [{ label: 'Weight', value: weight }] : []),
-                      ...(width ? [{ label: 'Roll width', value: width }] : []),
-                    ]
-                  : [
-                      { label: 'Fabric content', value: program.composition || 'Not listed' },
-                      { label: 'Weight', value: program.weightGsm || 'Not listed' },
-                      { label: 'Roll width', value: program.fabricWidth || 'Not listed' },
-                    ];
-                return visibleSpecs.length > 0 ? (
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-y border-[#EAE8E3] py-2 text-[10px]">
-                    {visibleSpecs.map(({ label, value }) => (
-                      <div
-                        key={label}
-                        className={label === 'Fabric content' ? 'col-span-2' : undefined}
-                      >
-                        <dt className="font-mono text-[8px] font-semibold uppercase tracking-wide text-[#77756F]">
-                          {label}
-                        </dt>
-                        <dd className="mt-0.5 font-mono text-[12px] font-bold leading-snug text-[#111111] tabular-nums">
-                          {value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null;
-              })()}
-
-              <div className="grid grid-cols-3 gap-2 border-b border-[#EAE8E3] pb-2 text-[9.5px]">
-                <div className="col-span-2">
-                  <p className="font-mono text-[8px] font-semibold uppercase tracking-wide text-[#77756F]">
-                    Program coverage
-                  </p>
-                  <p className="mt-0.5 truncate font-medium text-[#111111]">
-                    {programCategories || (!isWorkbench ? '' : 'Core garment line')}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-mono text-[8px] font-semibold uppercase tracking-wide text-[#77756F]">
-                    {!isWorkbench ? 'Available shades' : 'Verified shades'}
-                  </p>
-                  <p className="mt-0.5 font-mono font-bold text-[#111111] tabular-nums">
-                    {shadeCount} {shadeCount === 1 ? 'shade' : 'shades'}
-                  </p>
-                </div>
-              </div>
-
-              {(isWorkbench || getBuyerVisibleValue(program.stretchFeelNote)) && (
-              <div>
-                <h3 className="font-mono text-[9px] font-bold uppercase tracking-wide text-[#33322F]">
-                  Fabric characteristics
-                </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#55534E]">
-                  {getBuyerVisibleValue(program.stretchFeelNote) ||
-                    (!isWorkbench ? '' : 'No fabric characteristic note supplied.')}
-                </p>
-                {isWorkbench && hasLotVariation && (
-                  <p className="mt-1.5 border-t border-[#EAE8E3] pt-1 text-[9px] leading-snug text-[#68665F]">
-                    Factory color-lot GSM or width entries vary; confirm the selected shade and lot before ordering.
-                  </p>
-                )}
-                {isWorkbench && program.dataFlags[0] && (
-                  <p className="mt-1 border-t border-[#EAE8E3] pt-1 text-[9px] leading-snug text-[#68665F]">
-                    {program.dataFlags[0]}
-                  </p>
-                )}
-              </div>
-              )}
-            </div>
-
-            <section className="border-t border-[#EAE8E3] pt-2">
-              <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <h3 className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#33322F]">
-                  Used By
-                </h3>
-                <span className="font-mono text-[8px] text-[#77756F] tabular-nums">
-                  {linkedProducts.length} {linkedProducts.length === 1 ? 'style' : 'styles'}
-                </span>
-              </div>
-              <div
-                className={`grid gap-y-1 ${
-                  linkedProducts.length > 6
-                    ? 'grid-cols-3 gap-x-3'
-                    : 'grid-cols-2 gap-x-4'
-                }`}
-              >
-                {linkedProducts.map(({ garment, sku }) => {
-                  const targetPage = effectiveNavMap.garmentPageById.get(garment.id) ?? productOffset;
-                  const garmentLabel = !isWorkbench
-                    ? displayBuyerProductTitle(garment.title)
-                    : garment.title;
-                  return canInteract ? (
-                    <button
-                      key={garment.id}
-                      type="button"
-                      onClick={() => onGoToPage(targetPage)}
-                      className="group border-b border-[#EFECE6] pb-1 text-left transition-colors hover:border-[#111111] cursor-pointer"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono text-[9.5px] font-bold text-[#111111]">
-                          {sku}
-                        </span>
-                        <span className="font-mono text-[8.5px] font-semibold text-[#66645F] tabular-nums group-hover:text-[#0A0A0A]">
-                          P.{String(targetPage + 1).padStart(2, '0')}
-                        </span>
-                      </div>
-                      <p className="truncate text-[9.5px] text-[#4E4C47] group-hover:text-[#0A0A0A]">
-                        {garmentLabel}
-                      </p>
-                    </button>
-                  ) : (
-                    <div
-                      key={garment.id}
-                      className="border-b border-[#EFECE6] pb-1 text-left"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono text-[9.5px] font-bold text-[#111111]">
-                          {sku}
-                        </span>
-                        <span className="font-mono text-[8.5px] font-semibold text-[#66645F] tabular-nums">
-                          P.{String(targetPage + 1).padStart(2, '0')}
-                        </span>
-                      </div>
-                      <p className="truncate text-[9.5px] text-[#4E4C47]">
-                        {garmentLabel}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="mb-3 shrink-0 flex items-end justify-between gap-3 border-b border-[#EAE8E3] pb-2.5">
-              <div>
-                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--metallic-strong)]">
-                  All shades · same fabric family
-                </p>
-                <h2 className="mt-1 font-sans text-2xl font-extrabold tracking-tight text-[#111111]">
-                  {program.fabricCode} colorways
-                </h2>
-              </div>
-              <span className="shrink-0 font-mono text-[9px] font-semibold text-[#33322F] tabular-nums">
-                {shadeCount} {shadeCount === 1 ? 'shade' : 'shades'}
-              </span>
-            </div>
-            <div className={`grid min-h-0 flex-1 ${adaptiveColorwayGrid.gridClass}`}>
-              {program.factoryColors.map((color, colorIndex) => {
-                const imageKey = getFactoryColorImageKey(program.fabricCode, color.colorName);
-                const imageUrl = fabricColorImages[imageKey] || color.swatchImageUrl || '';
-                return (
-                  <FabricColorwayTile
-                    key={`${program.fabricCode}-${color.colorName}-${colorIndex}`}
-                    color={color}
-                    imageUrl={imageUrl}
-                    fillHeight
-                    className={adaptiveColorwayGrid.getSpan(colorIndex)}
-                    expanded={isExpandedTile}
-                    interactive={isWorkbench && !isPreviewLayer}
-                    onReplace={onReplaceFabricColorImage}
-                    onError={onImageUploadError}
-                  />
-                );
-              })}
-            </div>
-            {isWorkbench && (
-              <p className="mt-2 shrink-0 border-t border-[#EAE8E3] pt-2 text-[9px] leading-relaxed text-[#68665F]">
-                Pantone TCX and chart references identify listed shades; confirm current availability, MOQ, lead time, and final lot specifications with the factory.
-              </p>
-            )}
-          </div>
-        )}
-      </LeafShell>
-    );
-
-    return renderSpreadPair(renderFabricLeaf('verso'), renderFabricLeaf('recto'));
-  }
-
-  /* ========================================================================
-     PRODUCT SPREADS
+     PRODUCT SPREADS (MEN'S & WOMEN'S COLLECTIONS)
      ======================================================================== */
   if (pageIndex >= productOffset && pageIndex < productOffset + orderedGarments.length) {
     const product = orderedGarments[pageIndex - productOffset];
@@ -1349,6 +964,67 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         onOpenFabricColorPicker={onOpenFabricColorPicker}
       />
     );
+  }
+
+  /* ========================================================================
+     FABRIC LIBRARY: ONE TWO-PAGE EDITORIAL MILL SPREAD PER FABRIC FAMILY
+     (AFTER MEN'S & WOMEN'S COLLECTIONS, BEFORE TECHNICAL INFORMATION)
+     ======================================================================== */
+  if (pageIndex >= fabricOffset && pageIndex < fabricOffset + swatchSpreadCount) {
+    const swatchSpreadNum = pageIndex - fabricOffset + 1;
+    const program = swatchPrograms[pageIndex - fabricOffset];
+    if (!program) return null;
+
+    const spreadPadded = String(pageIndex + 1).padStart(2, '0');
+
+    const renderFabricLeaf = (leafSide: 'verso' | 'recto') => (
+      <LeafShell
+        side={leafSide}
+        bgClass="bg-[#F7F6F2]"
+        showSafeZones={showGuides}
+        sectionId="fabrics"
+        categoryLabel={
+          leafSide === 'verso'
+            ? `${program.fabricCode} · TEXTILE SPECIMEN`
+            : `${program.fabricCode} · SHADES & STYLES`
+        }
+        pageLabel={`P.${spreadPadded}${leafSide === 'verso' ? 'A' : 'B'}`}
+        rightContext={
+          leafSide === 'verso'
+            ? `MILL CARD ${String(swatchSpreadNum).padStart(2, '0')}/${String(swatchSpreadCount).padStart(2, '0')}`
+            : 'MEASURED SWATCH ARCHIVE'
+        }
+        onSectionClick={canInteract ? () => onGoToPage(fabricOffset) : undefined}
+        footerLeft={`P. ${spreadPadded}${leafSide === 'verso' ? 'A' : 'B'}`}
+        footerRight={leafSide === 'verso' ? 'RAW SWATCH · ZERO RETOUCH' : 'SHADE LADDER & USED BY'}
+      >
+        {leafSide === 'verso' ? (
+          <FabricEditorialVersoBody
+            program={program}
+            garments={orderedGarments}
+            navMap={effectiveNavMap}
+            fabricColorImages={fabricColorImages}
+            isWorkbench={isWorkbench}
+            isMobileDisplay={isMobileDisplay}
+            canInteract={canInteract}
+            onGoToPage={onGoToPage}
+          />
+        ) : (
+          <FabricEditorialRectoBody
+            program={program}
+            garments={orderedGarments}
+            navMap={effectiveNavMap}
+            fabricColorImages={fabricColorImages}
+            isWorkbench={isWorkbench}
+            isMobileDisplay={isMobileDisplay}
+            canInteract={canInteract}
+            onGoToPage={onGoToPage}
+          />
+        )}
+      </LeafShell>
+    );
+
+    return renderSpreadPair(renderFabricLeaf('verso'), renderFabricLeaf('recto'));
   }
 
   /* ========================================================================

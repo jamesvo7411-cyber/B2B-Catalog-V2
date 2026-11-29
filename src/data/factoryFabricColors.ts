@@ -114,6 +114,23 @@ export function getFactoryFabricHeroImageKey(fabricCode: string): string {
   return `${fabricCode}::__hero__`;
 }
 
+export function getSwatchDisplayScale(fabricCode: string, imageUrl?: string): number {
+  if (!imageUrl || imageUrl.startsWith('data:')) return 1;
+  // Legacy floating-drape AI images (PQ 4 CHIỀU) retain 1.65x zoom;
+  // extracted real swatchbook macro crops & studio fabric photos render crisp at 1:1.
+  return fabricCode === 'PQ 4 CHIỀU / PIQUE NAM – 4 WAYS' &&
+    imageUrl.includes('Part-04_PQ4Chieu-Slub20/swatch-0')
+    ? 1.65
+    : 1;
+}
+
+const LOW_CONTRAST_WEAVE_SHADES = new Set([
+  'black',
+  'white',
+  'cream white',
+  'cream',
+]);
+
 export function getPreferredFactoryFabricImage(
   fabricCode: string,
   imageOverrides: Record<string, string> = {}
@@ -122,10 +139,15 @@ export function getPreferredFactoryFabricImage(
   if (familyImage) return { imageUrl: familyImage };
 
   const colors = getFactoryFabricColors(fabricCode);
-  const black = colors.find((color) => color.colorName.trim().toLowerCase() === 'black');
-  const candidates = black
-    ? [black, ...colors.filter((color) => color !== black)]
-    : colors;
+  // Lead with mid-tone/textured shades so weave, slub, and piqué grain are clearly visible
+  // rather than flat black or blown-out white.
+  const texturedCandidates = colors.filter(
+    (color) => !LOW_CONTRAST_WEAVE_SHADES.has(color.colorName.trim().toLowerCase())
+  );
+  const fallbackCandidates = colors.filter(
+    (color) => LOW_CONTRAST_WEAVE_SHADES.has(color.colorName.trim().toLowerCase())
+  );
+  const candidates = [...texturedCandidates, ...fallbackCandidates];
 
   for (const color of candidates) {
     const imageUrl =

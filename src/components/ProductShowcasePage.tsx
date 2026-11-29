@@ -10,6 +10,7 @@ import {
   getFabricFamilyName,
   type CatalogueNavigationMap,
 } from '../utils/catalogueOrder';
+import { getSwatchDisplayScale } from '../data/factoryFabricColors';
 import { RunningHeader, SectionWayfinderBar } from './CatalogueNavigation';
 import { MediaPlate } from './MediaPlate';
 import { ProductSpecStrip } from './ProductSpecStrip';
@@ -89,17 +90,19 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
     setUnavailableSlots((prev) => (prev[slotKey] ? prev : { ...prev, [slotKey]: true }));
   };
 
-  const detailSlots: { key: MediaSlotKey; label: string }[] = [
+  const studioDetailSlots: { key: MediaSlotKey; label: string }[] = [
     { key: 'pocket', label: 'Detail 01' },
     { key: 'seam', label: 'Detail 02' },
-    { key: 'swatch', label: 'Fabric Image' },
     { key: 'custom', label: 'Detail 03' },
   ];
-  const visibleDetailSlots = detailSlots.filter(({ key }) => {
+  const visibleStudioDetailSlots = studioDetailSlots.filter(({ key }) => {
     const slot = garment.media[key];
     return Boolean(slot.url || slot.fallbackUrl) && !unavailableSlots[key];
   });
-  const detailLayout = getBalancedDetailGrid(visibleDetailSlots.length);
+  const hasSwatchAsset =
+    Boolean(garment.media.swatch.url || garment.media.swatch.fallbackUrl) &&
+    !unavailableSlots.swatch;
+  const detailLayout = getBalancedDetailGrid(visibleStudioDetailSlots.length);
   const hasHeroAsset =
     Boolean(garment.media.hero.url || garment.media.hero.fallbackUrl) &&
     !unavailableSlots.hero;
@@ -299,44 +302,102 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
               }
             />
 
-            {visibleDetailSlots.length > 0 && (
+            {(visibleStudioDetailSlots.length > 0 || hasSwatchAsset) && (
               <section className="border-b border-[#E8E6E0] pb-4">
                 <div className="mb-3 flex items-baseline justify-between gap-3">
                   <h2 className="font-serif text-[26px] font-normal leading-none tracking-tight text-[#141412]">
                     Details &amp; Material
                   </h2>
                   <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#77756F]">
-                    {visibleDetailSlots.length}{' '}
-                    {visibleDetailSlots.length === 1 ? 'plate' : 'plates'}
+                    {visibleStudioDetailSlots.length}{' '}
+                    {visibleStudioDetailSlots.length === 1 ? 'studio plate' : 'studio plates'}
                   </span>
                 </div>
-                <div className={`grid gap-3.5 ${detailLayout.gridClass}`}>
-                  {visibleDetailSlots.map(({ key, label }) => {
-                    const slot = garment.media[key];
-                    const hasLoadedAsset =
-                      Boolean(slot.url || slot.fallbackUrl) && !unavailableSlots[key];
-                    return hasLoadedAsset ? (
-                      <div key={key} className="min-w-0">
-                        <MediaPlate
-                          slotKey={key}
-                          slot={slot}
-                          aspectClass={detailLayout.aspectClass}
-                          titleLabel={`${garment.sku} ${label}`}
-                          editMode={false}
-                          compact
-                          displayScale={key === 'swatch' ? 1.65 : 1}
-                          editable={false}
-                          showBlankGuides={false}
-                          onImageUnavailable={markSlotUnavailable}
-                          onInspect={(s, lbl) => onInspectMedia(s, lbl, garment.title)}
-                        />
-                        <p className="mt-1.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-[#33322F]">
-                          {label}
-                        </p>
+                {visibleStudioDetailSlots.length > 0 && (
+                  <div className={`grid gap-3.5 ${detailLayout.gridClass}`}>
+                    {visibleStudioDetailSlots.map(({ key, label }) => {
+                      const slot = garment.media[key];
+                      const hasLoadedAsset =
+                        Boolean(slot.url || slot.fallbackUrl) && !unavailableSlots[key];
+                      return hasLoadedAsset ? (
+                        <div key={key} className="min-w-0">
+                          <MediaPlate
+                            slotKey={key}
+                            slot={slot}
+                            aspectClass={detailLayout.aspectClass}
+                            titleLabel={`${garment.sku} ${label}`}
+                            editMode={false}
+                            compact
+                            editable={false}
+                            showBlankGuides={false}
+                            onImageUnavailable={markSlotUnavailable}
+                            onInspect={(s, lbl) => onInspectMedia(s, lbl, garment.title)}
+                          />
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                )}
+                {hasSwatchAsset && (
+                  <div className="mt-3 grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3 border border-[#E5E3DC] bg-[#FAF9F5] p-2">
+                    <div className="h-[72px] w-[76px] overflow-hidden">
+                      <MediaPlate
+                        slotKey="swatch"
+                        slot={garment.media.swatch}
+                        aspectClass="h-full w-full"
+                        titleLabel={`${garment.sku} Fabric Drape`}
+                        editMode={false}
+                        compact
+                        fullHeight
+                        displayScale={getSwatchDisplayScale(
+                          garment.specs.fabricRollRef,
+                          garment.media.swatch.url || garment.media.swatch.fallbackUrl
+                        )}
+                        imageOverlay={
+                          <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onSelectFabricCode(garment.specs.fabricRollRef);
+                              }}
+                              className="truncate underline decoration-[#8E8B84] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#111111] cursor-pointer"
+                            >
+                              {garment.specs.fabricRollRef}
+                              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                            </button>
+                          </div>
+                        }
+                        overlayMode="tag"
+                        editable={false}
+                        showBlankGuides={false}
+                        onImageUnavailable={markSlotUnavailable}
+                        onInspect={(s, lbl) => onInspectMedia(s, lbl, garment.title)}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
+                          className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
+                        >
+                          Textile · {garment.specs.fabricRollRef}
+                          {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                        </button>
+                        <span className="font-mono text-[9px] text-[#55534E] tabular-nums">
+                          {garment.specs.weightGsm}
+                        </span>
                       </div>
-                    ) : null;
-                  })}
-                </div>
+                      <p className="mt-0.5 truncate font-mono text-[8.5px] uppercase tracking-[0.06em] text-[#66645F]">
+                        {fabricFamilyName}
+                      </p>
+                      <p className="mt-1 line-clamp-2 font-serif text-sm text-[#1F1E1B]">
+                        {garment.specs.stretchFeelNote}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 

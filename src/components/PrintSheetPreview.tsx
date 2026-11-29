@@ -11,12 +11,28 @@ import { RunningHeader } from './CatalogueNavigation';
 import { ProductSpecStrip } from './ProductSpecStrip';
 import { SizeRunChips } from './SizeRunChips';
 import { SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
-import { getFactoryFabricColors } from '../data/factoryFabricColors';
+import { getFactoryFabricColors, getSwatchDisplayScale } from '../data/factoryFabricColors';
+import { getMeasuredSwatchColor } from '../data/measuredSwatchColors';
 import {
   getFabricFamilyName,
   type CatalogueNavigationMap,
 } from '../utils/catalogueOrder';
-import { conciseSourceNote, displayBuyerProductTitle } from '../utils/productDisplay';
+import {
+  deriveStretchProfile,
+  formatPantoneOrPending,
+  isLegacyFloatingSwatchProgram,
+} from '../utils/fabricEditorial';
+import {
+  conciseSourceNote,
+  displayBuyerProductTitle,
+  filterDesignHighlightBullets,
+  getBuyerVisibleValue,
+} from '../utils/productDisplay';
+import {
+  getDenseColorwayColumns,
+  resolveDetailGalleryVariant,
+  shouldUseFullWidthColorways,
+} from '../utils/detailGalleryLayout';
 import {
   BRAND_LOGO_PATH,
   CATEGORIES,
@@ -75,7 +91,7 @@ const PrintPlateBox: React.FC<{
   hint?: string;
   topOverlay?: React.ReactNode;
   imageOverlay?: React.ReactNode;
-  overlayMode?: 'gradient' | 'card';
+  overlayMode?: 'gradient' | 'card' | 'tag';
   lazyLoad?: boolean;
 }> = ({
   slot,
@@ -137,7 +153,11 @@ const PrintPlateBox: React.FC<{
             )}
             {imageOverlay && (
               overlayMode === 'card' ? (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#F7F6F2]/94 via-[#F7F6F2]/76 via-58% to-transparent px-4 pb-3 pt-16 text-[#0A0A0A]">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#F7F6F2]/94 via-[#F7F6F2]/80 via-65% to-transparent px-4 pb-2.5 pt-8 text-[#0A0A0A]">
+                  {imageOverlay}
+                </div>
+              ) : overlayMode === 'tag' ? (
+                <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex items-end justify-between gap-2">
                   {imageOverlay}
                 </div>
               ) : (
@@ -177,10 +197,10 @@ const PrintPlateBox: React.FC<{
           </div>
         )}
       </div>
-      {overlayMode !== 'card' && (
-        <div className="mt-1 flex items-baseline justify-between gap-2 text-[9.5px]">
-          <span className="font-serif italic text-[#404040] truncate">{slot.caption}</span>
-          <span className="font-mono text-[#737373] shrink-0">{STAGE_LABELS[slot.stage]}</span>
+      {overlayMode !== 'card' && overlayMode !== 'tag' && (
+        <div className="mt-1 flex items-baseline justify-between gap-2 text-[10px]">
+          <span className="font-serif italic text-[#24231F] truncate">{slot.caption}</span>
+          <span className="font-mono text-[9px] text-[#55534E] shrink-0">{STAGE_LABELS[slot.stage]}</span>
         </div>
       )}
     </div>
@@ -215,8 +235,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
   const fabricPrintPageByCode = new Map<string, number>();
   const coverSheetOffset = showCoverAndIndex ? 1 : 0;
   const indexSheetOffset = showIndex ? 1 : 0;
+  const productPageOffset = coverSheetOffset + indexSheetOffset;
+  const fabricSheetOffset = productPageOffset + garments.length;
   fabricChunks.forEach((chunk, chunkIdx) => {
-    const sheetNum = coverSheetOffset + indexSheetOffset + chunkIdx + 1;
+    const sheetNum = fabricSheetOffset + chunkIdx + 1;
     chunk.forEach((prog) => fabricPrintPageByCode.set(prog.fabricCode, sheetNum));
   });
 
@@ -224,8 +246,8 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
   const totalPages =
     coverSheetOffset +
     indexSheetOffset +
-    fabricChunks.length +
     garments.length +
+    fabricChunks.length +
     (showClosingPages ? 2 : 0);
 
   const sheetBaseClass =
@@ -472,7 +494,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         pageCursor += 1;
         const menItems = garments.filter((g) => g.gender === 'Men');
         const womenItems = garments.filter((g) => g.gender === 'Women');
-        const pageOffset = (showCoverAndIndex ? 1 : 0) + 1 + fabricChunks.length;
+        const pageOffset = productPageOffset;
 
         return (
           <section className={sheetBaseClass}>
@@ -622,144 +644,6 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
       })()}
 
       {/* ====================================================================
-          PAGES 3..6: FABRIC & COLOR SWATCH SPREADS (2 VERSO | 2 RECTO)
-          ==================================================================== */}
-      {fabricChunks.map((chunk, chunkIdx) => {
-        pageCursor += 1;
-        const leftProgs = chunk.slice(0, 2);
-        const rightProgs = chunk.slice(2, 4);
-        const pageOffsetForFabrics = coverSheetOffset + indexSheetOffset + fabricChunks.length;
-
-        const renderRollRow = (prog: (typeof chunk)[number]) => (
-          <div key={prog.fabricCode} className="space-y-2 py-3">
-            <div className="grid grid-cols-12 items-start gap-3">
-              <div className="col-span-3">
-                <div className="aspect-square w-full overflow-hidden border border-[#DCDCDC] bg-[#FAFAFA]">
-                  {prog.swatchImageUrl ? (
-                    <img
-                      src={prog.swatchImageUrl}
-                      alt={prog.fabricCode}
-                      loading={!isPrintOnlyPortal && !captureOnly ? 'lazy' : 'eager'}
-                      decoding="async"
-                      className="h-full w-full scale-[1.65] object-cover"
-                    />
-                  ) : (
-                    <div className="plate-blueprint-bg flex h-full w-full items-center justify-center p-1 text-center font-mono text-[8.5px] text-[#737373]">
-                      {prog.fabricCode}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="col-span-9 space-y-1 text-[9.5px]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-[7.5px] uppercase tracking-wider text-[#737373]">
-                      {getFabricFamilyName(prog.fabricCode)}
-                    </p>
-                    <p className="font-mono text-[11px] font-semibold text-[#0A0A0A]">
-                      {prog.fabricCode}
-                    </p>
-                  </div>
-                  <span className="font-mono text-[#737373]">{prog.genders.join(' / ')}</span>
-                </div>
-                <p className="text-[#262626]">{prog.composition}</p>
-                <p className="font-mono text-[#525252] tabular-nums">
-                  GSM: {prog.weightGsm} · Width: {prog.fabricWidth}
-                </p>
-                <p className="font-mono text-[8.5px] text-[#55534E]">
-                  Used By:{' '}
-                  {prog.linkedSkus
-                    .map((sku, idx) => {
-                      const styleIdx = prog.linkedIndices[idx];
-                      const gPos = garments.findIndex((item) => item.index === styleIdx);
-                      const pTag = gPos >= 0 ? ` P.${String(pageOffsetForFabrics + gPos + 1).padStart(2, '0')}` : '';
-                      return `${sku}${pTag}`;
-                    })
-                    .join(' · ')}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1">
-              {prog.colorways.map((c, idx) => {
-                const hex = getColorSwatchHex(c);
-                return (
-                  <div
-                    key={`${c}-${idx}`}
-                    className="flex items-center gap-1 border border-[#E5E5E5] px-1 py-0.5"
-                  >
-                    <span
-                      className="h-2.5 w-3 shrink-0 border border-black/15"
-                      style={{ backgroundColor: hex ?? '#EFEFEF' }}
-                    />
-                    <span className="truncate text-[8.5px] text-[#262626]">{c}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-
-        return (
-          <section key={`fabric-chunk-${chunkIdx}`} className={sheetBaseClass}>
-            {config.showCropMarks && <CropAndSpineMarks isLandscape={isLandscape} />}
-
-            <div className={`grid flex-1 ${isLandscape ? 'grid-cols-2' : 'grid-cols-1 gap-6'}`}>
-              <div className={versoSafeCls}>
-                {config.showSafeZones && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-2 right-6 border border-dashed border-[var(--metallic-soft)]/70"
-                  />
-                )}
-                <div>
-                  <div className="mb-2">
-                    <RunningHeader
-                      sectionId="fabrics"
-                      categoryLabel={`SWATCHES ${chunkIdx + 1}/${fabricChunks.length}`}
-                      pageLabel={`P.${String(pageCursor).padStart(2, '0')}A`}
-                      rightContext="VERSO"
-                    />
-                  </div>
-                  <div className="divide-y divide-[#E5E5E5]">{leftProgs.map(renderRollRow)}</div>
-                </div>
-                <div className="mt-2 flex items-center justify-between border-t border-[#E5E5E5] pt-2 font-mono text-[9.5px] text-[#737373]">
-                  <span>{String(pageCursor).padStart(2, '0')}A</span>
-                  <span>SWATCHBOOK LIBRARY</span>
-                </div>
-              </div>
-
-              <div className={rectoSafeCls}>
-                {config.showSafeZones && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-6 right-2 border border-dashed border-[var(--metallic-soft)]/70"
-                  />
-                )}
-                <div>
-                  <div className="mb-2">
-                    <RunningHeader
-                      sectionId="fabrics"
-                      categoryLabel="PANTONE TCX & WIDTHS"
-                      pageLabel={`P.${String(pageCursor).padStart(2, '0')}B`}
-                      rightContext="RECTO"
-                    />
-                  </div>
-                  <div className="divide-y divide-[#E5E5E5]">{rightProgs.map(renderRollRow)}</div>
-                </div>
-                <div className="mt-2 flex items-center justify-between border-t border-[#E5E5E5] pt-2 font-mono text-[9.5px] text-[#737373] tabular-nums">
-                  <span>GSM &amp; WIDTH SEPARATED</span>
-                  <span>
-                    {String(pageCursor).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </section>
-        );
-      })}
-
-      {/* ====================================================================
           PRODUCT SPREADS (SYMMETRIC VERSO | RECTO WITH INNER SPINE GUTTER)
           ==================================================================== */}
       {garments.map((item) => {
@@ -784,7 +668,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         });
         const sourceNote = conciseSourceNote(item.dataFlags);
         const hasHero = Boolean(item.media.hero.url || item.media.hero.fallbackUrl);
-        const detailSlots = [
+        const hasSwatchAsset =
+          config.showBlankGuides ||
+          Boolean(item.media.swatch.url || item.media.swatch.fallbackUrl);
+        const studioDetailSlots = [
           {
             key: 'pocket' as const,
             label: 'Detail 01',
@@ -794,11 +681,6 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
             key: 'seam' as const,
             label: 'Detail 02',
             hint: item.detailHints?.seam ?? 'Collar & seam closeup',
-          },
-          {
-            key: 'swatch' as const,
-            label: 'Fabric Image',
-            hint: `Swatch ${item.specs.fabricRollRef}`,
           },
           {
             key: 'custom' as const,
@@ -833,22 +715,22 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         const heroBottomCard = (
           <div>
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-serif text-[22px] font-normal leading-[1.04] tracking-tight text-[#0A0A0A]">
+              <h2 className="font-serif text-[21px] font-normal leading-[1.03] tracking-tight text-[#0A0A0A]">
                 {config.showBlankGuides ? item.title : displayBuyerProductTitle(item.title)}
               </h2>
-              <span className="shrink-0 font-mono text-[9.5px] font-semibold tracking-[0.14em] text-[#3E3C37] tabular-nums">
+              <span className="shrink-0 font-mono text-[9.5px] font-semibold tracking-[0.14em] text-[#2B2926] tabular-nums">
                 {item.sku}
               </span>
             </div>
-            <div className="mt-2">
+            <div className="mt-1">
               <ProductSpecStrip
                 item={item}
                 overlay
-                fabricPageLabel={fabricPageLabel}
                 showWorkbenchNotes={config.showBlankGuides}
+                showFabricCrossReference={false}
               />
             </div>
-            <div className="mt-1.5 flex items-center justify-between border-t border-[#111111]/15 pt-1 font-mono text-[8px] font-semibold text-[#4E4C47] tabular-nums">
+            <div className="mt-1.5 flex items-center justify-between border-t border-[#111111]/15 pt-1 font-mono text-[8.5px] font-semibold text-[#3E3C37] tabular-nums">
               <span>P.{pagePadded}A</span>
               <span>{fabricFamilyName.toUpperCase()}</span>
             </div>
@@ -910,104 +792,341 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                 )}
               </div>
 
-              <div className={rectoSafeCls}>
+              <div
+                className={
+                  !config.showBlankGuides
+                    ? `relative flex flex-col justify-between overflow-hidden bg-white ${
+                        isLandscape ? 'h-full pl-7 pr-2 pt-1 pb-1' : 'pt-2'
+                      }`
+                    : rectoSafeCls
+                }
+              >
                 {config.showSafeZones && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-6 right-2 border border-dashed border-[var(--metallic-soft)]/70"
+                    className="pointer-events-none absolute inset-y-0 left-6 right-2 z-30 border border-dashed border-[var(--metallic-soft)]/70"
                   />
                 )}
 
-                <RunningHeader
-                  sectionId={sectionId}
-                  categoryLabel={`${item.category} · DETAILS`}
-                  pageLabel={`P.${pagePadded}B`}
-                  rightContext={item.sku}
-                />
+                {(() => {
+                  const visibleStudioDetails = config.showBlankGuides
+                    ? studioDetailSlots
+                    : studioDetailSlots.filter(({ key }) =>
+                        Boolean(item.media[key].url || item.media[key].fallbackUrl)
+                      );
+                  const printHighlightBullets = filterDesignHighlightBullets(item.keyFeatures);
+                  const visibleColorways = config.showBlankGuides
+                    ? item.colorways
+                    : item.colorways.filter(
+                        (color) =>
+                          getBuyerVisibleValue(color) &&
+                          !color.toLowerCase().includes('pending')
+                      );
+                  const fullWidthPalette = shouldUseFullWidthColorways(visibleColorways.length);
+                  const denseCols = getDenseColorwayColumns(visibleColorways.length);
+                  const denseGridCls =
+                    denseCols === 2
+                      ? 'grid-cols-2'
+                      : denseCols === 3
+                        ? 'grid-cols-3'
+                        : 'grid-cols-4';
 
-                <div className="my-2.5 flex flex-1 flex-col justify-between gap-3">
-                  {(() => {
-                    const visibleDetails = config.showBlankGuides
-                      ? detailSlots
-                      : detailSlots.filter(({ key }) => Boolean(item.media[key].url || item.media[key].fallbackUrl));
-                    if (visibleDetails.length === 0) return null;
-                    const gridCols =
-                      visibleDetails.length === 1
-                        ? 'grid-cols-1'
-                        : visibleDetails.length === 3
-                          ? 'grid-cols-3'
-                          : 'grid-cols-2';
-                    const plateAspect =
-                      visibleDetails.length === 1
-                        ? 'aspect-[16/9]'
-                        : visibleDetails.length === 3
-                          ? 'aspect-[4/3]'
-                          : 'aspect-[16/10]';
-                    return (
-                      <div className="border-b border-[#E8E6E0] pb-3">
-                        <div className="mb-2 flex items-baseline justify-between gap-2">
-                          <h3 className="font-serif text-lg tracking-tight text-[#24231F]">
-                            Details &amp; Material
-                          </h3>
-                          <span className="font-mono text-[8px] tracking-wider text-[#77756F]">
-                            {visibleDetails.length} {visibleDetails.length === 1 ? 'PLATE' : 'PLATES'}
+                  const renderPrintTile = (
+                    key: 'pocket' | 'seam' | 'custom' | 'swatch',
+                    label: string,
+                    hint: string
+                  ) => (
+                    <div
+                      key={key}
+                      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden border border-[#E5E3DC] bg-[#FAF9F5]"
+                    >
+                      <PrintPlateBox
+                        slot={item.media[key]}
+                        label={label}
+                        hint={hint}
+                        aspectClass="h-full w-full"
+                        fullHeight
+                        displayScale={
+                          key === 'swatch'
+                            ? getSwatchDisplayScale(
+                                item.specs.fabricRollRef,
+                                item.media[key].url || item.media[key].fallbackUrl
+                              )
+                            : 1
+                        }
+                        showBlankGuides={config.showBlankGuides}
+                        overlayMode="tag"
+                        lazyLoad={!isPrintOnlyPortal && !captureOnly}
+                      />
+                    </div>
+                  );
+
+                  const printMillSpecCard = (compactCard = false) => (
+                    <div
+                      className={`flex h-full min-h-0 flex-col justify-between border border-[#E5E3DC] bg-[#FAF9F5] ${
+                        compactCard ? 'px-2.5 py-2' : 'p-3.5'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E3DC] pb-1">
+                          <span className="truncate font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#24231F]">
+                            Textile · {item.specs.fabricRollRef}
+                            {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                          </span>
+                          <span className="shrink-0 font-mono text-[8.5px] text-[#55534E] tabular-nums">
+                            {item.specs.weightGsm}
                           </span>
                         </div>
-                        <div className={`grid gap-2.5 ${gridCols}`}>
-                          {visibleDetails.map(({ key, label, hint }) => (
-                            <PrintPlateBox
-                              key={key}
-                              slot={item.media[key]}
-                              label={label}
-                              hint={hint}
-                              aspectClass={plateAspect}
-                              displayScale={key === 'swatch' ? 1.65 : 1}
-                              showBlankGuides={config.showBlankGuides}
-                              lazyLoad={!isPrintOnlyPortal && !captureOnly}
-                            />
-                          ))}
+                        <p className="mt-1 truncate font-mono text-[8.5px] font-medium uppercase tracking-[0.06em] text-[#55534E]">
+                          {fabricFamilyName}
+                        </p>
+                        <p
+                          className={`mt-1 font-serif text-[#1F1E1B] ${
+                            compactCard
+                              ? 'line-clamp-2 text-[11.5px] leading-[1.3]'
+                              : 'text-[13px] leading-[1.4]'
+                          }`}
+                        >
+                          {item.specs.stretchFeelNote}
+                        </p>
+                      </div>
+                      <div className="mt-1 truncate border-t border-[#E5E3DC] pt-1 font-mono text-[8px] text-[#66645F]">
+                        {item.specs.fabricWidth ? `Width ${item.specs.fabricWidth}` : item.specs.composition}
+                      </div>
+                    </div>
+                  );
+
+                  const renderPrintSecondaryBar = () => (
+                    <div className="grid h-[82px] shrink-0 grid-cols-[82px_minmax(0,1fr)] gap-2">
+                      {hasSwatchAsset ? (
+                        <div className="h-full min-h-0 w-full overflow-hidden">
+                          {renderPrintTile(
+                            'swatch',
+                            'Fabric Drape',
+                            `Swatch ${item.specs.fabricRollRef}`
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center border border-[#E5E3DC] bg-[#FAF9F5] p-1 text-center font-mono text-[8px] text-[#66645F]">
+                          {item.specs.fabricRollRef}
+                        </div>
+                      )}
+                      <div className="min-h-0 min-w-0">
+                        {printMillSpecCard(true)}
+                      </div>
+                    </div>
+                  );
+
+                  const renderPrintStudioGrid = (count: number) => {
+                    const variant = resolveDetailGalleryVariant(item.category, count);
+
+                    if (count === 2) {
+                      const [first, second] = visibleStudioDetails;
+                      const duoCols =
+                        variant === 'duo-tall-pillars'
+                          ? 'grid-cols-[1.14fr_0.86fr] gap-2'
+                          : variant === 'duo-wide-accent'
+                            ? 'grid-cols-[1.28fr_1fr] gap-2'
+                            : 'grid-cols-[1.06fr_1.2fr] gap-2';
+
+                      return (
+                        <div
+                          className={`grid w-full flex-1 ${duoCols} ${
+                            isLandscape ? 'min-h-0' : 'min-h-[260px]'
+                          }`}
+                        >
+                          {renderPrintTile(first.key, first.label, first.hint)}
+                          {renderPrintTile(second.key, second.label, second.hint)}
+                        </div>
+                      );
+                    }
+
+                    const [primary, second, third] = visibleStudioDetails;
+
+                    if (variant === 'trio-standing-left') {
+                      return (
+                        <div
+                          className={`grid w-full flex-1 grid-cols-12 grid-rows-[1.12fr_1fr] gap-2 ${
+                            isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                          }`}
+                        >
+                          <div className="col-span-6 row-span-2 min-h-0 min-w-0">
+                            {renderPrintTile(primary.key, primary.label, primary.hint)}
+                          </div>
+                          <div className="col-span-6 min-h-0 min-w-0">
+                            {renderPrintTile(second.key, second.label, second.hint)}
+                          </div>
+                          <div className="col-span-6 min-h-0 min-w-0">
+                            {renderPrintTile(third.key, third.label, third.hint)}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (variant === 'trio-top-banner') {
+                      return (
+                        <div
+                          className={`grid w-full flex-1 grid-cols-2 grid-rows-[1.15fr_1fr] gap-2 ${
+                            isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                          }`}
+                        >
+                          <div className="col-span-2 min-h-0 min-w-0">
+                            {renderPrintTile(primary.key, primary.label, primary.hint)}
+                          </div>
+                          <div className="min-h-0 min-w-0">
+                            {renderPrintTile(second.key, second.label, second.hint)}
+                          </div>
+                          <div className="min-h-0 min-w-0">
+                            {renderPrintTile(third.key, third.label, third.hint)}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (variant === 'trio-squares-left-big-right') {
+                      return (
+                        <div
+                          className={`grid w-full flex-1 grid-cols-12 grid-rows-2 gap-2 ${
+                            isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                          }`}
+                        >
+                          <div className="col-span-5 min-h-0 min-w-0">
+                            {renderPrintTile(second.key, second.label, second.hint)}
+                          </div>
+                          <div className="col-span-7 row-span-2 min-h-0 min-w-0">
+                            {renderPrintTile(primary.key, primary.label, primary.hint)}
+                          </div>
+                          <div className="col-span-5 min-h-0 min-w-0">
+                            {renderPrintTile(third.key, third.label, third.hint)}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        className={`grid w-full flex-1 grid-cols-12 grid-rows-2 gap-2 ${
+                          isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                        }`}
+                      >
+                        <div className="col-span-7 row-span-2 min-h-0 min-w-0">
+                          {renderPrintTile(primary.key, primary.label, primary.hint)}
+                        </div>
+                        <div className="col-span-5 min-h-0 min-w-0">
+                          {renderPrintTile(second.key, second.label, second.hint)}
+                        </div>
+                        <div className="col-span-5 min-h-0 min-w-0">
+                          {renderPrintTile(third.key, third.label, third.hint)}
                         </div>
                       </div>
                     );
-                  })()}
+                  };
 
-                  <div className="border-b border-[#E8E6E0] pb-2.5">
-                    <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                      <p className="font-mono text-[8px] font-semibold tracking-wider text-[#55534E]">
-                        COLORWAYS · {item.specs.fabricRollRef}
-                      </p>
-                      <span className="font-mono text-[8px] text-[#77756F] tabular-nums">
-                        {item.colorways.length} {item.colorways.length === 1 ? 'shade' : 'shades'}
-                      </span>
-                    </div>
-                    {item.colorways.length === 0 ? (
-                      <p className="font-mono text-[8.5px] text-[#77756F]">
-                        Colorways pending sample sign-off
-                      </p>
-                    ) : (
+                  const renderPrintGallery = () => {
+                    const studioCount = visibleStudioDetails.length;
+                    if (studioCount === 0 && !hasSwatchAsset) return null;
+
+                    if (studioCount === 0 && hasSwatchAsset) {
+                      return (
+                        <div
+                          className={`grid h-full w-full flex-1 grid-cols-[0.78fr_1.22fr] gap-2.5 ${
+                            isLandscape ? 'min-h-0' : 'min-h-[260px]'
+                          }`}
+                        >
+                          <div className="flex min-h-0 flex-col justify-center">
+                            <div className="aspect-square max-h-[240px] w-full overflow-hidden">
+                              {renderPrintTile(
+                                'swatch',
+                                'Fabric Drape',
+                                `Swatch ${item.specs.fabricRollRef}`
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex min-h-0 flex-col gap-2">
+                            <div className="min-h-0 flex-1">{printMillSpecCard(false)}</div>
+                            <div className="grid shrink-0 grid-cols-2 gap-2 border border-[#E5E3DC] bg-white p-3">
+                              <div>
+                                <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                                  Seam &amp; Silhouette
+                                </p>
+                                <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
+                                  {item.specs.seamFinish}
+                                </p>
+                              </div>
+                              <div className="border-l border-[#EAE8E2] pl-2.5">
+                                <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                                  Pocket &amp; Trim Finish
+                                </p>
+                                <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
+                                  {item.specs.pocketConstruction}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (studioCount === 1) {
+                      const only = visibleStudioDetails[0];
+                      return (
+                        <div
+                          className={`grid h-full w-full flex-1 grid-cols-[1.52fr_1fr] gap-2.5 ${
+                            isLandscape ? 'min-h-0' : 'min-h-[320px]'
+                          }`}
+                        >
+                          <div className="min-h-0 min-w-0">
+                            {renderPrintTile(only.key, only.label, only.hint)}
+                          </div>
+                          <div className="flex min-h-0 flex-col gap-2">
+                            {hasSwatchAsset && (
+                              <div className="h-[124px] shrink-0 overflow-hidden">
+                                {renderPrintTile(
+                                  'swatch',
+                                  'Fabric Drape',
+                                  `Swatch ${item.specs.fabricRollRef}`
+                                )}
+                              </div>
+                            )}
+                            <div className="min-h-0 flex-1">{printMillSpecCard(true)}</div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
                       <div
-                        className={`grid gap-x-2 gap-y-1.5 ${
-                          item.colorways.length <= 2
-                            ? 'grid-cols-2'
-                            : item.colorways.length === 3 ||
-                                item.colorways.length === 5 ||
-                                item.colorways.length === 6 ||
-                                item.colorways.length === 9
-                              ? 'grid-cols-3'
-                              : 'grid-cols-4'
+                        className={`flex h-full w-full flex-1 flex-col gap-2 ${
+                          isLandscape ? 'min-h-0' : 'min-h-[340px]'
                         }`}
                       >
-                        {item.colorways.map((color, index) => {
+                        {renderPrintStudioGrid(studioCount)}
+                        {renderPrintSecondaryBar()}
+                      </div>
+                    );
+                  };
+
+                  const renderPrintColorGrid = () => {
+                    if (visibleColorways.length === 0) {
+                      return (
+                        <p className="font-mono text-[9px] text-[#55534E]">
+                          Colorways pending sample sign-off
+                        </p>
+                      );
+                    }
+                    return (
+                      <div className={`grid gap-x-2.5 gap-y-1 ${denseGridCls}`}>
+                        {visibleColorways.map((color, index) => {
                           const hex = getColorSwatchHex(color);
                           const refCode = colorRefMap.get(color.trim().toLowerCase());
                           return (
                             <div
                               key={`${color}-${index}`}
-                              className="flex min-w-0 items-center gap-1.5 text-[8.5px] text-[#33322F]"
+                              className="flex min-w-0 items-center gap-1.5 text-[9.5px] leading-none text-[#111111]"
                             >
                               <span
                                 aria-hidden="true"
-                                className="h-2.5 w-3 shrink-0 border border-black/15"
+                                className="h-2.5 w-3.5 shrink-0 border border-black/15"
                                 style={
                                   hex
                                     ? { backgroundColor: hex }
@@ -1017,57 +1136,349 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                                       }
                                 }
                               />
-                              <span className="min-w-0 truncate">
-                                {color}
-                                {refCode && (
-                                  <span className="ml-1 font-mono text-[7px] text-[#77756F]">
-                                    ({refCode})
-                                  </span>
-                                )}
-                              </span>
+                              <span className="min-w-0 truncate font-medium">{color}</span>
+                              {refCode && !color.toLowerCase().includes(refCode.toLowerCase()) && (
+                                <span className="shrink-0 font-mono text-[7.5px] font-normal text-[#55534E]">
+                                  {refCode}
+                                </span>
+                              )}
                             </div>
                           );
                         })}
                       </div>
-                    )}
-                  </div>
+                    );
+                  };
 
-                  <div className="flex flex-1 flex-col justify-between gap-2.5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-[8px] font-semibold uppercase tracking-wider text-[#55534E]">
-                          Material &amp; Design Highlights
-                        </p>
-                        <SizeRunChips sizeRun={item.specs.sizeRun} size="xs" />
+                  return (
+                    <>
+                      <div className="mb-2 shrink-0">
+                        <RunningHeader
+                          sectionId={sectionId}
+                          categoryLabel={`${item.category} · DETAILS`}
+                          pageLabel={`P.${pagePadded}B`}
+                          rightContext={`${item.sku} · FABRIC ${item.specs.fabricRollRef}`}
+                        />
                       </div>
-                      <p className="mt-1.5 font-serif text-[13px] italic leading-snug text-[#1F1E1B]">
-                        {item.summary}
-                      </p>
-                      {item.keyFeatures.length > 0 && (
-                        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[#EFECE6] pt-2 text-[9px] leading-snug text-[#292824]">
-                          {item.keyFeatures.map((feat, idx) => (
-                            <li key={idx} className="flex items-baseline gap-1.5">
-                              <span className="font-mono text-[7.5px] text-[var(--metallic-strong)] tabular-nums">
-                                {String(idx + 1).padStart(2, '0')}
-                              </span>
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
 
-                    {config.showBlankGuides && sourceNote && (
-                      <p className="border-t border-[#E8E6E0] pt-1.5 text-[8.5px] leading-relaxed text-[#77756F]">
-                        {sourceNote}
-                      </p>
+                      <div className="flex min-h-0 flex-1 flex-col">
+                        {visibleStudioDetails.length > 0 || hasSwatchAsset ? (
+                          renderPrintGallery()
+                        ) : (
+                          <div className="grid h-full min-h-[260px] flex-1 grid-rows-[1fr_auto] gap-2">
+                            {printMillSpecCard(false)}
+                            <div className="grid grid-cols-2 gap-2 border border-[#E5E3DC] bg-white p-3">
+                              <div>
+                                <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                                  Seam &amp; Silhouette
+                                </p>
+                                <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
+                                  {item.specs.seamFinish}
+                                </p>
+                              </div>
+                              <div className="border-l border-[#EAE8E2] pl-2.5">
+                                <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                                  Pocket &amp; Trim Finish
+                                </p>
+                                <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
+                                  {item.specs.pocketConstruction}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 flex-col bg-white pt-2.5">
+                        <div className="shrink-0">
+                          <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#4E4C47]">
+                            Material &amp; Design Highlights
+                          </p>
+                          <p className="mt-1 font-serif text-[14.5px] italic leading-[1.34] text-[#0A0A0A]">
+                            {item.summary}
+                          </p>
+                          {printHighlightBullets.length > 0 && (
+                            <ul className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[#EFECE6] pt-1.5 text-[10.5px] leading-[1.34] text-[#1A1917]">
+                              {printHighlightBullets.map((feat, idx) => (
+                                <li
+                                  key={idx}
+                                  className={`flex min-w-0 items-baseline gap-1.5 ${
+                                    printHighlightBullets.length === 3 && idx === 2 ? 'col-span-2' : ''
+                                  }`}
+                                >
+                                  <span className="shrink-0 font-mono text-[9px] font-semibold text-[#66645F] tabular-nums">
+                                    {String(idx + 1).padStart(2, '0')}
+                                  </span>
+                                  <span className="min-w-0">{feat}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {config.showBlankGuides && sourceNote && (
+                            <p className="mt-1.5 border-t border-[#E8E6E0] pt-1 text-[8.5px] leading-relaxed text-[#77756F]">
+                              {sourceNote}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="mt-2 shrink-0 border-t border-[#E8E6E0] pt-2">
+                          {fullWidthPalette ? (
+                            <>
+                              <div className="mb-1.5 flex items-center justify-between gap-2">
+                                <div className="flex items-baseline gap-2">
+                                  <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
+                                    Colorways
+                                  </p>
+                                  <span className="font-mono text-[8.5px] text-[#55534E] tabular-nums">
+                                    {visibleColorways.length}{' '}
+                                    {visibleColorways.length === 1 ? 'shade' : 'shades'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.11em] text-[#4E4C47]">
+                                    Sizes · {item.gender}
+                                  </span>
+                                  <SizeRunChips sizeRun={item.specs.sizeRun} size="xs" nowrap />
+                                </div>
+                              </div>
+                              {renderPrintColorGrid()}
+                            </>
+                          ) : (
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5">
+                              <div className="min-w-0">
+                                <div className="mb-1 flex items-baseline justify-between gap-2">
+                                  <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
+                                    Colorways
+                                  </p>
+                                  <span className="font-mono text-[8.5px] text-[#55534E] tabular-nums">
+                                    {visibleColorways.length}{' '}
+                                    {visibleColorways.length === 1 ? 'shade' : 'shades'}
+                                  </span>
+                                </div>
+                                {renderPrintColorGrid()}
+                              </div>
+
+                              <div className="shrink-0 border-l border-[#E8E6E0] pl-3.5">
+                                <div className="mb-1 flex items-baseline justify-between gap-2">
+                                  <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
+                                    Size Run
+                                  </p>
+                                  <span className="font-mono text-[8px] text-[#55534E]">
+                                    {item.gender}
+                                  </span>
+                                </div>
+                                <SizeRunChips sizeRun={item.specs.sizeRun} size="xs" nowrap />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-2 flex items-center justify-between gap-3 border-t border-[#E8E6E0] pt-1.5 font-mono text-[9px] text-[#55534E] tabular-nums">
+                          <span className="truncate font-semibold uppercase tracking-[0.06em] text-[#24231F]">
+                            FABRIC {item.specs.fabricRollRef}
+                            {fabricPageLabel
+                              ? ` — See Fabric Library ${fabricPageLabel} →`
+                              : ` · ${fabricFamilyName}`}
+                          </span>
+                          <span className="shrink-0 font-semibold text-[#111111]">
+                            {String(pageCursor).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          </section>
+        );
+      })}
+
+      {/* ====================================================================
+          FABRIC & COLOR SWATCH SPREADS (AFTER PRODUCTS, BEFORE TECH INFO)
+          ==================================================================== */}
+      {fabricChunks.map((chunk, chunkIdx) => {
+        pageCursor += 1;
+        const leftProgs = chunk.slice(0, 2);
+        const rightProgs = chunk.slice(2, 4);
+
+        const renderRollRow = (prog: (typeof chunk)[number]) => {
+          const stretchProfile = deriveStretchProfile(
+            prog.fabricCode,
+            prog.composition,
+            prog.stretchFeelNote
+          );
+          const isLegacyFloating = isLegacyFloatingSwatchProgram(prog.fabricCode);
+          const chipGridCols = 'grid-cols-2';
+
+          return (
+            <div key={prog.fabricCode} className="space-y-2 py-2.5">
+              <div className="grid grid-cols-12 items-start gap-3">
+                <div className="col-span-3">
+                  <div className="aspect-square w-full overflow-hidden border border-[#DCDAD2] bg-[#F7F6F2]">
+                    {prog.swatchImageUrl ? (
+                      <img
+                        src={prog.swatchImageUrl}
+                        alt={`${prog.fabricCode} unretouched swatch`}
+                        loading={!isPrintOnlyPortal && !captureOnly ? 'lazy' : 'eager'}
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                        style={
+                          getSwatchDisplayScale(prog.fabricCode, prog.swatchImageUrl) > 1
+                            ? {
+                                transform: `scale(${getSwatchDisplayScale(
+                                  prog.fabricCode,
+                                  prog.swatchImageUrl
+                                )})`,
+                                transformOrigin: 'center center',
+                              }
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      <div className="plate-blueprint-bg flex h-full w-full items-center justify-center p-1 text-center font-mono text-[8.5px] text-[#737373]">
+                        {prog.fabricCode}
+                      </div>
                     )}
                   </div>
                 </div>
+                <div className="col-span-9 space-y-1 font-mono text-[8.5px]">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[7px] uppercase tracking-wider text-[#66635C]">
+                        {getFabricFamilyName(prog.fabricCode)}
+                      </p>
+                      <p className="truncate font-serif text-[16px] font-normal leading-tight text-[#0A0A0A]">
+                        {prog.fabricCode}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[7.5px] uppercase tracking-[0.08em] text-[#55534E]">
+                      {stretchProfile.label}
+                    </span>
+                  </div>
+                  <p className="text-[8.5px] text-[#262626]">{prog.composition}</p>
+                  <p className="text-[#525252] tabular-nums">
+                    GSM: {prog.weightGsm} · Width: {prog.fabricWidth}
+                    {prog.genders.length > 0 ? ` · ${prog.genders.join(' / ')}` : ''}
+                  </p>
+                  <p className="text-[8px] text-[#55534E]">
+                    Used By:{' '}
+                    {prog.linkedSkus
+                      .map((sku, idx) => {
+                        const styleIdx = prog.linkedIndices[idx];
+                        const gPos = garments.findIndex((item) => item.index === styleIdx);
+                        const pTag =
+                          gPos >= 0
+                            ? ` P.${String(productPageOffset + gPos + 1).padStart(2, '0')}`
+                            : '';
+                        return `${sku}${pTag}`;
+                      })
+                      .join(' · ')}
+                  </p>
+                </div>
+              </div>
 
-                <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
-                  <span>{meta.season}</span>
-                  <span className="text-[#24231F]">
+              <div className={`grid gap-1 ${chipGridCols}`}>
+                {prog.factoryColors.map((fc, idx) => {
+                  const measured = getMeasuredSwatchColor(prog.fabricCode, fc.colorName);
+                  const avgHex =
+                    measured?.avgHex ?? getColorSwatchHex(fc.colorName) ?? '#D6D4CC';
+                  const yarnDark = measured?.yarnDarkHex ?? avgHex;
+                  const yarnLight = measured?.yarnLightHex ?? avgHex;
+                  const tcx = formatPantoneOrPending(fc);
+                  return (
+                    <div
+                      key={`${fc.colorName}-${idx}`}
+                      className="flex min-w-0 items-center justify-between gap-1.5 border border-[#E5E3DC] bg-[#FAFAF7] px-1.5 py-0.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 border border-black/15"
+                          style={{ backgroundColor: avgHex }}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-1.5 shrink-0 border border-black/10"
+                          style={{ backgroundColor: yarnDark }}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-1.5 shrink-0 border border-black/10"
+                          style={{ backgroundColor: yarnLight }}
+                        />
+                        <span className="font-serif text-[10.5px] leading-tight text-[#171614] break-words">
+                          {fc.colorName}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[7px] text-[#45423C] tabular-nums">
+                        {avgHex} · {tcx}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {isLegacyFloating && (
+                <p className="font-mono text-[7px] text-[#6B6861]">
+                  *Legacy studio cloth render (flat scan pending); hex sampled from center fold crop.
+                </p>
+              )}
+            </div>
+          );
+        };
+
+        return (
+          <section
+            key={`fabric-chunk-${chunkIdx}`}
+            className={sheetBaseClass.replace('bg-white', 'bg-[#F7F6F2]')}
+          >
+            {config.showCropMarks && <CropAndSpineMarks isLandscape={isLandscape} />}
+
+            <div className={`grid flex-1 ${isLandscape ? 'grid-cols-2' : 'grid-cols-1 gap-6'}`}>
+              <div className={versoSafeCls}>
+                {config.showSafeZones && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-2 right-6 border border-dashed border-[var(--metallic-soft)]/70"
+                  />
+                )}
+                <div>
+                  <div className="mb-2">
+                    <RunningHeader
+                      sectionId="fabrics"
+                      categoryLabel={`FABRIC LIBRARY ${chunkIdx + 1}/${fabricChunks.length}`}
+                      pageLabel={`P.${String(pageCursor).padStart(2, '0')}A`}
+                      rightContext="UNRETOUCHED SCANS"
+                    />
+                  </div>
+                  <div className="divide-y divide-[#E2DFD7]">{leftProgs.map(renderRollRow)}</div>
+                </div>
+                <div className="mt-2 flex items-center justify-between border-t border-[#DCDAD2] pt-2 font-mono text-[8.5px] text-[#6B6861]">
+                  <span>{String(pageCursor).padStart(2, '0')}A</span>
+                  <span>MEASURED HEX &amp; YARN TONES · 1:1*</span>
+                </div>
+              </div>
+
+              <div className={rectoSafeCls}>
+                {config.showSafeZones && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-6 right-2 border border-dashed border-[var(--metallic-soft)]/70"
+                  />
+                )}
+                <div>
+                  <div className="mb-2">
+                    <RunningHeader
+                      sectionId="fabrics"
+                      categoryLabel="TCX & MILL WIDTHS"
+                      pageLabel={`P.${String(pageCursor).padStart(2, '0')}B`}
+                      rightContext="RECTO"
+                    />
+                  </div>
+                  <div className="divide-y divide-[#E2DFD7]">{rightProgs.map(renderRollRow)}</div>
+                </div>
+                <div className="mt-2 flex items-center justify-between border-t border-[#DCDAD2] pt-2 font-mono text-[8.5px] text-[#6B6861] tabular-nums">
+                  <span>*UNRETOUCHED MILL SCANS</span>
+                  <span>
                     {String(pageCursor).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
                   </span>
                 </div>

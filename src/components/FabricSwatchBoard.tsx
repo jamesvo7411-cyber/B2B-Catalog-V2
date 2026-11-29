@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, ImagePlus, Search, Sparkles, Upload } from 'lucide-react';
 import type { FactoryFabricColor, FabricSwatchProgram, GarmentItem } from '../types/catalogue';
 import { buildFabricSwatchPrograms, getColorSwatchHex } from '../data/garments';
-import { getFactoryColorImageKey } from '../data/factoryFabricColors';
+import { getFactoryColorImageKey, getSwatchDisplayScale } from '../data/factoryFabricColors';
 import {
   formatSpreadPageCode,
   getFabricFamilyName,
@@ -134,7 +134,11 @@ export const FabricColorImageTile: React.FC<{
               setImgError(true);
             }
           }}
-          className={`h-full w-full object-cover ${tightCrop ? 'scale-[1.65]' : ''}`}
+          className={`h-full w-full object-cover ${
+            tightCrop && getSwatchDisplayScale(color.fabricCode, resolvedUrl) > 1
+              ? 'scale-[1.65]'
+              : ''
+          }`}
         />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2 px-3 text-center">
@@ -367,8 +371,10 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
             categoryLabel="TEXTILE & COLOR ARCHIVE"
             pageLabel={
               navMap
-                ? `P.03–${String(navMap.productOffset).padStart(2, '0')}`
-                : 'P.03–17'
+                ? `P.${String(navMap.fabricOffset + 1).padStart(2, '0')}–${String(
+                    navMap.fabricOffset + navMap.orderedFabrics.length
+                  ).padStart(2, '0')}`
+                : 'P.46–60'
             }
             rightContext={`${allPrograms.length} FABRIC PROGRAMS`}
           />

@@ -395,17 +395,19 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     return () => bookElement.removeEventListener('wheel', handleWheel);
   }, [bookElement, bookPage, fitToScreen, isMobile, onRequestTurn, showBuyerFocusCard, thumbnailView, totalSpreads, zoom]);
 
+  const fabricOffset = effectiveNavMap.fabricOffset;
+
   const getSpreadLabel = (page: number): string => {
     if (page === 0) return 'P.01 · Cover & CM / OEM / ODM Overview';
     if (page === 1) return 'P.02 · Table of Contents & Directory';
-    if (page >= 2 && page < productOffset) {
-      const program = swatchPrograms[page - 2];
-      return `P.${String(page + 1).padStart(2, '0')} · Fabric ${program?.fabricCode ?? ''} (${page - 1}/${swatchSpreadCount})`;
-    }
     if (page >= productOffset && page < productOffset + orderedGarments.length) {
       const item = orderedGarments[page - productOffset];
       const title = isWorkbench ? item.title : displayBuyerProductTitle(item.title);
       return `P.${String(page + 1).padStart(2, '0')} · ${item.sku} — ${title}`;
+    }
+    if (page >= fabricOffset && page < fabricOffset + swatchSpreadCount) {
+      const program = swatchPrograms[page - fabricOffset];
+      return `P.${String(page + 1).padStart(2, '0')} · Fabric ${program?.fabricCode ?? ''} (${page - fabricOffset + 1}/${swatchSpreadCount})`;
     }
     if (page === totalSpreads - 2) {
       return `P.${String(totalSpreads - 1).padStart(2, '0')} · Women's & Men's Size Charts`;
@@ -1117,8 +1119,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 const isCurrent = i === bookPage;
                 const isProduct = i >= productOffset && i < productOffset + orderedGarments.length;
                 const product = isProduct ? orderedGarments[i - productOffset] : null;
-                const isSwatch = i >= 2 && i < productOffset;
-                const swatchProgram = isSwatch ? swatchPrograms[i - 2] : null;
+                const isSwatch = i >= fabricOffset && i < fabricOffset + swatchSpreadCount;
+                const swatchProgram = isSwatch ? swatchPrograms[i - fabricOffset] : null;
                 const swatchHero = swatchProgram
                   ? getPreferredFactoryFabricImage(swatchProgram.fabricCode, fabricColorImages)
                   : undefined;

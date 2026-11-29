@@ -5,6 +5,7 @@ interface SizeRunChipsProps {
   compact?: boolean;
   size?: 'xs' | 'sm' | 'md';
   tone?: 'light' | 'muted';
+  nowrap?: boolean;
 }
 
 export const SizeRunChips: React.FC<SizeRunChipsProps> = ({
@@ -12,6 +13,7 @@ export const SizeRunChips: React.FC<SizeRunChipsProps> = ({
   compact = false,
   size,
   tone = 'light',
+  nowrap = false,
 }) => {
   const tokens = sizeRun
     .split(/[/,|]+/)
@@ -22,10 +24,10 @@ export const SizeRunChips: React.FC<SizeRunChipsProps> = ({
 
   const circleClasses =
     resolvedSize === 'xs'
-      ? 'h-[19px] min-w-[19px] px-1 text-[7.5px]'
+      ? 'h-[20px] min-w-[20px] px-1 text-[8.5px]'
       : resolvedSize === 'md'
-        ? 'h-6 min-w-6 px-1.5 text-[9px]'
-        : 'h-[22px] min-w-[22px] px-1 text-[8px]';
+        ? 'h-6 min-w-6 px-1.5 text-[9.5px]'
+        : 'h-[22px] min-w-[22px] px-1.5 text-[9px]';
 
   const toneClasses =
     tone === 'muted'
@@ -38,13 +40,15 @@ export const SizeRunChips: React.FC<SizeRunChipsProps> = ({
 
   return (
     <span
-      className="inline-flex flex-wrap items-center gap-1"
+      className={`inline-flex items-center ${
+        nowrap ? 'flex-nowrap gap-[3px]' : 'flex-wrap gap-1'
+      }`}
       aria-label={`Available sizes: ${tokens.join(', ')}`}
     >
       {tokens.map((token, idx) => (
         <span
           key={`${token}-${idx}`}
-          className={`inline-flex items-center justify-center rounded-full border font-mono font-semibold leading-none tracking-tight tabular-nums select-none ${circleClasses} ${toneClasses}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-full border font-mono font-semibold leading-none tracking-tight tabular-nums select-none ${circleClasses} ${toneClasses}`}
         >
           {token}
         </span>

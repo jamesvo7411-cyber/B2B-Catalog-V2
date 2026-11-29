@@ -65,7 +65,7 @@ import {
 } from './components/MediaModals';
 
 const STORAGE_KEY = 'dream-tomorrow-catalogue-v3';
-const FACTORY_DATA_VERSION = 4;
+const FACTORY_DATA_VERSION = 6;
 type CatalogueViewMode = AppViewMode;
 
 interface SavedState {
@@ -154,7 +154,11 @@ function hydrateGarments(
         hero: resolveSavedMediaSlot(saved.media?.hero, defaults.media.hero),
         pocket: resolveSavedMediaSlot(saved.media?.pocket, defaults.media.pocket),
         seam: resolveSavedMediaSlot(saved.media?.seam, defaults.media.seam),
-        swatch: resolveSavedMediaSlot(saved.media?.swatch, defaults.media.swatch),
+        swatch: factoryDataIsCurrent
+          ? resolveSavedMediaSlot(saved.media?.swatch, defaults.media.swatch)
+          : saved.media?.swatch?.isSessionDrop
+            ? saved.media.swatch
+            : defaults.media.swatch,
         custom: isLegacyCustomPlaceholder
           ? defaults.media.custom
           : resolveSavedMediaSlot(savedCustom, defaults.media.custom),
@@ -169,7 +173,8 @@ function resolveSavedMediaSlot(
 ): MediaSlot {
   if (!savedSlot?.url) return defaultSlot;
   const isBundledCatalogueAsset =
-    savedSlot.url.startsWith(publicAssetUrl('/catalogue-media/')) &&
+    (savedSlot.url.startsWith(publicAssetUrl('/catalogue-media/')) ||
+      savedSlot.url.startsWith(publicAssetUrl('/assets/product-drapes/'))) &&
     !savedSlot.isSessionDrop;
   return isBundledCatalogueAsset
     ? {
@@ -443,8 +448,11 @@ export default function App() {
           };
         }
       }
-      if (bookPage >= 2 && bookPage < productSpreadOffset) {
-        const f = navMap.orderedFabrics[bookPage - 2];
+      if (
+        bookPage >= navMap.fabricOffset &&
+        bookPage < navMap.fabricOffset + navMap.orderedFabrics.length
+      ) {
+        const f = navMap.orderedFabrics[bookPage - navMap.fabricOffset];
         if (f) {
           document.title = `Fabric ${f.fabricCode} | Dream Tomorrow`;
           return () => {
@@ -677,26 +685,29 @@ export default function App() {
   };
 
   const handleResetProductFabricColor = (garmentId: string) => {
-    let targetCode = '';
+    let targetSku = '';
+    const defaultGarment = createInitialGarments().find((g) => g.id === garmentId);
     setGarments((prev) =>
       prev.map((garment) => {
         if (garment.id !== garmentId) return garment;
-        targetCode = garment.specs.fabricRollRef;
+        targetSku = garment.sku;
         return {
           ...garment,
           media: {
             ...garment.media,
-            swatch: {
-              ...garment.media.swatch,
-              url: '',
-              isFactoryFabricImage: false,
-              isSessionDrop: false,
-            },
+            swatch: defaultGarment
+              ? { ...defaultGarment.media.swatch }
+              : {
+                  ...garment.media.swatch,
+                  url: '',
+                  isFactoryFabricImage: false,
+                  isSessionDrop: false,
+                },
           },
         };
       })
     );
-    showToast(`Reset fabric image to the default ${targetCode} library swatch.`);
+    showToast(`Reset fabric image to the default ${targetSku || 'style'} conditioned drape.`);
   };
 
   const handleUploadProductCustomSwatch = (garmentId: string, dataUrl: string) => {
@@ -1009,7 +1020,7 @@ export default function App() {
   const handleSelectFabricCode = (fabricCode: string) => {
     if (viewMode === 'buyer') setBuyerViewStyle('book');
     setSection('flipbook');
-    setBookPage(navMap.fabricPageByCode.get(fabricCode) ?? 2);
+    setBookPage(navMap.fabricPageByCode.get(fabricCode) ?? navMap.fabricOffset);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1020,10 +1031,13 @@ export default function App() {
       nextDemoMode,
       fabricColorImages
     );
-    if (bookPage >= 2 && bookPage < productSpreadOffset) {
-      const currentFabric = navMap.orderedFabrics[bookPage - 2];
+    if (
+      bookPage >= navMap.fabricOffset &&
+      bookPage < navMap.fabricOffset + navMap.orderedFabrics.length
+    ) {
+      const currentFabric = navMap.orderedFabrics[bookPage - navMap.fabricOffset];
       if (currentFabric) {
-        setBookPage(nextNavMap.fabricPageByCode.get(currentFabric.fabricCode) ?? 2);
+        setBookPage(nextNavMap.fabricPageByCode.get(currentFabric.fabricCode) ?? nextNavMap.fabricOffset);
       }
     } else if (bookPage >= productSpreadOffset && bookPage < productSpreadOffset + orderedGarments.length) {
       const activeItem = orderedGarments[bookPage - productSpreadOffset];

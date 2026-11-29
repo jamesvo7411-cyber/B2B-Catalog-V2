@@ -41,6 +41,9 @@ export function resolveMobileDisplayUrl(
   if (rel.startsWith('assets/fabric-swatches/')) {
     return publicAssetUrl(`mobile-media/fabric-swatches/${rel.slice('assets/fabric-swatches/'.length)}`);
   }
+  if (rel.startsWith('assets/product-drapes/')) {
+    return publicAssetUrl(`mobile-media/product-drapes/${rel.slice('assets/product-drapes/'.length)}`);
+  }
   if (rel.startsWith('src/assets/images/')) {
     return publicAssetUrl(`mobile-media/atelier/${rel.slice('src/assets/images/'.length)}`);
   }

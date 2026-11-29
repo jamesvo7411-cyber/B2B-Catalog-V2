@@ -22,8 +22,8 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-export function getSlotMinScale(slotKey: MediaSlotKey): number {
-  return slotKey === 'swatch' ? 1.65 : 1;
+export function getSlotMinScale(_slotKey: MediaSlotKey): number {
+  return 1;
 }
 
 export function isDefaultCrop(crop?: Partial<ImageCrop>, minScale = 1): boolean {

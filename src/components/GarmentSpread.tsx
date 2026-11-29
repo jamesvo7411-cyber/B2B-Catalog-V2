@@ -24,8 +24,15 @@ import {
 import {
   conciseSourceNote,
   displayBuyerProductTitle,
+  filterDesignHighlightBullets,
   getBuyerVisibleValue,
 } from '../utils/productDisplay';
+import {
+  resolveDetailGalleryVariant,
+  shouldUseFullWidthColorways,
+} from '../utils/detailGalleryLayout';
+import { getSwatchDisplayScale } from '../data/factoryFabricColors';
+import { useMobileDisplayMode } from '../utils/mobileMedia';
 
 export type SpreadLeafSide = 'full' | 'verso' | 'recto';
 
@@ -58,12 +65,6 @@ interface GarmentSpreadProps {
   onOpenFabricColorPicker?: (garment: GarmentItem) => void;
 }
 
-function getBalancedDetailGrid(count: number): { gridClass: string; aspectClass: string } {
-  if (count === 1) return { gridClass: 'grid-cols-1', aspectClass: 'aspect-[16/9] w-full' };
-  if (count === 3) return { gridClass: 'grid-cols-3', aspectClass: 'aspect-[4/3] w-full' };
-  return { gridClass: 'grid-cols-2', aspectClass: 'aspect-[16/9] w-full' };
-}
-
 export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   garment,
   allGarments,
@@ -80,7 +81,6 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   onPrev,
   onNext,
   onJumpToIndex,
-  onJumpToGarmentId,
   onJumpToSpread,
   onToggleShortlist,
   onReplaceFile,
@@ -92,6 +92,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   onSelectFabricCode,
   onOpenFabricColorPicker,
 }) => {
+  const isMobileDisplay = useMobileDisplayMode();
   const canInteract = !paperbackMode && !isPreviewLayer;
   const paddedNumber = String(garment.index).padStart(2, '0');
   const paddedTotal = String(allGarments.length).padStart(2, '0');
@@ -108,12 +109,8 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   const fabricFamilyName = getFabricFamilyName(garment.specs.fabricRollRef);
   const mediaKeys: MediaSlotKey[] = ['hero', 'pocket', 'seam', 'swatch', 'custom'];
   const populatedCount = mediaKeys.filter((key) => Boolean(garment.media[key]?.url)).length;
-  const fabricSiblings = allGarments.filter(
-    (item) =>
-      item.id !== garment.id &&
-      item.specs.fabricRollRef.toLowerCase() === garment.specs.fabricRollRef.toLowerCase()
-  );
   const sourceNote = conciseSourceNote(garment.dataFlags);
+  const highlightBullets = filterDesignHighlightBullets(garment.keyFeatures);
   const [unavailableSlots, setUnavailableSlots] = useState<Partial<Record<MediaSlotKey, boolean>>>({});
 
   useEffect(() => {
@@ -132,17 +129,18 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
     setUnavailableSlots((prev) => (prev[slotKey] ? prev : { ...prev, [slotKey]: true }));
   };
 
-  const productDetailSlots: { key: MediaSlotKey; label: string }[] = [
+  const studioDetailSlots: { key: MediaSlotKey; label: string }[] = [
     { key: 'pocket', label: 'Detail 01' },
     { key: 'seam', label: 'Detail 02' },
-    { key: 'swatch', label: 'Fabric Image' },
     { key: 'custom', label: 'Detail 03' },
   ];
-  const visibleProductDetailSlots = productDetailSlots.filter(({ key }) => {
+  const visibleStudioDetailSlots = studioDetailSlots.filter(({ key }) => {
     const slot = garment.media[key];
     return Boolean(slot.url || slot.fallbackUrl) && !unavailableSlots[key];
   });
-  const detailLayout = getBalancedDetailGrid(visibleProductDetailSlots.length);
+  const hasSwatchAsset =
+    Boolean(garment.media.swatch.url || garment.media.swatch.fallbackUrl) &&
+    !unavailableSlots.swatch;
   const buyerColorwayCount = garment.colorways.filter(
     (color) =>
       getBuyerVisibleValue(color) && !color.toLowerCase().includes('pending')
@@ -159,7 +157,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
     imageOverlay?: React.ReactNode,
     displayScale = 1,
     topOverlay?: React.ReactNode,
-    overlayMode: 'gradient' | 'card' = 'gradient',
+    overlayMode: 'gradient' | 'card' | 'tag' = 'gradient',
     fullHeight = false
   ) => {
     const slot = garment.media[slotKey];
@@ -215,7 +213,8 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   const renderDetailPlate = (
     slotKey: MediaSlotKey,
     label: string,
-    aspectClass = 'aspect-[16/10] w-full'
+    aspectClass = 'h-full w-full',
+    featuredFullHeight = true
   ) => {
     const slot = garment.media[slotKey];
     const hasLoadedAsset =
@@ -223,36 +222,48 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
 
     if (!hasLoadedAsset) return null;
 
+    const cornerTag =
+      slotKey === 'swatch' ? (
+        <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
+          {canInteract ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelectFabricCode(garment.specs.fabricRollRef);
+              }}
+              className="truncate underline decoration-[#8E8B84] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#111111] cursor-pointer"
+            >
+              {garment.specs.fabricRollRef}
+              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+            </button>
+          ) : (
+            <span className="truncate">
+              {garment.specs.fabricRollRef}
+              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+            </span>
+          )}
+        </div>
+      ) : undefined;
+
     return (
-      <div key={slotKey} className="min-w-0">
+      <div
+        key={slotKey}
+        className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden border border-[#E5E3DC] bg-[#FAF9F5]"
+      >
         {renderMedia(
           slotKey,
           `${garment.sku} ${label}`,
           aspectClass,
           true,
+          cornerTag,
+          slotKey === 'swatch'
+            ? getSwatchDisplayScale(garment.specs.fabricRollRef, slot.url || slot.fallbackUrl)
+            : 1,
           undefined,
-          slotKey === 'swatch' ? 1.65 : 1
+          'tag',
+          featuredFullHeight
         )}
-        <div className="mt-1 flex items-baseline justify-between gap-1.5">
-          <p className="font-mono text-[8.5px] font-semibold uppercase tracking-wide text-[#33322F]">
-            {label}
-          </p>
-          {slotKey === 'swatch' && fabricPageLabel && (
-            canInteract ? (
-              <button
-                type="button"
-                onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-                className="font-mono text-[8px] text-[#66645F] underline decoration-[#C2BFB8] underline-offset-2 hover:text-[#111111] hover:decoration-[#111111] cursor-pointer"
-              >
-                {garment.specs.fabricRollRef} · {fabricPageLabel}
-              </button>
-            ) : (
-              <span className="font-mono text-[8px] text-[#66645F]">
-                {garment.specs.fabricRollRef} · {fabricPageLabel}
-              </span>
-            )
-          )}
-        </div>
       </div>
     );
   };
@@ -262,21 +273,27 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
     const isLeafFrame = side === 'verso' || side === 'recto';
     return (
       <div
-        className={`relative flex min-h-0 flex-col bg-white py-6 ${
+        className={`relative flex min-h-0 flex-col bg-white ${
           isLeafFrame ? 'h-[842px] overflow-hidden' : 'h-full md:h-[842px] md:overflow-hidden'
-        } ${verso ? 'pl-8 pr-12' : 'pl-12 pr-8'}`}
+        } ${
+          isMobileDisplay
+            ? 'px-5 py-5'
+            : `py-6 ${verso ? 'pl-8 pr-12' : 'pl-12 pr-8'}`
+        }`}
       >
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 w-14 ${
+          className={`pointer-events-none absolute inset-y-0 ${
             isLeafFrame ? 'block' : 'hidden md:block'
-          } ${verso ? 'spine-verso-shadow right-0' : 'spine-recto-shadow left-0'}`}
+          } ${isMobileDisplay ? 'w-5 opacity-45' : 'w-14'} ${
+            verso ? 'spine-verso-shadow right-0' : 'spine-recto-shadow left-0'
+          }`}
         />
         {showSafeZones && isWorkbench && (
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute top-4 bottom-4 border border-dashed border-[var(--metallic-soft)]/70 ${
-              verso ? 'left-4 right-8' : 'left-8 right-4'
+              isMobileDisplay ? 'inset-x-3' : verso ? 'left-4 right-8' : 'left-8 right-4'
             }`}
           />
         )}
@@ -342,14 +359,14 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   const heroBottomCard = (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-serif text-[24px] font-normal leading-[1.04] tracking-tight text-[#0A0A0A] sm:text-[27px]">
+        <h1 className="font-serif text-[22px] font-normal leading-[1.03] tracking-tight text-[#0A0A0A] sm:text-[25px]">
           {!isWorkbench ? displayBuyerProductTitle(garment.title) : garment.title}
         </h1>
-        <span className="shrink-0 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#3E3C37] tabular-nums">
+        <span className="shrink-0 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#2B2926] tabular-nums">
           {garment.sku}
         </span>
       </div>
-      <div className="mt-2">
+      <div className="mt-1">
         <ProductSpecStrip
           item={garment}
           overlay
@@ -360,7 +377,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         />
       </div>
       {!isWorkbench && (
-        <div className="mt-2 flex items-center justify-between border-t border-[#111111]/15 pt-1.5 font-mono text-[8.5px] font-semibold text-[#4E4C47] tabular-nums">
+        <div className="mt-1.5 flex items-center justify-between border-t border-[#111111]/15 pt-1 font-mono text-[9px] font-semibold text-[#3E3C37] tabular-nums">
           <span>{versoPage}</span>
           <div className="flex items-center gap-3">
             {canInteract && garment.videoUrl && (
@@ -541,117 +558,364 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
     )
   );
 
-  const sharedHighlightsAndLinks = (
-    <section className="flex flex-1 flex-col justify-between gap-3">
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#55534E]">
-            Material &amp; Design Highlights
-          </h3>
-          <SizeRunChips sizeRun={garment.specs.sizeRun} size="xs" />
-        </div>
-        <p className="mt-2 font-serif text-[14.5px] italic leading-snug text-[#1F1E1B]">
-          {garment.summary}
-        </p>
-        {garment.keyFeatures.length > 0 && (
-          <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#EFECE6] pt-2.5">
-            {garment.keyFeatures.map((feat, idx) => (
-              <li key={idx} className="flex items-baseline gap-2 text-[10.5px] leading-snug text-[#292824]">
-                <span className="font-mono text-[8.5px] text-[var(--metallic-strong)] tabular-nums">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Cross-Reference Bar: Fabric Library Path + Shared Styles */}
-      <div className="space-y-1.5 border-t border-[#E8E6E0] pt-2.5 text-[9.5px] text-[#66645F]">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span>
-            <span className="font-mono text-[8.5px] uppercase tracking-wider text-[#77756F]">
-              Fabric{' '}
-            </span>
-            {canInteract ? (
-              <button
-                type="button"
-                onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-                className="font-mono font-semibold text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
-              >
-                {garment.specs.fabricRollRef}
-              </button>
-            ) : (
-              <span className="font-mono font-semibold text-[#111111]">
-                {garment.specs.fabricRollRef}
+  const sharedHighlightsSection = (
+    <section className="shrink-0">
+      <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#3B3935]">
+        Material &amp; Design Highlights
+      </h3>
+      <p className="mt-1 font-serif text-[16px] italic leading-[1.35] text-[#0A0A0A]">
+        {garment.summary}
+      </p>
+      {highlightBullets.length > 0 && (
+        <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#EFECE6] pt-2">
+          {highlightBullets.map((feat, idx) => (
+            <li
+              key={idx}
+              className={`flex min-w-0 items-baseline gap-2 text-[11.5px] leading-[1.35] text-[#171614] ${
+                highlightBullets.length === 3 && idx === 2 ? 'col-span-2' : ''
+              }`}
+            >
+              <span className="shrink-0 font-mono text-[10px] font-semibold text-[#45423C] tabular-nums">
+                {String(idx + 1).padStart(2, '0')}
               </span>
-            )}
-            <span className="text-[#55534E]"> · {fabricFamilyName}</span>
-          </span>
-          {fabricPageLabel && (
-            canInteract ? (
-              <button
-                type="button"
-                onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-                className="shrink-0 font-mono text-[8.5px] font-semibold text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer tabular-nums"
-              >
-                See Fabric Library {fabricPageLabel} →
-              </button>
-            ) : (
-              <span className="shrink-0 font-mono text-[8.5px] text-[#55534E] tabular-nums">
-                Fabric Library {fabricPageLabel}
-              </span>
-            )
-          )}
-        </div>
-
-        {fabricSiblings.length > 0 && (
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[9px]">
-            <span className="font-mono text-[8px] uppercase tracking-wider text-[#77756F]">
-              Related styles:
-            </span>
-            {fabricSiblings.map((sibling, index) => {
-              const sibPage = navMap?.garmentPageById.get(sibling.id);
-              const sibPageLabel = sibPage !== undefined ? formatSpreadPageCode(sibPage) : '';
-              return (
-                <React.Fragment key={sibling.id}>
-                  {index > 0 && <span className="text-[#BDBAB2]">·</span>}
-                  {canInteract ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onJumpToGarmentId
-                          ? onJumpToGarmentId(sibling.id)
-                          : onJumpToIndex(sibling.index)
-                      }
-                      className="font-mono text-[#292824] underline decoration-[#D4D1CA] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#111111] cursor-pointer tabular-nums"
-                    >
-                      {sibling.sku}
-                      {sibPageLabel ? ` (${sibPageLabel})` : ''}
-                    </button>
-                  ) : (
-                    <span className="font-mono text-[#4E4C47] tabular-nums">
-                      {sibling.sku}
-                      {sibPageLabel ? ` (${sibPageLabel})` : ''}
-                    </span>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              <span className="min-w-0">{feat}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 
-  const rectoLeaf = leafShell(
-    'recto',
-    <>
-      <header className="relative z-10 mb-3">
+  const detailMillSpecCard = (compactCard = false, showFabricLink = false) => (
+    <div
+      className={`flex h-full min-h-0 flex-col justify-between border border-[#E5E3DC] bg-[#FAF9F5] ${
+        compactCard ? 'px-3 py-1.5' : 'p-4'
+      }`}
+    >
+      <div className="min-w-0">
+        <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E3DC] pb-1">
+          {showFabricLink && canInteract ? (
+            <button
+              type="button"
+              onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
+              className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#171614] underline decoration-[#9A968E] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
+            >
+              Textile · {garment.specs.fabricRollRef}
+              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+            </button>
+          ) : (
+            <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#171614]">
+              Textile · {garment.specs.fabricRollRef}
+              {showFabricLink && fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+            </span>
+          )}
+          <span className="shrink-0 font-mono text-[9.5px] font-medium text-[#3B3935] tabular-nums">
+            {garment.specs.weightGsm}
+          </span>
+        </div>
+        <p className="mt-1 truncate font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[#45423C]">
+          {fabricFamilyName}
+        </p>
+        <p
+          className={`mt-0.5 font-serif text-[#171614] ${
+            compactCard ? 'line-clamp-2 text-[12.5px] leading-[1.28]' : 'text-[14px] leading-[1.42]'
+          }`}
+        >
+          {garment.specs.stretchFeelNote}
+        </p>
+      </div>
+      <div className="mt-1 border-t border-[#E5E3DC] pt-0.5 font-mono text-[8.5px] text-[#4C4943] truncate">
+        {garment.specs.fabricWidth ? `Width ${garment.specs.fabricWidth}` : garment.specs.composition}
+      </div>
+    </div>
+  );
+
+  const secondaryTextileBar = () => (
+    <div className="grid h-[88px] shrink-0 grid-cols-[88px_minmax(0,1fr)] gap-2">
+      {hasSwatchAsset ? (
+        <div className="h-full min-h-0 w-full overflow-hidden">
+          {renderDetailPlate('swatch', 'Fabric Drape', 'h-full w-full', true)}
+        </div>
+      ) : (
+        <div className="flex h-full w-full items-center justify-center border border-[#E5E3DC] bg-[#FAF9F5] p-1 text-center font-mono text-[8px] text-[#66645F]">
+          {garment.specs.fabricRollRef}
+        </div>
+      )}
+      <div className="min-h-0 min-w-0">
+        {detailMillSpecCard(true, true)}
+      </div>
+    </div>
+  );
+
+  const renderStudioDetailGrid = (count: number) => {
+    const variant = resolveDetailGalleryVariant(garment.category, count);
+
+    if (count === 2) {
+      const [first, second] = visibleStudioDetailSlots;
+      const duoCols =
+        variant === 'duo-tall-pillars'
+          ? 'grid-cols-[1.14fr_0.86fr] gap-2.5'
+          : variant === 'duo-wide-accent'
+            ? 'grid-cols-[1.28fr_1fr] gap-2'
+            : 'grid-cols-[1.06fr_1.2fr] gap-2';
+
+      return (
+        <div className={`grid min-h-[260px] w-full flex-1 ${duoCols} md:min-h-0`}>
+          {renderDetailPlate(first.key, first.label, 'h-full w-full', true)}
+          {renderDetailPlate(second.key, second.label, 'h-full w-full', true)}
+        </div>
+      );
+    }
+
+    const [primary, second, third] = visibleStudioDetailSlots;
+
+    if (variant === 'trio-standing-left') {
+      return (
+        <div className="grid min-h-[280px] w-full flex-1 grid-cols-12 grid-rows-[1.12fr_1fr] gap-2 md:min-h-0">
+          <div className="col-span-6 row-span-2 min-h-0 min-w-0">
+            {renderDetailPlate(primary.key, primary.label, 'h-full w-full', true)}
+          </div>
+          <div className="col-span-6 min-h-0 min-w-0">
+            {renderDetailPlate(second.key, second.label, 'h-full w-full', true)}
+          </div>
+          <div className="col-span-6 min-h-0 min-w-0">
+            {renderDetailPlate(third.key, third.label, 'h-full w-full', true)}
+          </div>
+        </div>
+      );
+    }
+
+    if (variant === 'trio-top-banner') {
+      return (
+        <div className="grid min-h-[280px] w-full flex-1 grid-cols-2 grid-rows-[1.15fr_1fr] gap-2 md:min-h-0">
+          <div className="col-span-2 min-h-0 min-w-0">
+            {renderDetailPlate(primary.key, primary.label, 'h-full w-full', true)}
+          </div>
+          <div className="min-h-0 min-w-0">
+            {renderDetailPlate(second.key, second.label, 'h-full w-full', true)}
+          </div>
+          <div className="min-h-0 min-w-0">
+            {renderDetailPlate(third.key, third.label, 'h-full w-full', true)}
+          </div>
+        </div>
+      );
+    }
+
+    if (variant === 'trio-squares-left-big-right') {
+      return (
+        <div className="grid min-h-[280px] w-full flex-1 grid-cols-12 grid-rows-2 gap-2 md:min-h-0">
+          <div className="col-span-5 min-h-0 min-w-0">
+            {renderDetailPlate(second.key, second.label, 'h-full w-full', true)}
+          </div>
+          <div className="col-span-7 row-span-2 min-h-0 min-w-0">
+            {renderDetailPlate(primary.key, primary.label, 'h-full w-full', true)}
+          </div>
+          <div className="col-span-5 min-h-0 min-w-0">
+            {renderDetailPlate(third.key, third.label, 'h-full w-full', true)}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid min-h-[280px] w-full flex-1 grid-cols-12 grid-rows-2 gap-2 md:min-h-0">
+        <div className="col-span-7 row-span-2 min-h-0 min-w-0">
+          {renderDetailPlate(primary.key, primary.label, 'h-full w-full', true)}
+        </div>
+        <div className="col-span-5 min-h-0 min-w-0">
+          {renderDetailPlate(second.key, second.label, 'h-full w-full', true)}
+        </div>
+        <div className="col-span-5 min-h-0 min-w-0">
+          {renderDetailPlate(third.key, third.label, 'h-full w-full', true)}
+        </div>
+      </div>
+    );
+  };
+
+  const renderBuyerDetailPlates = () => {
+    const studioCount = visibleStudioDetailSlots.length;
+    if (studioCount === 0 && !hasSwatchAsset) return null;
+
+    // 0 studio detail closeups: keep AI drape compact beside mill spec & construction cards
+    if (studioCount === 0 && hasSwatchAsset) {
+      return (
+        <div className="grid h-full min-h-[260px] w-full flex-1 grid-cols-[0.78fr_1.22fr] gap-2.5 md:min-h-0">
+          <div className="flex min-h-0 flex-col justify-center">
+            <div className="aspect-square max-h-[260px] w-full overflow-hidden">
+              {renderDetailPlate('swatch', 'Fabric Drape', 'h-full w-full', true)}
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-col gap-2">
+            <div className="min-h-0 flex-1">{detailMillSpecCard(false, true)}</div>
+            <div className="grid shrink-0 grid-cols-2 gap-2 border border-[#E5E3DC] bg-white p-3">
+              <div>
+                <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                  Seam &amp; Silhouette
+                </p>
+                <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
+                  {garment.specs.seamFinish}
+                </p>
+              </div>
+              <div className="border-l border-[#EAE8E2] pl-2.5">
+                <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                  Pocket &amp; Trim
+                </p>
+                <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
+                  {garment.specs.pocketConstruction}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 1 studio detail closeup: studio plate dominates ~65% width; AI drape sits compactly above spec card
+    if (studioCount === 1) {
+      const only = visibleStudioDetailSlots[0];
+      return (
+        <div className="grid h-full min-h-[320px] w-full flex-1 grid-cols-[1.52fr_1fr] gap-2.5 md:min-h-0">
+          <div className="min-h-0 min-w-0">
+            {renderDetailPlate(only.key, only.label, 'h-full w-full', true)}
+          </div>
+          <div className="flex min-h-0 flex-col gap-2">
+            {hasSwatchAsset && (
+              <div className="h-[130px] shrink-0 overflow-hidden">
+                {renderDetailPlate('swatch', 'Fabric Drape', 'h-full w-full', true)}
+              </div>
+            )}
+            <div className="min-h-0 flex-1">{detailMillSpecCard(true, true)}</div>
+          </div>
+        </div>
+      );
+    }
+
+    // 2 or 3 studio detail closeups: studio photography owns upper ~78%, AI drape sits in compact 88px Textile bar below
+    return (
+      <div className="flex h-full min-h-[340px] w-full flex-1 flex-col gap-2 md:min-h-0">
+        {renderStudioDetailGrid(studioCount)}
+        {secondaryTextileBar()}
+      </div>
+    );
+  };
+
+  const mergedColorAndSizeSection = (showPending = false) => {
+    const colorCount = showPending ? garment.colorways.length : buyerColorwayCount;
+    const fullWidthPalette = shouldUseFullWidthColorways(colorCount);
+
+    if (fullWidthPalette) {
+      return (
+        <section className="shrink-0 border-t border-[#E8E6E0] pt-2">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="flex items-baseline gap-2">
+              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
+                {showPending ? 'Colorways · Shade Refs' : 'Colorways'}
+              </h3>
+              <span className="font-mono text-[9px] text-[#55534E] tabular-nums">
+                {colorCount} {colorCount === 1 ? 'shade' : 'shades'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.11em] text-[#4E4C47]">
+                Sizes · {garment.gender}
+              </span>
+              <SizeRunChips sizeRun={garment.specs.sizeRun} size="xs" nowrap />
+            </div>
+          </div>
+          <ColorSwatchList
+            colorways={garment.colorways}
+            fabricCode={garment.specs.fabricRollRef}
+            compact
+            editorial
+            dense
+            showPendingColorways={showPending}
+          />
+        </section>
+      );
+    }
+
+    return (
+      <section className="shrink-0 border-t border-[#E8E6E0] pt-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5">
+          <div className="min-w-0">
+            <div className="mb-1 flex items-baseline justify-between gap-2">
+              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
+                {showPending ? 'Colorways · Shade Refs' : 'Colorways'}
+              </h3>
+              <span className="font-mono text-[9px] text-[#55534E] tabular-nums">
+                {colorCount} {colorCount === 1 ? 'shade' : 'shades'}
+              </span>
+            </div>
+            <ColorSwatchList
+              colorways={garment.colorways}
+              fabricCode={garment.specs.fabricRollRef}
+              compact
+              editorial
+              dense
+              showPendingColorways={showPending}
+            />
+          </div>
+
+          <div className="shrink-0 border-l border-[#E8E6E0] pl-3.5">
+            <div className="mb-1 flex items-baseline justify-between gap-2">
+              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
+                Size Run
+              </h3>
+              <span className="font-mono text-[8.5px] text-[#55534E]">
+                {garment.gender}
+              </span>
+            </div>
+            <SizeRunChips sizeRun={garment.specs.sizeRun} size="xs" nowrap />
+          </div>
+        </div>
+      </section>
+    );
+  };
+
+  const rectoFooter = (
+    <footer className="relative z-10 mt-2 flex items-center justify-between gap-3 border-t border-[#E8E6E0] pt-2 font-mono text-[10px] font-semibold text-[#111111] tabular-nums">
+      {canInteract ? (
+        <button
+          type="button"
+          onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
+          className="truncate text-left uppercase tracking-[0.06em] text-[#1D1C1A] underline decoration-[#9A968E] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
+        >
+          FABRIC {garment.specs.fabricRollRef}
+          {fabricPageLabel
+            ? ` — See Fabric Library ${fabricPageLabel} →`
+            : ` · ${fabricFamilyName}`}
+        </button>
+      ) : (
+        <span className="truncate uppercase tracking-[0.06em] text-[#1D1C1A]">
+          FABRIC {garment.specs.fabricRollRef}
+          {fabricPageLabel
+            ? ` — See Fabric Library ${fabricPageLabel} →`
+            : ` · ${fabricFamilyName}`}
+        </span>
+      )}
+      <span className="shrink-0">
+        {paddedNumber}.B–E · {rectoPage}
+      </span>
+    </footer>
+  );
+
+  const rectoLeaf = !isWorkbench ? (
+    <div
+      className={`relative flex w-full flex-col overflow-hidden bg-white ${
+        isLeafFrame ? 'h-[842px]' : 'h-full md:h-[842px]'
+      } ${isMobileDisplay ? 'px-5 pt-4 pb-4' : 'pt-5 pb-4 pl-10 pr-7'}`}
+    >
+      <div
+        aria-hidden="true"
+        className={`spine-recto-shadow pointer-events-none absolute inset-y-0 left-0 z-30 ${
+          isLeafFrame ? 'block' : 'hidden md:block'
+        } ${isMobileDisplay ? 'w-5 opacity-45' : 'w-14'}`}
+      />
+
+      <header className="relative z-10 mb-2.5 shrink-0">
         <RunningHeader
           sectionId={sectionId}
-          categoryLabel={garment.category}
+          categoryLabel={`${garment.category} · DETAILS`}
           pageLabel={rectoPage}
           rightContext={`${garment.sku} · FABRIC ${garment.specs.fabricRollRef}`}
           onSectionClick={
@@ -667,115 +931,188 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         />
       </header>
 
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col justify-between gap-2.5">
-        {!isWorkbench ? (
-          <>
-            {visibleProductDetailSlots.length > 0 && (
-              <section className="border-b border-[#E8E6E0] pb-2.5">
-                <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                  <h2 className="font-serif text-[22px] font-normal leading-none tracking-tight text-[#141412]">
-                    Details &amp; Material
-                  </h2>
-                  <span className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#77756F]">
-                    {visibleProductDetailSlots.length}{' '}
-                    {visibleProductDetailSlots.length === 1 ? 'plate' : 'plates'}
-                  </span>
-                </div>
-                <div className={`grid gap-2.5 ${detailLayout.gridClass}`}>
-                  {visibleProductDetailSlots.map(({ key, label }) =>
-                    renderDetailPlate(key, label, detailLayout.aspectClass)
-                  )}
-                </div>
-              </section>
-            )}
-
-            <section className="border-b border-[#E8E6E0] pb-2.5">
-              <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <h3 className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#55534E]">
-                  Colorways
-                </h3>
-                <span className="font-mono text-[9px] text-[#77756F] tabular-nums">
-                  {buyerColorwayCount} {buyerColorwayCount === 1 ? 'shade' : 'shades'}
-                </span>
-              </div>
-              <ColorSwatchList
-                colorways={garment.colorways}
-                fabricCode={garment.specs.fabricRollRef}
-                compact
-                editorial
-                showPendingColorways={false}
-              />
-            </section>
-
-            {sharedHighlightsAndLinks}
-          </>
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        {visibleStudioDetailSlots.length > 0 || hasSwatchAsset ? (
+          renderBuyerDetailPlates()
         ) : (
-          <>
-            <section className="border-b border-[#E8E6E0] pb-2.5">
-              <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                <h2 className="font-serif text-xl tracking-tight text-[#24231F]">
-                  Details &amp; Material
-                </h2>
-                {!isPreviewLayer && onOpenFabricColorPicker && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenFabricColorPicker(garment)}
-                    className="font-mono text-[8.5px] font-semibold text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
-                  >
-                    Switch swatch ({garment.specs.fabricRollRef})
-                  </button>
+          <div className="grid h-full min-h-[260px] flex-1 grid-rows-[1fr_auto] gap-2.5 md:min-h-0">
+            {detailMillSpecCard(false, true)}
+            <div className="grid grid-cols-2 gap-2.5 border border-[#E5E3DC] bg-white p-3.5">
+              <div>
+                <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                  Seam &amp; Silhouette
+                </p>
+                <p className="mt-1 text-[11px] leading-[1.38] text-[#1A1917]">
+                  {garment.specs.seamFinish}
+                </p>
+              </div>
+              <div className="border-l border-[#EAE8E2] pl-3">
+                <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
+                  Pocket &amp; Trim Finish
+                </p>
+                <p className="mt-1 text-[11px] leading-[1.38] text-[#1A1917]">
+                  {garment.specs.pocketConstruction}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="relative z-10 flex shrink-0 flex-col bg-white pt-3">
+        <div className="space-y-2">
+          {sharedHighlightsSection}
+          {mergedColorAndSizeSection(false)}
+        </div>
+        {rectoFooter}
+      </div>
+    </div>
+  ) : (
+    leafShell(
+      'recto',
+      <>
+        <header className="relative z-10 mb-2.5">
+          <RunningHeader
+            sectionId={sectionId}
+            categoryLabel={garment.category}
+            pageLabel={rectoPage}
+            rightContext={`${garment.sku} · FABRIC ${garment.specs.fabricRollRef}`}
+            onSectionClick={
+              canInteract && sectionStartSpread !== undefined && onJumpToSpread
+                ? () => onJumpToSpread(sectionStartSpread)
+                : undefined
+            }
+            onCategoryClick={
+              canInteract && categoryStartSpread !== undefined && onJumpToSpread
+                ? () => onJumpToSpread(categoryStartSpread)
+                : undefined
+            }
+          />
+        </header>
+
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col justify-between gap-2.5">
+          <section className="flex min-h-0 flex-1 flex-col gap-2">
+            <div className="flex shrink-0 items-baseline justify-between gap-3">
+              <h2 className="font-serif text-[20px] tracking-tight text-[#111111]">
+                Details &amp; Material
+              </h2>
+              {!isPreviewLayer && onOpenFabricColorPicker && (
+                <button
+                  type="button"
+                  onClick={() => onOpenFabricColorPicker(garment)}
+                  className="font-mono text-[9.5px] font-semibold text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
+                >
+                  Switch swatch ({garment.specs.fabricRollRef})
+                </button>
+              )}
+            </div>
+
+            {/* Primary Studio Detail Slots */}
+            <div className="grid min-h-0 flex-1 grid-cols-12 grid-rows-2 gap-1.5">
+              <div className="col-span-7 row-span-2 min-h-0 min-w-0">
+                {renderMedia(
+                  'pocket',
+                  'Detail 01',
+                  'h-full w-full',
+                  true,
+                  undefined,
+                  1,
+                  undefined,
+                  'tag',
+                  true
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {renderMedia('pocket', 'Detail 01', 'aspect-[16/9]')}
-                {renderMedia('seam', 'Detail 02', 'aspect-[16/9]')}
+              <div className="col-span-5 min-h-0 min-w-0">
+                {renderMedia(
+                  'seam',
+                  'Detail 02',
+                  'h-full w-full',
+                  true,
+                  undefined,
+                  1,
+                  undefined,
+                  'tag',
+                  true
+                )}
+              </div>
+              <div className="col-span-5 min-h-0 min-w-0">
+                {renderMedia(
+                  'custom',
+                  'Detail 03',
+                  'h-full w-full',
+                  true,
+                  undefined,
+                  1,
+                  undefined,
+                  'tag',
+                  true
+                )}
+              </div>
+            </div>
+
+            {/* Compact Secondary Textile Drape Slot + Mill Spec */}
+            <div className="grid h-[78px] shrink-0 grid-cols-[78px_minmax(0,1fr)] gap-1.5">
+              <div className="min-h-0 min-w-0">
                 {garment.media.swatch.url ? (
-                  renderMedia('swatch', 'Fabric image', 'aspect-[16/9]', false, undefined, 1.65)
+                  renderMedia(
+                    'swatch',
+                    'Fabric Drape',
+                    'h-full w-full',
+                    true,
+                    <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
+                      {canInteract ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelectFabricCode(garment.specs.fabricRollRef);
+                          }}
+                          className="truncate underline decoration-[#8E8B84] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#111111] cursor-pointer"
+                        >
+                          {garment.specs.fabricRollRef}
+                          {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                        </button>
+                      ) : (
+                        <span className="truncate">
+                          {garment.specs.fabricRollRef}
+                          {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                        </span>
+                      )}
+                    </div>,
+                    getSwatchDisplayScale(
+                      garment.specs.fabricRollRef,
+                      garment.media.swatch.url || garment.media.swatch.fallbackUrl
+                    ),
+                    undefined,
+                    'tag',
+                    true
+                  )
                 ) : (
                   <button
                     type="button"
                     disabled={isPreviewLayer || !onOpenFabricColorPicker}
                     onClick={() => onOpenFabricColorPicker?.(garment)}
-                    className="flex aspect-[16/9] w-full flex-col items-center justify-center border border-dashed border-[#D8D6D0] bg-[#F7F6F2] px-2 text-center transition-colors hover:border-[#0A0A0A] cursor-pointer disabled:cursor-default"
+                    className="flex h-full w-full flex-col items-center justify-center border border-dashed border-[#D8D6D0] bg-[#F7F6F2] px-1 text-center transition-colors hover:border-[#0A0A0A] cursor-pointer disabled:cursor-default"
                   >
                     <span className="font-mono text-[8px] font-semibold uppercase tracking-wide text-[#55534E]">
-                      Select {garment.specs.fabricRollRef} swatch
+                      Select {garment.specs.fabricRollRef}
                     </span>
                   </button>
                 )}
-                {renderMedia('custom', 'Detail 03', 'aspect-[16/9]')}
               </div>
-            </section>
+              <div className="min-h-0 min-w-0">{detailMillSpecCard(true, true)}</div>
+            </div>
+          </section>
 
-            <section className="border-b border-[#E8E6E0] pb-3">
-              <div className="mb-2 flex items-baseline justify-between gap-2">
-                <h3 className="font-mono text-[9px] tracking-[0.12em] text-[#77756F]">
-                  COLORWAYS · SHADE REFS
-                </h3>
-                <span className="font-mono text-[8.5px] text-[#77756F] tabular-nums">
-                  {garment.colorways.length}{' '}
-                  {garment.colorways.length === 1 ? 'shade' : 'shades'}
-                </span>
-              </div>
-              <ColorSwatchList
-                colorways={garment.colorways}
-                fabricCode={garment.specs.fabricRollRef}
-                compact
-                editorial
-                showPendingColorways
-              />
-            </section>
+          <div className="shrink-0 space-y-2.5">
+            {sharedHighlightsSection}
+            {mergedColorAndSizeSection(true)}
+          </div>
+        </main>
 
-            {sharedHighlightsAndLinks}
-          </>
-        )}
-      </main>
-
-      <footer className="relative z-10 mt-3 flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[9px] font-semibold text-[#111111] tabular-nums">
-        <span>{paddedNumber}.B–E</span>
-        <span>{rectoPage}</span>
-      </footer>
-    </>
+        {rectoFooter}
+      </>
+    )
   );
 
   if (side === 'verso') return versoLeaf;

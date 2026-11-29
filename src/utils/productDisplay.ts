@@ -62,3 +62,11 @@ export function conciseSourceNote(flags?: string[]): string {
   );
   return [...notes, ...remaining].join(' ');
 }
+
+const COMPOSITION_BULLET_REGEX =
+  /^\s*\d{1,3}%|Swatch book:|%\s*(?:Cotton|Spandex|Polyester|Modal|Rayon)\b/i;
+
+export function filterDesignHighlightBullets(features: string[]): string[] {
+  return features.filter((feat) => !COMPOSITION_BULLET_REGEX.test(feat.trim()));
+}
+

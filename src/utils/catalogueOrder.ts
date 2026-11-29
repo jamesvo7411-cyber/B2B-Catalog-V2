@@ -198,6 +198,7 @@ export interface CatalogueNavigationMap {
   orderedGarments: GarmentItem[];
   orderedFabrics: FabricSwatchProgram[];
   productOffset: number;
+  fabricOffset: number;
   totalSpreads: number;
   fabricPageByCode: Map<string, number>; // 0-based spread index
   garmentPageById: Map<string, number>;  // 0-based spread index
@@ -217,17 +218,18 @@ export function buildCatalogueNavigationMap(
     : baseFabrics;
   const orderedGarments = demoMode ? sortGarmentsForDemo(garments) : garments;
 
-  const productOffset = 2 + orderedFabrics.length;
-  const totalSpreads = productOffset + orderedGarments.length + 2;
-
-  const fabricPageByCode = new Map<string, number>();
-  orderedFabrics.forEach((program, idx) => {
-    fabricPageByCode.set(program.fabricCode, 2 + idx);
-  });
+  const productOffset = 2;
+  const fabricOffset = productOffset + orderedGarments.length;
+  const totalSpreads = fabricOffset + orderedFabrics.length + 2;
 
   const garmentPageById = new Map<string, number>();
   orderedGarments.forEach((item, idx) => {
     garmentPageById.set(item.id, productOffset + idx);
+  });
+
+  const fabricPageByCode = new Map<string, number>();
+  orderedFabrics.forEach((program, idx) => {
+    fabricPageByCode.set(program.fabricCode, fabricOffset + idx);
   });
 
   const firstMenIdx = orderedGarments.findIndex((g) => g.gender === 'Men');
@@ -235,6 +237,7 @@ export function buildCatalogueNavigationMap(
   const menStart = firstMenIdx >= 0 ? productOffset + firstMenIdx : productOffset;
   const womenStart = firstWomenIdx >= 0 ? productOffset + firstWomenIdx : productOffset;
   const lastProductSpread = productOffset + orderedGarments.length - 1;
+  const lastFabricSpread = Math.max(fabricOffset, fabricOffset + orderedFabrics.length - 1);
 
   const sections: SectionDescriptor[] = [
     {
@@ -242,12 +245,6 @@ export function buildCatalogueNavigationMap(
       id: 'introduction',
       startSpreadPage: 0,
       endSpreadPage: 1,
-    },
-    {
-      ...SECTION_THEME.fabrics,
-      id: 'fabrics',
-      startSpreadPage: 2,
-      endSpreadPage: Math.max(2, productOffset - 1),
     },
     {
       ...SECTION_THEME.men,
@@ -260,6 +257,12 @@ export function buildCatalogueNavigationMap(
       id: 'women',
       startSpreadPage: womenStart,
       endSpreadPage: lastProductSpread,
+    },
+    {
+      ...SECTION_THEME.fabrics,
+      id: 'fabrics',
+      startSpreadPage: fabricOffset,
+      endSpreadPage: lastFabricSpread,
     },
     {
       ...SECTION_THEME.technical,
@@ -294,6 +297,7 @@ export function buildCatalogueNavigationMap(
     orderedGarments,
     orderedFabrics,
     productOffset,
+    fabricOffset,
     totalSpreads,
     fabricPageByCode,
     garmentPageById,
@@ -308,10 +312,18 @@ export function getActiveSectionForSpread(
   navMap: CatalogueNavigationMap
 ): SectionId {
   if (pageIndex <= 1) return 'introduction';
-  if (pageIndex >= 2 && pageIndex < navMap.productOffset) return 'fabrics';
-  if (pageIndex >= navMap.productOffset && pageIndex < navMap.productOffset + navMap.orderedGarments.length) {
+  if (
+    pageIndex >= navMap.productOffset &&
+    pageIndex < navMap.productOffset + navMap.orderedGarments.length
+  ) {
     const product = navMap.orderedGarments[pageIndex - navMap.productOffset];
     return product?.gender === 'Women' ? 'women' : 'men';
+  }
+  if (
+    pageIndex >= navMap.fabricOffset &&
+    pageIndex < navMap.fabricOffset + navMap.orderedFabrics.length
+  ) {
+    return 'fabrics';
   }
   return 'technical';
 }

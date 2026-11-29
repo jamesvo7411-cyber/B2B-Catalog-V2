@@ -6,7 +6,11 @@ import type {
   GarmentItem,
   MediaSlotKey,
 } from '../types/catalogue';
-import { getFactoryColorLabels, getFactoryFabricColors } from './factoryFabricColors';
+import {
+  getFactoryColorLabels,
+  getFactoryFabricColors,
+  getPreferredFactoryFabricImage,
+} from './factoryFabricColors';
 import { getExpectedImageFile, PRODUCT_ASSETS } from './productAssets';
 import { PRODUCT_STUDIO_ASSETS } from './productStudioAssets';
 import { publicAssetUrl } from '../utils/publicAssetUrl';
@@ -1772,18 +1776,17 @@ export function createInitialGarments(): GarmentItem[] {
       };
     });
 
-    if (studioMapping?.fabricFile) {
-      media.swatch = {
-        ...media.swatch,
-        url: publicAssetUrl(
-          `/catalogue-media/${encodeURIComponent(studioMapping.fabricFile)}`
-        ),
-        stage: 'studio-final',
-        caption: `${media.swatch.caption} · ${studioMapping.fabricFile}`,
-        note: `Verified product fabric image: ${studioMapping.fabricFile}`,
-        isFactoryFabricImage: true,
-      };
-    }
+    const conditionedDrapeUrl = publicAssetUrl(
+      `/assets/product-drapes/${encodeURIComponent(row.sku)}.jpg`
+    );
+    media.swatch = {
+      ...media.swatch,
+      url: conditionedDrapeUrl,
+      stage: 'studio-final',
+      caption: `${media.swatch.caption} · ${row.fabricCode} drape`,
+      note: `Conditioned ${row.fabricCode} textile drape matched to ${row.sku}`,
+      isFactoryFabricImage: true,
+    };
 
     return {
       id: `garment-${String(num).padStart(2, '0')}`,
@@ -1835,6 +1838,7 @@ export function buildFabricSwatchPrograms(garments: GarmentItem[]): FabricSwatch
     const existing = map.get(key);
     if (!existing) {
       const factoryColors = getFactoryFabricColors(key);
+      const scannedSwatch = getPreferredFactoryFabricImage(key);
       map.set(key, {
         fabricCode: key,
         factoryColors,
@@ -1848,20 +1852,15 @@ export function buildFabricSwatchPrograms(garments: GarmentItem[]): FabricSwatch
         linkedIndices: [g.index],
         genders: [g.gender],
         dataFlags: g.dataFlags ? [...g.dataFlags] : [],
-        swatchImageUrl: g.media.swatch.url,
-        swatchImageStage: g.media.swatch.stage,
-        isSessionDrop: g.media.swatch.isSessionDrop,
+        swatchImageUrl: scannedSwatch?.imageUrl ?? '',
+        swatchImageStage: scannedSwatch?.imageUrl ? 'studio-final' : 'blank',
+        isSessionDrop: false,
       });
     } else {
       existing.linkedSkus.push(g.sku);
       existing.linkedIndices.push(g.index);
       if (!existing.genders.includes(g.gender)) {
         existing.genders.push(g.gender);
-      }
-      if (!existing.swatchImageUrl && g.media.swatch.url) {
-        existing.swatchImageUrl = g.media.swatch.url;
-        existing.swatchImageStage = g.media.swatch.stage;
-        existing.isSessionDrop = g.media.swatch.isSessionDrop;
       }
     }
   }
@@ -1873,15 +1872,16 @@ export function getFabricSwatchSpreadCount(garments: GarmentItem[]): number {
   return buildFabricSwatchPrograms(garments).length;
 }
 
-export function getProductSpreadOffset(garments: GarmentItem[]): number {
-  return 2 + getFabricSwatchSpreadCount(garments);
+export function getProductSpreadOffset(_garments: GarmentItem[]): number {
+  return 2;
 }
 
 export function getFabricSwatchSpreadPage(fabricCode: string, garments: GarmentItem[]): number {
+  const fabricOffset = 2 + garments.length;
   const programIndex = buildFabricSwatchPrograms(garments).findIndex(
     (program) => program.fabricCode === fabricCode
   );
-  return programIndex < 0 ? 2 : 2 + programIndex;
+  return programIndex < 0 ? fabricOffset : fabricOffset + programIndex;
 }
 
 export const METALLIC_THEMES = [

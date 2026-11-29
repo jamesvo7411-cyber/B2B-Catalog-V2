@@ -46,40 +46,40 @@ export const RunningHeader: React.FC<RunningHeaderProps> = ({
           <button
             type="button"
             onClick={onSectionClick}
-            className="truncate text-[8.5px] font-semibold uppercase tracking-[0.15em] text-[#111111] underline decoration-transparent underline-offset-2 transition-colors hover:decoration-[#111111] cursor-pointer"
+            className="truncate text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#111111] underline decoration-transparent underline-offset-2 transition-colors hover:decoration-[#111111] cursor-pointer"
           >
             {section.label}
           </button>
         ) : (
-          <span className="truncate text-[8.5px] font-semibold uppercase tracking-[0.15em] text-[#111111]">
+          <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#111111]">
             {section.label}
           </span>
         )}
-        <span aria-hidden="true" className="text-[8.5px] text-[#9E9B92]">
+        <span aria-hidden="true" className="text-[9.5px] text-[#7A7770]">
           /
         </span>
         {onCategoryClick ? (
           <button
             type="button"
             onClick={onCategoryClick}
-            className="truncate text-[8.5px] font-medium uppercase tracking-[0.13em] text-[#55534E] underline decoration-transparent underline-offset-2 transition-colors hover:text-[#111111] hover:decoration-[#55534E] cursor-pointer"
+            className="truncate text-[9.5px] font-medium uppercase tracking-[0.11em] text-[#3B3935] underline decoration-transparent underline-offset-2 transition-colors hover:text-[#111111] hover:decoration-[#3B3935] cursor-pointer"
           >
             {categoryLabel}
           </button>
         ) : (
-          <span className="truncate text-[8.5px] font-medium uppercase tracking-[0.13em] text-[#55534E]">
+          <span className="truncate text-[9.5px] font-medium uppercase tracking-[0.11em] text-[#3B3935]">
             {categoryLabel}
           </span>
         )}
-        <span aria-hidden="true" className="text-[8.5px] text-[#9E9B92]">
+        <span aria-hidden="true" className="text-[9.5px] text-[#7A7770]">
           /
         </span>
-        <span className="shrink-0 text-[9.5px] font-bold tracking-[0.06em] text-[#0A0A0A] tabular-nums">
+        <span className="shrink-0 text-[10px] font-bold tracking-[0.06em] text-[#0A0A0A] tabular-nums">
           {pageLabel}
         </span>
       </div>
       {rightContext && (
-        <span className="shrink-0 font-mono text-[8.5px] font-medium uppercase tracking-[0.13em] text-[#5F5D57] tabular-nums">
+        <span className="shrink-0 font-mono text-[9.5px] font-medium uppercase tracking-[0.11em] text-[#3B3935] tabular-nums">
           {rightContext}
         </span>
       )}
