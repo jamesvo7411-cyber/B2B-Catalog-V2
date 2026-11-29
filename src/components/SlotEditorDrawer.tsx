@@ -188,6 +188,12 @@ export const SlotEditorDrawer: React.FC<SlotEditorDrawerProps> = ({
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"
                           />
+                        ) : key === 'swatch' ? (
+                          <div
+                            role="img"
+                            aria-label={`${garment.specs.fabricRollRef} weave placeholder`}
+                            className="fabric-weave-fallback h-full w-full"
+                          />
                         ) : (
                           <div className="plate-blueprint-bg flex h-full w-full items-center justify-center font-mono text-[10px] text-[#999999]">
                             Blank

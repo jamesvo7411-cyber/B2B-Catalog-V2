@@ -77,6 +77,33 @@
   background-size: 24px 24px;
 }
 
+/* Minimalist textile-mill grayscale repeating geometric weave fallback */
+.fabric-weave-fallback {
+  background-color: #F2F1EC;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(23, 22, 20, 0.055) 0,
+      rgba(23, 22, 20, 0.055) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(23, 22, 20, 0.055) 0,
+      rgba(23, 22, 20, 0.055) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(23, 22, 20, 0.022) 0,
+      rgba(23, 22, 20, 0.022) 4px,
+      transparent 4px,
+      transparent 8px
+    );
+}
+
 /* Book Spine & Physical Gutter Shading (Verso Right Edge | Recto Left Edge) */
 .spine-verso-shadow {
   background: linear-gradient(

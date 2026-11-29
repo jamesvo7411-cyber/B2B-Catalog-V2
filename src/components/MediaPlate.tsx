@@ -309,9 +309,11 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
             ? 'bg-[#F2F2F2] ring-2 ring-[#0A0A0A]'
             : hasImage
               ? 'bg-[#F5F4F0]'
-              : showBlankGuides
-                ? 'plate-blueprint-bg'
-                : 'bg-[#FAF9F5]'
+              : slotKey === 'swatch'
+                ? 'fabric-weave-fallback'
+                : showBlankGuides
+                  ? 'plate-blueprint-bg'
+                  : 'bg-[#FAF9F5]'
         }`}
       >
         {interactive && editable && onReplaceFile && (
@@ -371,6 +373,12 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
             className={`h-full w-full object-cover select-none ${
               cropMode ? 'transition-none' : 'transition-transform duration-300 ease-out'
             }`}
+          />
+        ) : slotKey === 'swatch' ? (
+          <div
+            role="img"
+            aria-label={titleLabel}
+            className="fabric-weave-fallback h-full w-full"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center px-5 text-center">

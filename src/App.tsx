@@ -272,7 +272,7 @@ export default function App() {
                 ? garment.media.swatch.note || `Selected fabric swatch for ${garment.sku} (${fabricCode}).`
                 : imageUrl
                   ? `Auto-linked from the ${fabricCode} fabric library.`
-                  : `No fabric image is linked to ${fabricCode} yet. Add one in the Fabric Library.`,
+                  : `${fabricCode} swatch pending.`,
               isSessionDrop: isLocalImage,
               isFactoryFabricImage: Boolean(imageUrl),
               crop: garment.media.swatch.crop,

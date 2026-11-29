@@ -410,8 +410,9 @@ export const CatalogueIndex: React.FC<CatalogueIndexProps> = ({
                 </p>
                 <button
                   type="button"
+                  title={`Fabric ${item.specs.fabricRollRef}`}
                   onClick={() => onSelectFabricCode(item.specs.fabricRollRef)}
-                  className="mt-2 w-fit font-mono text-[10px] text-[#55534E] underline decoration-[#B8B5AD] underline-offset-2"
+                  className="mt-2 max-w-full truncate whitespace-nowrap text-left font-mono text-[clamp(10px,1.4vw,11px)] text-[#55534E] underline decoration-[#B8B5AD] underline-offset-2 cursor-pointer"
                 >
                   Fabric {item.specs.fabricRollRef}
                   {fabricLabel}
@@ -491,11 +492,12 @@ export const CatalogueIndex: React.FC<CatalogueIndexProps> = ({
                         {allowEdit ? item.title : displayBuyerProductTitle(item.title)}
                       </button>
                     </td>
-                    <td className="py-3.5 pr-4 font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-3.5 pr-4 font-mono text-[clamp(10.5px,1.5vw,11px)] whitespace-nowrap">
                       <button
                         type="button"
+                        title={item.specs.fabricRollRef}
                         onClick={() => onSelectFabricCode(item.specs.fabricRollRef)}
-                        className="text-[#0A0A0A] underline decoration-[#B8B5AD] underline-offset-2"
+                        className="inline-block max-w-[180px] truncate whitespace-nowrap align-bottom text-[#0A0A0A] underline decoration-[#B8B5AD] underline-offset-2 cursor-pointer"
                       >
                         {item.specs.fabricRollRef}
                       </button>

@@ -30,13 +30,13 @@ export const RunningHeader: React.FC<RunningHeaderProps> = ({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 pb-2 ${
+      className={`flex min-w-0 items-center justify-between gap-2 pb-2 ${
         overImage
           ? 'border-b border-[#111111]/18 [text-shadow:0_1px_10px_rgba(247,246,242,0.92)]'
           : 'border-b border-[#E8E6E0]'
       }`}
     >
-      <div className="flex min-w-0 items-center gap-1.5 font-mono leading-none">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 font-mono leading-none">
         <span
           aria-hidden="true"
           className="h-2.5 w-[3px] shrink-0"
@@ -46,40 +46,44 @@ export const RunningHeader: React.FC<RunningHeaderProps> = ({
           <button
             type="button"
             onClick={onSectionClick}
-            className="truncate text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#111111] underline decoration-transparent underline-offset-2 transition-colors hover:decoration-[#111111] cursor-pointer"
+            className="shrink-0 whitespace-nowrap text-[clamp(9px,1.5vw,9.5px)] font-semibold uppercase tracking-[0.13em] text-[#111111] underline decoration-transparent underline-offset-2 transition-colors hover:decoration-[#111111] cursor-pointer"
           >
             {section.label}
           </button>
         ) : (
-          <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#111111]">
+          <span className="shrink-0 whitespace-nowrap text-[clamp(9px,1.5vw,9.5px)] font-semibold uppercase tracking-[0.13em] text-[#111111]">
             {section.label}
           </span>
         )}
-        <span aria-hidden="true" className="text-[9.5px] text-[#7A7770]">
+        <span aria-hidden="true" className="shrink-0 text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770]">
           /
         </span>
         {onCategoryClick ? (
           <button
             type="button"
             onClick={onCategoryClick}
-            className="truncate text-[9.5px] font-medium uppercase tracking-[0.11em] text-[#3B3935] underline decoration-transparent underline-offset-2 transition-colors hover:text-[#111111] hover:decoration-[#3B3935] cursor-pointer"
+            title={categoryLabel}
+            className="min-w-0 truncate whitespace-nowrap text-[clamp(9px,1.5vw,9.5px)] font-medium uppercase tracking-[0.11em] text-[#3B3935] underline decoration-transparent underline-offset-2 transition-colors hover:text-[#111111] hover:decoration-[#3B3935] cursor-pointer"
           >
             {categoryLabel}
           </button>
         ) : (
-          <span className="truncate text-[9.5px] font-medium uppercase tracking-[0.11em] text-[#3B3935]">
+          <span
+            title={categoryLabel}
+            className="min-w-0 truncate whitespace-nowrap text-[clamp(9px,1.5vw,9.5px)] font-medium uppercase tracking-[0.11em] text-[#3B3935]"
+          >
             {categoryLabel}
           </span>
         )}
-        <span aria-hidden="true" className="text-[9.5px] text-[#7A7770]">
+        <span aria-hidden="true" className="shrink-0 text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770]">
           /
         </span>
-        <span className="shrink-0 text-[10px] font-bold tracking-[0.06em] text-[#0A0A0A] tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-[clamp(9.5px,1.6vw,10px)] font-bold tracking-[0.06em] text-[#0A0A0A] tabular-nums">
           {pageLabel}
         </span>
       </div>
       {rightContext && (
-        <span className="shrink-0 font-mono text-[9.5px] font-medium uppercase tracking-[0.11em] text-[#3B3935] tabular-nums">
+        <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] font-medium uppercase tracking-[0.11em] text-[#3B3935] tabular-nums">
           {rightContext}
         </span>
       )}

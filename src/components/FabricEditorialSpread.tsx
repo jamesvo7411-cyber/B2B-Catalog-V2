@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import type {
   FabricSwatchProgram,
   FactoryFabricColor,
@@ -102,6 +102,13 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
   const rawHeroUrl = heroImage
     ? resolveMobileDisplayUrl(heroImage.imageUrl, isMobileDisplay)
     : '';
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  useEffect(() => {
+    setHeroImgFailed(false);
+  }, [rawHeroUrl]);
+
+  const hasHeroImg = Boolean(rawHeroUrl && !heroImgFailed);
   const isLegacyFloating = isLegacyFloatingSwatchProgram(program.fabricCode);
   const baseScale = heroImage
     ? getSwatchDisplayScale(program.fabricCode, heroImage.imageUrl)
@@ -149,25 +156,28 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
     >
       {/* 1. Editorial Serif Display Header */}
       <header className="shrink-0 border-b border-[#DCDAD2] pb-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[10px] uppercase tracking-[0.14em] text-[#45423C]">
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] uppercase tracking-[0.14em] text-[#45423C]">
             TEXTILE SPECIMEN · {fabricFamilyName}
           </span>
           {programGenders && (
-            <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-[#45423C]">
+            <span className="shrink-0 whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] uppercase tracking-[0.12em] text-[#45423C]">
               {programGenders}
             </span>
           )}
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-3">
+        <div className="mt-1 flex min-w-0 items-baseline justify-between gap-3">
           <h2
-            className={`font-serif font-normal leading-[0.96] tracking-tight text-[#111110] ${
-              isLongCode ? 'text-[28px]' : 'text-[38px]'
+            title={program.fabricCode}
+            className={`min-w-0 truncate whitespace-nowrap font-serif font-normal leading-[1.06] tracking-tight text-[#111110] ${
+              isLongCode
+                ? 'text-[clamp(1.375rem,3.8vw,1.875rem)]'
+                : 'text-[clamp(1.75rem,4.8vw,2.375rem)]'
             }`}
           >
             {program.fabricCode}
           </h2>
-          <span className="shrink-0 text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#2B2926] tabular-nums">
+          <span className="shrink-0 whitespace-nowrap text-[clamp(10px,1.6vw,11px)] font-medium uppercase tracking-[0.1em] text-[#2B2926] tabular-nums">
             {program.colorCount} SHADES
           </span>
         </div>
@@ -178,13 +188,14 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
         {/* Large Oversized Macro Swatch */}
         <div className="flex min-h-0 flex-col">
           <div className="relative min-h-0 flex-1 overflow-hidden border border-[#DCDAD2] bg-[#F1F0EC]">
-            {rawHeroUrl ? (
+            {hasHeroImg ? (
               <img
                 src={rawHeroUrl}
                 alt={`${program.fabricCode} unretouched macro swatch`}
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
+                onError={() => setHeroImgFailed(true)}
                 className="h-full w-full object-cover"
                 style={
                   baseScale > 1
@@ -193,14 +204,18 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
                 }
               />
             ) : (
-              <div className="flex h-full items-center justify-center p-4 text-center font-serif text-xl text-[#5B5852]">
-                {program.fabricCode}
-              </div>
+              <div
+                role="img"
+                aria-label={`${program.fabricCode} woven texture pattern`}
+                className="fabric-weave-fallback h-full w-full"
+              />
             )}
           </div>
-          <div className="mt-1 flex shrink-0 items-baseline justify-between gap-2 text-[9px] uppercase tracking-[0.08em] text-[#3B3935]">
-            <span className="truncate">MACRO SWATCH · {heroImage?.colorName ?? 'PRIMARY'}</span>
-            <span className="shrink-0">UNRETOUCHED</span>
+          <div className="mt-1 flex min-w-0 shrink-0 items-baseline justify-between gap-2 text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.08em] text-[#3B3935]">
+            <span className="min-w-0 truncate whitespace-nowrap">
+              MACRO SWATCH · {heroImage?.colorName ?? 'PRIMARY'}
+            </span>
+            <span className="shrink-0 whitespace-nowrap">UNRETOUCHED</span>
           </div>
         </div>
 
@@ -209,13 +224,14 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
           {/* 1:1 Crop with External 1 cm Scale Ruler */}
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-hidden border border-[#DCDAD2] bg-[#F1F0EC]">
-              {rawHeroUrl ? (
+              {hasHeroImg ? (
                 <img
                   src={rawHeroUrl}
                   alt={`${program.fabricCode} 1:1 weave grain`}
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
+                  onError={() => setHeroImgFailed(true)}
                   className="h-full w-full object-cover"
                   style={{
                     transform: `scale(${isLegacyFloating ? 2.6 : 2.15})`,
@@ -223,9 +239,11 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
                   }}
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-[9.5px] text-[#5B5852]">
-                  1:1 crop pending
-                </div>
+                <div
+                  role="img"
+                  aria-label={`${program.fabricCode} 1:1 weave pattern`}
+                  className="fabric-weave-fallback h-full w-full"
+                />
               )}
             </div>
             {/* Architectural 1 cm Scale Ruler Bar (Outside photo) */}
@@ -237,7 +255,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
                 <span className="h-1 w-px bg-[#6B6861]" />
                 <span className="h-2 w-px bg-[#2B2926]" />
               </div>
-              <div className="mt-0.5 flex items-baseline justify-between text-[9px] font-medium tracking-[0.04em] text-[#2B2926] tabular-nums">
+              <div className="mt-0.5 flex items-baseline justify-between text-[clamp(8.5px,1.4vw,9.5px)] font-medium tracking-[0.04em] text-[#2B2926] tabular-nums">
                 <span>0</span>
                 <span>0.5</span>
                 <span>1 CM · 1:1*</span>
@@ -247,40 +265,46 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
 
           {/* Draped / Folded Mask Shape Only (No fake lighting, shadows, or overlays) */}
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden border border-[#E5E3DC] bg-[#F3F2EE] p-1">
-              {rawHeroUrl ? (
-                <svg
-                  viewBox="0 0 220 140"
-                  className="h-full w-full"
-                  role="img"
-                  aria-label={`${program.fabricCode} folded mask silhouette`}
-                >
-                  <defs>
-                    <clipPath id={clipId}>
-                      <path d="M18,22 C65,8 112,34 156,18 C184,8 202,18 208,34 L194,118 C154,132 114,102 68,120 C42,130 22,122 12,106 Z" />
-                    </clipPath>
-                  </defs>
-                  <image
-                    href={rawHeroUrl}
-                    x="0"
-                    y="0"
-                    width="220"
-                    height="140"
-                    preserveAspectRatio="xMidYMid slice"
-                    clipPath={`url(#${clipId})`}
-                  />
-                  <path
-                    d="M18,22 C65,8 112,34 156,18 C184,8 202,18 208,34 L194,118 C154,132 114,102 68,120 C42,130 22,122 12,106 Z"
-                    fill="none"
-                    stroke="#CFCCC2"
-                    strokeWidth="0.9"
-                  />
-                </svg>
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden border border-[#E5E3DC] bg-[#F3F2EE]">
+              {hasHeroImg ? (
+                <div className="flex h-full w-full items-center justify-center p-1">
+                  <svg
+                    viewBox="0 0 220 140"
+                    className="h-full w-full"
+                    role="img"
+                    aria-label={`${program.fabricCode} folded mask silhouette`}
+                  >
+                    <defs>
+                      <clipPath id={clipId}>
+                        <path d="M18,22 C65,8 112,34 156,18 C184,8 202,18 208,34 L194,118 C154,132 114,102 68,120 C42,130 22,122 12,106 Z" />
+                      </clipPath>
+                    </defs>
+                    <image
+                      href={rawHeroUrl}
+                      x="0"
+                      y="0"
+                      width="220"
+                      height="140"
+                      preserveAspectRatio="xMidYMid slice"
+                      clipPath={`url(#${clipId})`}
+                    />
+                    <path
+                      d="M18,22 C65,8 112,34 156,18 C184,8 202,18 208,34 L194,118 C154,132 114,102 68,120 C42,130 22,122 12,106 Z"
+                      fill="none"
+                      stroke="#CFCCC2"
+                      strokeWidth="0.9"
+                    />
+                  </svg>
+                </div>
               ) : (
-                <span className="text-[8px] text-[#77746D]">Mask silhouette</span>
+                <div
+                  role="img"
+                  aria-label={`${program.fabricCode} fold weave pattern`}
+                  className="fabric-weave-fallback h-full w-full"
+                />
               )}
             </div>
-            <div className="mt-1 flex shrink-0 items-baseline justify-between text-[9px] uppercase tracking-[0.06em] text-[#3B3935]">
+            <div className="mt-1 flex shrink-0 items-baseline justify-between text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.06em] text-[#3B3935]">
               <span>FOLD MASK</span>
               <span>NO RETOUCH</span>
             </div>
@@ -290,14 +314,14 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
 
       {/* 3. Tactile Cues: 1-Line Handfeel + Stretch Indicator + Care Icon Row */}
       <section className="shrink-0 border-t border-[#DCDAD2] pt-2">
-        <p className="font-serif text-[15.5px] italic leading-[1.32] text-[#111110]">
+        <p className="font-serif text-[clamp(14.5px,2.3vw,16px)] italic leading-[1.32] text-[#111110]">
           &ldquo;{tactileOneLiner}&rdquo;
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-y border-[#E6E4DC] py-1.5">
           {/* Stretch Indicator */}
-          <div className="flex items-center gap-2">
-            <div aria-hidden="true" className="flex items-center gap-0.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <div aria-hidden="true" className="flex shrink-0 items-center gap-0.5">
               {[1, 2, 3, 4].map((step) => (
                 <span
                   key={step}
@@ -309,14 +333,16 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
                 />
               ))}
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#111110]">
+            <span className="whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] font-semibold uppercase tracking-[0.08em] text-[#111110]">
               {stretchProfile.label}
             </span>
-            <span className="text-[9.5px] text-[#45423C]">· {stretchProfile.axisNote}</span>
+            <span className="truncate whitespace-nowrap text-[clamp(9px,1.5vw,10px)] text-[#45423C]">
+              · {stretchProfile.axisNote}
+            </span>
           </div>
 
           {/* Care Icon Row */}
-          <div className="flex items-center gap-2.5" aria-label="Care instructions">
+          <div className="flex shrink-0 items-center gap-2.5" aria-label="Care instructions">
             {careList.map((care) => (
               <div
                 key={care.id}
@@ -324,7 +350,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
                 className="flex flex-col items-center leading-none"
               >
                 <CareIconSvg id={care.id} />
-                <span className="mt-0.5 text-[8px] font-medium uppercase tracking-[0.03em] text-[#3B3935]">
+                <span className="mt-0.5 whitespace-nowrap text-[clamp(8px,1.3vw,9px)] font-medium uppercase tracking-[0.03em] text-[#3B3935]">
                   {care.label}
                 </span>
               </div>
@@ -334,33 +360,43 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
       </section>
 
       {/* 4. Quiet Subordinate Mill Specs Grid */}
-      <dl className="grid shrink-0 grid-cols-12 gap-x-3 gap-y-1.5 text-[10px]">
+      <dl className="grid shrink-0 grid-cols-12 gap-x-3 gap-y-1.5 text-[clamp(10px,1.6vw,11px)]">
         <div className="col-span-5">
-          <dt className="text-[8.5px] uppercase tracking-[0.1em] text-[#55524B]">Content</dt>
-          <dd className="mt-0.5 text-[11px] font-medium leading-snug text-[#111110]">{composition}</dd>
+          <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
+            Content
+          </dt>
+          <dd className="mt-0.5 text-[clamp(10.5px,1.7vw,11.5px)] font-medium leading-snug text-[#111110]">
+            {composition}
+          </dd>
         </div>
         <div className="col-span-2">
-          <dt className="text-[8.5px] uppercase tracking-[0.1em] text-[#55524B]">Weight</dt>
-          <dd className="mt-0.5 text-[11px] font-medium leading-snug text-[#111110] tabular-nums">
+          <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
+            Weight
+          </dt>
+          <dd className="mt-0.5 text-[clamp(10.5px,1.7vw,11.5px)] font-medium leading-snug text-[#111110] tabular-nums">
             {weight}
           </dd>
         </div>
         <div className="col-span-2">
-          <dt className="text-[8.5px] uppercase tracking-[0.1em] text-[#55524B]">Width</dt>
-          <dd className="mt-0.5 text-[11px] font-medium leading-snug text-[#111110] tabular-nums">
+          <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
+            Width
+          </dt>
+          <dd className="mt-0.5 text-[clamp(10.5px,1.7vw,11.5px)] font-medium leading-snug text-[#111110] tabular-nums">
             {width}
           </dd>
         </div>
         <div className="col-span-3">
-          <dt className="text-[8.5px] uppercase tracking-[0.1em] text-[#55524B]">Handfeel</dt>
-          <dd className="mt-0.5 text-[10.5px] font-medium leading-snug text-[#111110]">
+          <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
+            Handfeel
+          </dt>
+          <dd className="mt-0.5 text-[clamp(10px,1.6vw,11px)] font-medium leading-snug text-[#111110]">
             {handfeelTag}
           </dd>
         </div>
       </dl>
 
       {/* 5. Assumption / Measurement Transparency Line */}
-      <p className="shrink-0 border-t border-[#E6E4DC] pt-1 text-[9px] leading-snug text-[#45423C]">
+      <p className="shrink-0 border-t border-[#E6E4DC] pt-1 text-[clamp(8.5px,1.4vw,9.5px)] leading-snug text-[#45423C]">
         *1 cm scale uncalibrated (no DPI in scan EXIF). Hex values measured directly from swatch files.
         {isLegacyFloating ? ' PQ 4 CHIEU uses legacy studio cloth render (flat scan pending).' : ''}
       </p>
@@ -379,6 +415,11 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
   onGoToPage,
 }) => {
   const shadeCount = program.factoryColors.length;
+  const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setBrokenKeys({});
+  }, [program.fabricCode, fabricColorImages]);
+
   const linkedProducts = program.linkedIndices.flatMap((styleIndex, idx) => {
     const garment = garments.find((item) => item.index === styleIndex);
     return garment ? [{ garment, sku: program.linkedSkus[idx] ?? garment.sku }] : [];
@@ -395,16 +436,19 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
       }`}
     >
       {/* 1. Recto Header */}
-      <header className="shrink-0 flex items-baseline justify-between gap-3 border-b border-[#DCDAD2] pb-1.5">
-        <div className="min-w-0">
-          <span className="block text-[9.5px] uppercase tracking-[0.14em] text-[#45423C]">
+      <header className="shrink-0 flex min-w-0 items-baseline justify-between gap-3 border-b border-[#DCDAD2] pb-1.5">
+        <div className="min-w-0 flex-1">
+          <span className="block truncate whitespace-nowrap text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.14em] text-[#45423C]">
             SHADE LADDER &amp; MEASURED YARN TONES
           </span>
-          <h2 className="mt-0.5 font-serif text-[26px] font-normal leading-none tracking-tight text-[#111110]">
+          <h2
+            title={`${program.fabricCode} Palette`}
+            className="mt-0.5 truncate whitespace-nowrap font-serif text-[clamp(1.375rem,3.6vw,1.65rem)] font-normal leading-[1.08] tracking-tight text-[#111110]"
+          >
             {program.fabricCode} Palette
           </h2>
         </div>
-        <span className="shrink-0 text-[10px] font-medium uppercase tracking-[0.1em] text-[#2B2926] tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] font-medium uppercase tracking-[0.1em] text-[#2B2926] tabular-nums">
           {shadeCount} {shadeCount === 1 ? 'SHADE' : 'SHADES'}
         </span>
       </header>
@@ -421,8 +465,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
               fabricColorImages[imageKey] || color.swatchImageUrl || '',
               isMobileDisplay
             );
-            const measured = getMeasuredSwatchColor(program.fabricCode, color.colorName);
-            const fallbackHex = measured?.avgHex ?? getColorSwatchHex(color.colorName) ?? '#D6D4CC';
+            const showPhoto = Boolean(rawUrl && !brokenKeys[imageKey]);
             const scale = getSwatchDisplayScale(program.fabricCode, rawUrl);
             const ladderLabel = color.shadeCode?.trim() || getDisplayColorName(color);
 
@@ -432,13 +475,16 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 className="flex min-w-0 flex-col border-r border-[#DCDAD2] last:border-r-0"
               >
                 <div className="h-7 w-full overflow-hidden bg-[#ECEAE4]">
-                  {rawUrl ? (
+                  {showPhoto ? (
                     <img
                       src={rawUrl}
                       alt={getDisplayColorName(color)}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
+                      onError={() =>
+                        setBrokenKeys((prev) => (prev[imageKey] ? prev : { ...prev, [imageKey]: true }))
+                      }
                       className="h-full w-full object-cover"
                       style={
                         scale > 1
@@ -447,10 +493,17 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                       }
                     />
                   ) : (
-                    <div className="h-full w-full" style={{ backgroundColor: fallbackHex }} />
+                    <div
+                      role="img"
+                      aria-label={`${getDisplayColorName(color)} weave placeholder`}
+                      className="fabric-weave-fallback h-full w-full"
+                    />
                   )}
                 </div>
-                <span className="flex min-h-[20px] items-center justify-center border-t border-[#DCDAD2] bg-[#FAFAF7] px-0.5 py-0.5 text-center text-[8px] font-medium leading-[1.08] uppercase tracking-[0.02em] text-[#1D1C1A] break-words">
+                <span
+                  title={ladderLabel}
+                  className="block w-full truncate whitespace-nowrap border-t border-[#DCDAD2] bg-[#FAFAF7] px-0.5 py-1 text-center text-[clamp(8px,1.3vw,9px)] font-medium leading-[1.2] uppercase tracking-[0.02em] text-[#1D1C1A]"
+                >
                   {ladderLabel}
                 </span>
               </div>
@@ -467,6 +520,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
             fabricColorImages[imageKey] || color.swatchImageUrl || '',
             isMobileDisplay
           );
+          const showPhoto = Boolean(rawUrl && !brokenKeys[imageKey]);
           const measured = getMeasuredSwatchColor(program.fabricCode, color.colorName);
           const avgHex = measured?.avgHex ?? getColorSwatchHex(color.colorName) ?? '#B8B6B0';
           const yarnDark = measured?.yarnDarkHex ?? avgHex;
@@ -485,13 +539,16 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                   compactTile ? 'w-12' : shadeCount <= 2 ? 'w-32' : 'w-16'
                 }`}
               >
-                {rawUrl ? (
+                {showPhoto ? (
                   <img
                     src={rawUrl}
                     alt={`${program.fabricCode} ${getDisplayColorName(color)} swatch`}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
+                    onError={() =>
+                      setBrokenKeys((prev) => (prev[imageKey] ? prev : { ...prev, [imageKey]: true }))
+                    }
                     className="h-full w-full object-cover"
                     style={
                       scale > 1
@@ -500,51 +557,56 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                     }
                   />
                 ) : (
-                  <div className="h-full w-full" style={{ backgroundColor: avgHex }} />
+                  <div
+                    role="img"
+                    aria-label={`${program.fabricCode} ${getDisplayColorName(color)} weave placeholder`}
+                    className="fabric-weave-fallback h-full w-full"
+                  />
                 )}
               </div>
 
-              {/* Typography & Measured Color Readout (Full shade names without truncation) */}
+              {/* Typography & Measured Color Readout */}
               <div
                 className={`flex min-w-0 flex-1 flex-col justify-between ${
                   compactTile ? 'px-2 py-1' : 'px-2.5 py-1.5'
                 }`}
               >
-                <div>
-                  <div className="flex items-baseline justify-between gap-1.5">
+                <div className="min-w-0">
+                  <div className="flex min-w-0 items-baseline justify-between gap-1.5">
                     <h3
-                      className={`min-w-0 font-serif font-normal leading-[1.12] text-[#111110] break-words ${
+                      title={getDisplayColorName(color)}
+                      className={`min-w-0 flex-1 truncate whitespace-nowrap font-serif font-normal leading-[1.15] text-[#111110] ${
                         compactTile
-                          ? 'text-[15px]'
+                          ? 'text-[clamp(14px,2.3vw,15.5px)]'
                           : shadeCount <= 2
-                            ? 'text-[22px]'
-                            : 'text-[17.5px]'
+                            ? 'text-[clamp(19px,3.2vw,22px)]'
+                            : 'text-[clamp(16px,2.7vw,18px)]'
                       }`}
                     >
                       {getDisplayColorName(color)}
                     </h3>
                     {color.shadeCode && (
-                      <span className="shrink-0 text-[8.5px] font-medium uppercase tracking-[0.04em] text-[#45423C]">
+                      <span className="shrink-0 whitespace-nowrap text-[clamp(8.5px,1.4vw,9.5px)] font-medium uppercase tracking-[0.04em] text-[#45423C]">
                         {color.shadeCode}
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[9px] uppercase tracking-[0.04em] text-[#45423C]">
+                  <p className="mt-0.5 truncate whitespace-nowrap text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.04em] text-[#45423C]">
                     {pantoneLabel}
                   </p>
                 </div>
 
                 {/* Measured Avg Hex + 2 Supporting Yarn Tones */}
-                <div className="mt-1 space-y-0.5 border-t border-[#ECEAE2] pt-1 text-[9px] tabular-nums">
-                  <div className="flex items-center gap-1.5 font-medium text-[#171614]">
+                <div className="mt-1 space-y-0.5 border-t border-[#ECEAE2] pt-1 text-[clamp(8.5px,1.4vw,9.5px)] tabular-nums">
+                  <div className="flex min-w-0 items-center gap-1.5 font-medium text-[#171614]">
                     <span
                       aria-hidden="true"
                       className="inline-block h-2.5 w-2.5 shrink-0 border border-black/15"
                       style={{ backgroundColor: avgHex }}
                     />
-                    <span>AVG {avgHex}</span>
+                    <span className="truncate whitespace-nowrap">AVG {avgHex}</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[#3B3935]">
+                  <div className="flex min-w-0 items-center gap-1 text-[#3B3935]">
                     <span
                       aria-hidden="true"
                       className="inline-block h-2.5 w-2.5 shrink-0 border border-black/15"
@@ -555,7 +617,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                       className="inline-block h-2.5 w-2.5 shrink-0 border border-black/15"
                       style={{ backgroundColor: yarnLight }}
                     />
-                    <span className="whitespace-nowrap">
+                    <span className="truncate whitespace-nowrap">
                       {yarnDark} / {yarnLight}
                     </span>
                   </div>
@@ -569,10 +631,10 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
       {/* 4. Used By — Cross-Links with Small Studio Hero Thumbnails */}
       <section className="shrink-0 border-t border-[#DCDAD2] pt-2">
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <h3 className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#171614]">
+          <h3 className="truncate whitespace-nowrap text-[clamp(9.5px,1.5vw,10px)] font-semibold uppercase tracking-[0.12em] text-[#171614]">
             SEE STYLES IN THIS FABRIC
           </h3>
-          <span className="text-[9px] font-medium text-[#3B3935] tabular-nums">
+          <span className="shrink-0 whitespace-nowrap text-[clamp(9px,1.4vw,9.5px)] font-medium text-[#3B3935] tabular-nums">
             {linkedProducts.length} {linkedProducts.length === 1 ? 'STYLE' : 'STYLES'}
           </span>
         </div>
@@ -617,15 +679,15 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                   )}
                 </div>
                 <div className="min-w-0 flex-1 text-left leading-tight">
-                  <div className="flex items-baseline justify-between gap-1">
-                    <span className="truncate text-[9px] font-semibold text-[#111110]">
+                  <div className="flex min-w-0 items-baseline justify-between gap-1">
+                    <span className="min-w-0 truncate whitespace-nowrap text-[clamp(9px,1.4vw,9.5px)] font-semibold text-[#111110]">
                       {sku}
                     </span>
-                    <span className="shrink-0 text-[8.5px] font-medium text-[#2B2926] tabular-nums group-hover:text-[#111110]">
+                    <span className="shrink-0 whitespace-nowrap text-[clamp(8.5px,1.4vw,9px)] font-medium text-[#2B2926] tabular-nums group-hover:text-[#111110]">
                       {folioCode} →
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate font-serif text-[11.5px] italic text-[#2B2926]">
+                  <p className="mt-0.5 truncate whitespace-nowrap font-serif text-[clamp(11px,1.8vw,12px)] italic text-[#2B2926]">
                     {titleText}
                   </p>
                 </div>

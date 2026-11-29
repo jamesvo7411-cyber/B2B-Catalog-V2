@@ -873,10 +873,10 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
           <div className="mt-4 border-t border-[#EAE8E3] pt-3">
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
-              <h4 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#44423D]">
+              <h4 className="font-mono text-[clamp(9.5px,1.6vw,10.5px)] font-semibold uppercase tracking-[0.14em] text-[#44423D]">
                 Fabric Library Directory
               </h4>
-              <span className="font-mono text-[9.5px] text-[#7A7770] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770] tabular-nums">
                 {swatchPrograms.length} textiles
               </span>
             </div>
@@ -887,25 +887,27 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   <button
                     key={prog.fabricCode}
                     type="button"
+                    title={prog.fabricCode}
                     onClick={() => onGoToPage(targetPage)}
-                    className="group flex items-baseline justify-between gap-1.5 border-b border-[#F2F0EB] py-[6px] text-left transition-colors hover:border-[#111111] cursor-pointer"
+                    className="group flex min-w-0 items-baseline justify-between gap-1.5 border-b border-[#F2F0EB] py-[6px] text-left transition-colors hover:border-[#111111] cursor-pointer"
                   >
-                    <span className="truncate font-mono text-[10px] font-semibold text-[#171715]">
+                    <span className="min-w-0 truncate whitespace-nowrap font-mono text-[clamp(9.5px,1.6vw,10px)] font-semibold text-[#171715]">
                       {prog.fabricCode}
                     </span>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[#6E6B64] tabular-nums group-hover:text-[#0A0A0A]">
+                    <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] text-[#6E6B64] tabular-nums group-hover:text-[#0A0A0A]">
                       p.{String(targetPage + 1).padStart(2, '0')}
                     </span>
                   </button>
                 ) : (
                   <div
                     key={prog.fabricCode}
-                    className="flex items-baseline justify-between gap-1.5 border-b border-[#F2F0EB] py-[6px] text-left"
+                    title={prog.fabricCode}
+                    className="flex min-w-0 items-baseline justify-between gap-1.5 border-b border-[#F2F0EB] py-[6px] text-left"
                   >
-                    <span className="truncate font-mono text-[10px] font-semibold text-[#171715]">
+                    <span className="min-w-0 truncate whitespace-nowrap font-mono text-[clamp(9.5px,1.6vw,10px)] font-semibold text-[#171715]">
                       {prog.fabricCode}
                     </span>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[#6E6B64] tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] text-[#6E6B64] tabular-nums">
                       p.{String(targetPage + 1).padStart(2, '0')}
                     </span>
                   </div>

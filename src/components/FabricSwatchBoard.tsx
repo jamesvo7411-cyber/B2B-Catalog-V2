@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUpRight, ImagePlus, Search, Sparkles, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Search, Sparkles, Upload } from 'lucide-react';
 import type { FactoryFabricColor, FabricSwatchProgram, GarmentItem } from '../types/catalogue';
 import { buildFabricSwatchPrograms, getColorSwatchHex } from '../data/garments';
 import { getFactoryColorImageKey, getSwatchDisplayScale } from '../data/factoryFabricColors';
@@ -141,30 +141,11 @@ export const FabricColorImageTile: React.FC<{
           }`}
         />
       ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-2 px-3 text-center">
-          {interactive ? (
-            <div
-              aria-hidden="true"
-              className="flex h-11 w-11 items-center justify-center border border-[#D8D6D0] bg-white"
-            >
-              <ImagePlus className="h-5 w-5 text-[#77756F]" />
-            </div>
-          ) : (
-            <span
-              aria-hidden="true"
-              className="h-12 w-12 border border-black/15"
-              style={{ backgroundColor: getColorSwatchHex(color.colorName) ?? '#F3F2EF' }}
-            />
-          )}
-          {interactive && (
-            <p className="text-xs font-semibold text-[#302F2B]">
-              {imgError ? 'Image could not be loaded' : 'Swatch image not supplied'}
-            </p>
-          )}
-          <p className="text-[10px] text-[#77756F]">
-            {getDisplayColorName(color)} · {color.fabricCode}
-          </p>
-        </div>
+        <div
+          role="img"
+          aria-label={`${getDisplayColorName(color)} ${color.fabricCode} weave placeholder`}
+          className="fabric-weave-fallback h-full w-full"
+        />
       )}
       {canEdit && (
         <button
@@ -245,7 +226,7 @@ const FabricSwatchTile: React.FC<{
           ? 'border-[#0A0A0A] bg-[#F2F2F2]'
           : hasImage
             ? 'border-[#E5E5E5] bg-[#FAFAFA]'
-            : `border-[#E5E5E5] plate-blueprint-bg ${interactive ? 'hover:border-[var(--metallic)]' : ''}`
+            : `border-[#E5E5E5] fabric-weave-fallback ${interactive ? 'hover:border-[var(--metallic)]' : ''}`
       }`}
     >
       {!isPreviewLayer && interactive && (
@@ -288,13 +269,16 @@ const FabricSwatchTile: React.FC<{
           )}
         </>
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center">
-          {interactive && <Upload className="h-4 w-4 text-[var(--metallic-strong)]" />}
-          <p className="mt-1.5 font-mono text-[10px] font-medium text-[#0A0A0A]">
-            {program.fabricCode}
-          </p>
+        <div
+          role="img"
+          aria-label={`${program.fabricCode} weave placeholder`}
+          className="fabric-weave-fallback relative h-full w-full"
+        >
           {interactive && (
-            <p className="mt-0.5 text-[9.5px] text-[#737373]">Drop or upload swatch</p>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/70 px-2 py-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <Upload className="h-3 w-3 text-white" />
+              <span className="text-[10px] font-medium text-white">Upload swatch</span>
+            </div>
           )}
         </div>
       )}

@@ -1365,10 +1365,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 className="h-3 w-[3px] shrink-0"
                 style={{ backgroundColor: scrubTheme.markerColor }}
               />
-              <span className="shrink-0 font-mono text-[10.5px] font-semibold text-white/85 tabular-nums">
+              <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(10px,2.5vw,11px)] font-semibold text-white/85 tabular-nums">
                 {scrubPreviewPage.folioCode}
               </span>
-              <span className="truncate text-[11px] font-medium">
+              <span className="min-w-0 truncate whitespace-nowrap text-[clamp(11px,2.8vw,12px)] font-medium">
                 {scrubPreviewPage.shortTitle}
               </span>
             </div>
@@ -1569,9 +1569,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       isCurrent ? 'border-[#0A0A0A] ring-1 ring-[#0A0A0A]' : 'border-[#E5E3DD]'
                     }`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between font-mono text-[9.5px] text-[#77756F] tabular-nums">
-                      <span>P.{String(idx + 1).padStart(2, '0')}</span>
-                      <span className="truncate pl-1">
+                    <div className="mb-1.5 flex min-w-0 items-center justify-between gap-1 font-mono text-[clamp(9.5px,2.4vw,10.5px)] text-[#77756F] tabular-nums">
+                      <span className="shrink-0 whitespace-nowrap">
+                        P.{String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="min-w-0 truncate whitespace-nowrap pl-1 text-right">
                         {idx === 0
                           ? 'Intro'
                           : idx === 1
@@ -1602,6 +1604,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                           decoding="async"
                           className="h-full w-full object-cover"
                         />
+                      ) : isSwatch ? (
+                        <div
+                          aria-label={`${swatch?.fabricCode ?? 'Fabric'} weave placeholder`}
+                          className="fabric-weave-fallback h-full w-full"
+                        />
                       ) : (
                         <div className="flex h-full items-center justify-center font-serif text-xs italic text-[#737373]">
                           {idx === 0
@@ -1614,7 +1621,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                         </div>
                       )}
                     </div>
-                    <p className="mt-1.5 truncate text-[11px] font-medium text-[#111111]">
+                    <p className="mt-1.5 truncate whitespace-nowrap text-[clamp(11px,2.8vw,12px)] font-medium text-[#111111]">
                       {prod
                         ? isMobileWorkbench
                           ? prod.title
@@ -1656,7 +1663,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                     Catalogue Contents
                   </span>
                 </div>
-                <p className="mt-1 truncate font-mono text-[10px] text-[#77756F]">
+                <p className="mt-1 truncate whitespace-nowrap font-mono text-[clamp(10px,2.5vw,11px)] text-[#77756F]">
                   Now viewing: {currentPage.folioCode} · {currentPage.shortTitle}
                 </p>
               </div>

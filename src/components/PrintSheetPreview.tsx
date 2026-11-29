@@ -613,13 +613,13 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           return (
                             <div
                               key={prog.fabricCode}
-                              className="flex items-baseline justify-between border-b border-[#F2F0EB] py-0.5"
+                              className="flex min-w-0 items-baseline justify-between gap-1.5 border-b border-[#F2F0EB] py-0.5"
                             >
-                              <span className="truncate font-mono font-medium text-[#171715]">
+                              <span className="min-w-0 truncate whitespace-nowrap font-mono font-medium text-[#171715]">
                                 {prog.fabricCode}
                               </span>
                               {pNum !== undefined && (
-                                <span className="shrink-0 font-mono text-[#737373] tabular-nums">
+                                <span className="shrink-0 whitespace-nowrap font-mono text-[#737373] tabular-nums">
                                   p.{String(pNum).padStart(2, '0')}
                                 </span>
                               )}
@@ -1335,23 +1335,24 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                         }
                       />
                     ) : (
-                      <div className="plate-blueprint-bg flex h-full w-full items-center justify-center p-1 text-center font-mono text-[8.5px] text-[#737373]">
-                        {prog.fabricCode}
-                      </div>
+                      <div
+                        aria-label={`${prog.fabricCode} weave placeholder`}
+                        className="fabric-weave-fallback h-full w-full"
+                      />
                     )}
                   </div>
                 </div>
                 <div className="col-span-9 space-y-1 font-mono text-[8.5px]">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[7px] uppercase tracking-wider text-[#66635C]">
+                  <div className="flex min-w-0 items-baseline justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate whitespace-nowrap text-[7.5px] uppercase tracking-wider text-[#66635C]">
                         {getFabricFamilyName(prog.fabricCode)}
                       </p>
-                      <p className="truncate font-serif text-[16px] font-normal leading-tight text-[#0A0A0A]">
+                      <p className="truncate whitespace-nowrap font-serif text-[16px] font-normal leading-tight text-[#0A0A0A]">
                         {prog.fabricCode}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[7.5px] uppercase tracking-[0.08em] text-[#55534E]">
+                    <span className="shrink-0 whitespace-nowrap text-[7.5px] uppercase tracking-[0.08em] text-[#55534E]">
                       {stretchProfile.label}
                     </span>
                   </div>
@@ -1406,7 +1407,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           className="h-2 w-1.5 shrink-0 border border-black/10"
                           style={{ backgroundColor: yarnLight }}
                         />
-                        <span className="font-serif text-[10.5px] leading-tight text-[#171614] break-words">
+                        <span className="min-w-0 truncate whitespace-nowrap font-serif text-[10.5px] leading-tight text-[#171614]">
                           {fc.colorName}
                         </span>
                       </div>
