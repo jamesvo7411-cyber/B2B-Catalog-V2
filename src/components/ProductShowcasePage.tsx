@@ -13,9 +13,12 @@ import {
 import { getSwatchDisplayScale } from '../data/factoryFabricColors';
 import { RunningHeader, SectionWayfinderBar } from './CatalogueNavigation';
 import { MediaPlate } from './MediaPlate';
-import { ProductSpecStrip } from './ProductSpecStrip';
 import { ColorSwatchList } from './ColorSwatchList';
 import { SizeRunChips } from './SizeRunChips';
+import {
+  displayFabricComposition,
+  hasIncompleteFabricComposition,
+} from '../utils/productDisplay';
 
 interface ProductShowcasePageProps {
   garment: GarmentItem;
@@ -120,6 +123,12 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
   const nextGarment =
     orderedGarments[(currentPos + 1) % orderedGarments.length] ?? garment;
 
+  const visibleComposition =
+    !hasIncompleteFabricComposition(garment.dataFlags) &&
+    getBuyerVisibleValue(garment.specs.composition)
+      ? displayFabricComposition(garment.specs.composition)
+      : '';
+
   const heroTopLockup = (
     <div className="space-y-2.5">
       <RunningHeader
@@ -140,37 +149,23 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
         }
       />
       <div className="flex items-start justify-between gap-3 [text-shadow:0_1px_10px_rgba(247,246,242,0.92)]">
-        <div className="inline-block">
-          <span className="block font-serif text-4xl font-light leading-[0.86] tracking-tight text-[#111111] tabular-nums sm:text-5xl">
-            {paddedNumber}
-          </span>
-          <span className="mt-1.5 inline-block border-t border-[#111111]/25 pt-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#3E3C37]">
-            {garment.gender} · {garment.category}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 pt-0.5">
+        <span className="block font-serif text-4xl font-light leading-[0.86] tracking-tight text-[#111111] tabular-nums sm:text-5xl">
+          {paddedNumber}
+        </span>
+        {onToggleShortlist && (
           <button
             type="button"
-            onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-            className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.18em] text-[#33322F] underline decoration-[#B8B5AD] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
+            onClick={() => onToggleShortlist(garment.id)}
+            className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[9.5px] font-medium transition-colors cursor-pointer ${
+              isShortlisted
+                ? 'border-[#111111] bg-[#111111] text-white'
+                : 'border-[#DCDAD3] bg-white/95 text-[#33322F] hover:border-[#111111] hover:text-[#111111]'
+            }`}
           >
-            {garment.specs.fabricRollRef}
+            {isShortlisted ? <Check className="h-2.5 w-2.5" /> : <Bookmark className="h-2.5 w-2.5" />}
+            <span>{isShortlisted ? 'Saved' : 'Save style'}</span>
           </button>
-          {onToggleShortlist && (
-            <button
-              type="button"
-              onClick={() => onToggleShortlist(garment.id)}
-              className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[9.5px] font-medium transition-colors cursor-pointer ${
-                isShortlisted
-                  ? 'border-[#111111] bg-[#111111] text-white'
-                  : 'border-[#DCDAD3] bg-white/95 text-[#33322F] hover:border-[#111111] hover:text-[#111111]'
-              }`}
-            >
-              {isShortlisted ? <Check className="h-2.5 w-2.5" /> : <Bookmark className="h-2.5 w-2.5" />}
-              <span>{isShortlisted ? 'Saved' : 'Save style'}</span>
-            </button>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );
@@ -185,16 +180,12 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
           {garment.sku}
         </span>
       </div>
-      <div className="mt-2.5">
-        <ProductSpecStrip
-          item={garment}
-          overlay
-          fabricPageLabel={fabricPageLabel}
-          onSelectFabricCode={onSelectFabricCode}
-          showWorkbenchNotes={false}
-          showFabricCrossReference={false}
-        />
-      </div>
+      <p className="mt-1 truncate text-xs text-[#3B3935]">
+        <span className="font-medium text-[#171614]">{fabricFamilyName}</span>
+        {visibleComposition ? (
+          <span className="text-[#4E4C47]"> · {visibleComposition}</span>
+        ) : null}
+      </p>
     </div>
   );
 
@@ -287,34 +278,20 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
           <div className="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-8 lg:p-9">
             <RunningHeader
               sectionId={sectionId}
-              categoryLabel={`${garment.category} · DETAILS`}
+              categoryLabel="Details & Material"
               pageLabel={`P.${spreadPadded}B`}
-              rightContext={`STYLE ${garment.sku}`}
+              rightContext={garment.sku}
               onSectionClick={
                 onSelectSpread && sectionStartPage !== undefined
                   ? () => onSelectSpread(sectionStartPage)
                   : undefined
               }
-              onCategoryClick={
-                onSelectSpread && categoryStartPage !== undefined
-                  ? () => onSelectSpread(categoryStartPage)
-                  : undefined
-              }
             />
 
             {(visibleStudioDetailSlots.length > 0 || hasSwatchAsset) && (
-              <section className="border-b border-[#E8E6E0] pb-4">
-                <div className="mb-3 flex items-baseline justify-between gap-3">
-                  <h2 className="font-serif text-[26px] font-normal leading-none tracking-tight text-[#141412]">
-                    Details &amp; Material
-                  </h2>
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#77756F]">
-                    {visibleStudioDetailSlots.length}{' '}
-                    {visibleStudioDetailSlots.length === 1 ? 'studio plate' : 'studio plates'}
-                  </span>
-                </div>
+              <section className="space-y-3.5 border-b border-[#E8E6E0] pb-4">
                 {visibleStudioDetailSlots.length > 0 && (
-                  <div className={`grid gap-3.5 ${detailLayout.gridClass}`}>
+                  <div className={`grid gap-3 ${detailLayout.gridClass}`}>
                     {visibleStudioDetailSlots.map(({ key, label }) => {
                       const slot = garment.media[key];
                       const hasLoadedAsset =
@@ -339,8 +316,8 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                   </div>
                 )}
                 {hasSwatchAsset && (
-                  <div className="mt-3 grid grid-cols-[128px_minmax(0,1fr)] items-center gap-3.5 border border-[#E5E3DC] bg-[#FAF9F5] p-2">
-                    <div className="h-[100px] w-[128px] overflow-hidden">
+                  <div className="grid grid-cols-[128px_minmax(0,1fr)] items-center gap-4 border-t border-[#EFECE6] pt-3">
+                    <div className="h-[100px] w-[128px] overflow-hidden border border-[#E5E3DC]">
                       <MediaPlate
                         slotKey="swatch"
                         slot={garment.media.swatch}
@@ -353,22 +330,6 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                           garment.specs.fabricRollRef,
                           garment.media.swatch.url || garment.media.swatch.fallbackUrl
                         )}
-                        imageOverlay={
-                          <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onSelectFabricCode(garment.specs.fabricRollRef);
-                              }}
-                              className="truncate underline decoration-[#8E8B84] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#111111] cursor-pointer"
-                            >
-                              {garment.specs.fabricRollRef}
-                              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
-                            </button>
-                          </div>
-                        }
-                        overlayMode="tag"
                         editable={false}
                         showBlankGuides={false}
                         onImageUnavailable={markSlotUnavailable}
@@ -380,16 +341,21 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-                          className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
+                          className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
                         >
-                          Textile · {garment.specs.fabricRollRef}
-                          {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                          Fabric {garment.specs.fabricRollRef}
+                          {fabricPageLabel ? ` · Library ${fabricPageLabel} →` : ''}
                         </button>
-                        <span className="font-mono text-[9px] text-[#55534E] tabular-nums">
-                          {garment.specs.weightGsm}
+                        <span className="font-mono text-[9.5px] text-[#55534E] tabular-nums">
+                          {[
+                            getBuyerVisibleValue(garment.specs.weightGsm),
+                            getBuyerVisibleValue(garment.specs.fabricWidth),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-[8.5px] uppercase tracking-[0.06em] text-[#66645F]">
+                      <p className="mt-1 truncate font-mono text-[8.5px] uppercase tracking-[0.08em] text-[#66645F]">
                         {fabricFamilyName}
                       </p>
                       <p className="mt-1 line-clamp-2 font-serif text-sm text-[#1F1E1B]">
@@ -401,43 +367,20 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
               </section>
             )}
 
-            <section className="border-b border-[#E8E6E0] pb-4">
-              <div className="mb-2.5 flex items-baseline justify-between gap-2">
-                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#55534E]">
-                  Colorways
-                </h3>
-                <span className="font-mono text-[10px] text-[#77756F] tabular-nums">
-                  {buyerColorways.length} {buyerColorways.length === 1 ? 'shade' : 'shades'}
-                </span>
-              </div>
-              <ColorSwatchList
-                colorways={garment.colorways}
-                fabricCode={garment.specs.fabricRollRef}
-                editorial
-                showPendingColorways={false}
-              />
-            </section>
-
             <section className="flex flex-1 flex-col justify-between gap-4">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#55534E]">
-                    Material &amp; Design Highlights
-                  </h3>
-                  <SizeRunChips sizeRun={garment.specs.sizeRun} size="md" />
-                </div>
-                <p className="mt-2 font-serif text-lg italic leading-snug text-[#1F1E1B]">
+                <p className="font-serif text-lg italic leading-snug text-[#1F1E1B]">
                   {garment.summary}
                 </p>
                 {garment.keyFeatures.length > 0 && (
-                  <ul className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2 border-t border-[#EFECE6] pt-3 sm:grid-cols-2">
+                  <ul className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2">
                     {garment.keyFeatures.map((feat, idx) => (
                       <li
                         key={idx}
-                        className="flex items-baseline gap-2.5 text-xs leading-snug text-[#292824]"
+                        className="flex items-baseline gap-2 text-xs leading-snug text-[#292824]"
                       >
-                        <span className="font-mono text-[9px] text-[var(--metallic-strong)] tabular-nums">
-                          {String(idx + 1).padStart(2, '0')}
+                        <span aria-hidden="true" className="font-mono text-[10px] text-[#8E8B84]">
+                          —
                         </span>
                         <span>{feat}</span>
                       </li>
@@ -446,24 +389,26 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                 )}
               </div>
 
-              <div className="border-t border-[#E8E6E0] pt-3 text-xs text-[#66645F]">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span>
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#55534E]">
-                      Fabric {garment.specs.fabricRollRef}
-                    </span>{' '}
-                    · {fabricFamilyName}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-                    className="font-mono text-[10px] font-semibold text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
-                  >
-                    See Fabric Library {fabricPageLabel ?? ''} →
-                  </button>
+              <div className="border-t border-[#E8E6E0] pt-4">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-baseline gap-2">
+                    <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#55534E]">
+                      Colorways
+                    </h3>
+                    <span className="font-mono text-[10px] text-[#77756F] tabular-nums">
+                      {buyerColorways.length} {buyerColorways.length === 1 ? 'shade' : 'shades'}
+                    </span>
+                  </div>
+                  <SizeRunChips sizeRun={garment.specs.sizeRun} size="md" />
                 </div>
+                <ColorSwatchList
+                  colorways={garment.colorways}
+                  fabricCode={garment.specs.fabricRollRef}
+                  editorial
+                  showPendingColorways={false}
+                />
                 {fabricSiblings.length > 0 && (
-                  <p className="mt-1.5">
+                  <p className="mt-3 border-t border-[#EFECE6] pt-2.5 text-xs text-[#66645F]">
                     <span>Related styles: </span>
                     {fabricSiblings.map((sibling, index) => {
                       const siblingSpread = navMap?.garmentPageById.get(sibling.id);

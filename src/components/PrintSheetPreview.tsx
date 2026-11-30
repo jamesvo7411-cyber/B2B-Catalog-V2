@@ -8,7 +8,6 @@ import type {
 } from '../types/catalogue';
 import { imageCropStyle } from '../utils/media';
 import { RunningHeader } from './CatalogueNavigation';
-import { ProductSpecStrip } from './ProductSpecStrip';
 import { SizeRunChips } from './SizeRunChips';
 import { SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
 import { getFactoryFabricColors, getSwatchDisplayScale } from '../data/factoryFabricColors';
@@ -25,8 +24,10 @@ import {
 import {
   conciseSourceNote,
   displayBuyerProductTitle,
+  displayFabricComposition,
   filterDesignHighlightBullets,
   getBuyerVisibleValue,
+  hasIncompleteFabricComposition,
 } from '../utils/productDisplay';
 import {
   getDenseColorwayColumns,
@@ -688,26 +689,23 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
             hint: item.detailHints?.custom ?? 'Fit & construction detail',
           },
         ];
+        const visibleComposition =
+          !hasIncompleteFabricComposition(item.dataFlags) &&
+          getBuyerVisibleValue(item.specs.composition)
+            ? displayFabricComposition(item.specs.composition)
+            : '';
         const heroTopLockup = (
           <div className="space-y-2">
             <RunningHeader
               sectionId={sectionId}
               categoryLabel={item.category}
               pageLabel={`P.${pagePadded}A`}
-              rightContext={item.sku}
+              rightContext="DREAM TOMORROW"
               overImage={hasHero}
             />
             <div className="flex items-start justify-between gap-3 [text-shadow:0_1px_8px_rgba(247,246,242,0.9)]">
-              <div className="inline-block">
-                <span className="block font-serif text-3xl font-light leading-[0.88] tracking-tight text-[#111111] tabular-nums">
-                  {String(item.index).padStart(2, '0')}
-                </span>
-                <span className="mt-1 inline-block border-t border-[#111111]/25 pt-1 font-mono text-[8px] font-semibold uppercase tracking-[0.16em] text-[#3E3C37]">
-                  {item.gender} · {item.category}
-                </span>
-              </div>
-              <span className="pt-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.18em] text-[#33322F]">
-                {item.specs.fabricRollRef}
+              <span className="block font-serif text-3xl font-light leading-[0.88] tracking-tight text-[#111111] tabular-nums">
+                {String(item.index).padStart(2, '0')}
               </span>
             </div>
           </div>
@@ -722,18 +720,12 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                 {item.sku}
               </span>
             </div>
-            <div className="mt-1">
-              <ProductSpecStrip
-                item={item}
-                overlay
-                showWorkbenchNotes={config.showBlankGuides}
-                showFabricCrossReference={false}
-              />
-            </div>
-            <div className="mt-1.5 flex items-center justify-between border-t border-[#111111]/15 pt-1 font-mono text-[8.5px] font-semibold text-[#3E3C37] tabular-nums">
-              <span>P.{pagePadded}A</span>
-              <span>{fabricFamilyName.toUpperCase()}</span>
-            </div>
+            <p className="mt-1 truncate text-[10.5px] text-[#3B3935]">
+              <span className="font-medium text-[#171614]">{fabricFamilyName}</span>
+              {visibleComposition ? (
+                <span className="text-[#4E4C47]"> · {visibleComposition}</span>
+              ) : null}
+            </p>
           </div>
         );
         return (
@@ -838,7 +830,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   ) => (
                     <div
                       key={key}
-                      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden border border-[#E5E3DC] bg-[#FAF9F5]"
+                      className={`flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#FAF9F5] ${
+                        key === 'swatch' ? 'border border-[#E5E3DC]' : ''
+                      }`}
                     >
                       <PrintPlateBox
                         slot={item.media[key]}
@@ -861,43 +855,50 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     </div>
                   );
 
-                  const printMillSpecCard = (compactCard = false) => (
-                    <div
-                      className={`flex h-full min-h-0 flex-col justify-between border border-[#E5E3DC] bg-[#FAF9F5] ${
-                        compactCard ? 'px-2.5 py-2' : 'p-3.5'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E3DC] pb-1">
-                          <span className="truncate font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#24231F]">
-                            Textile · {item.specs.fabricRollRef}
-                            {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+                  const printMillSpecCard = (compactCard = false) => {
+                    const millMetrics = [
+                      getBuyerVisibleValue(item.specs.weightGsm),
+                      getBuyerVisibleValue(item.specs.fabricWidth),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+
+                    return (
+                      <div
+                        className={`flex h-full min-h-0 flex-col justify-center ${
+                          compactCard ? 'py-0.5 pl-1' : 'border-l border-[#E8E6E0] py-1 pl-4'
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="truncate font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#111111]">
+                            Fabric {item.specs.fabricRollRef}
+                            {fabricPageLabel ? ` · Library ${fabricPageLabel}` : ''}
                           </span>
-                          <span className="shrink-0 font-mono text-[8.5px] text-[#55534E] tabular-nums">
-                            {item.specs.weightGsm}
-                          </span>
+                          {millMetrics && (
+                            <span className="shrink-0 font-mono text-[8.5px] text-[#55534E] tabular-nums">
+                              {millMetrics}
+                            </span>
+                          )}
                         </div>
-                        <p className="mt-1 truncate font-mono text-[8.5px] font-medium uppercase tracking-[0.06em] text-[#55534E]">
+                        <p className="mt-1 truncate font-mono text-[8.5px] uppercase tracking-[0.07em] text-[#66645F]">
                           {fabricFamilyName}
+                          {!compactCard && visibleComposition ? ` · ${visibleComposition}` : ''}
                         </p>
                         <p
                           className={`mt-1 font-serif text-[#1F1E1B] ${
                             compactCard
-                              ? 'line-clamp-2 text-[11.5px] leading-[1.3]'
-                              : 'text-[13px] leading-[1.4]'
+                              ? 'line-clamp-2 text-[12px] leading-[1.3]'
+                              : 'text-[13.5px] leading-[1.4]'
                           }`}
                         >
                           {item.specs.stretchFeelNote}
                         </p>
                       </div>
-                      <div className="mt-1 truncate border-t border-[#E5E3DC] pt-1 font-mono text-[8px] text-[#66645F]">
-                        {item.specs.fabricWidth ? `Width ${item.specs.fabricWidth}` : item.specs.composition}
-                      </div>
-                    </div>
-                  );
+                    );
+                  };
 
                   const renderPrintSecondaryBar = () => (
-                    <div className="grid h-[100px] shrink-0 grid-cols-[124px_minmax(0,1fr)] gap-2.5">
+                    <div className="grid h-[100px] shrink-0 grid-cols-[124px_minmax(0,1fr)] items-center gap-3 border-t border-[#EFECE6] pt-2">
                       {hasSwatchAsset ? (
                         <div className="h-full min-h-0 w-full overflow-hidden">
                           {renderPrintTile(
@@ -1151,12 +1152,12 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
 
                   return (
                     <>
-                      <div className="mb-2 shrink-0">
+                      <div className="mb-2.5 shrink-0">
                         <RunningHeader
                           sectionId={sectionId}
-                          categoryLabel={`${item.category} · DETAILS`}
+                          categoryLabel="Details & Material"
                           pageLabel={`P.${pagePadded}B`}
-                          rightContext={`${item.sku} · FABRIC ${item.specs.fabricRollRef}`}
+                          rightContext={item.sku}
                         />
                       </div>
 
@@ -1164,9 +1165,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                         {visibleStudioDetails.length > 0 || hasSwatchAsset ? (
                           renderPrintGallery()
                         ) : (
-                          <div className="grid h-full min-h-[260px] flex-1 grid-rows-[1fr_auto] gap-2">
+                          <div className="grid h-full min-h-[260px] flex-1 grid-rows-[1fr_auto] gap-3">
                             {printMillSpecCard(false)}
-                            <div className="grid grid-cols-2 gap-2 border border-[#E5E3DC] bg-white p-3">
+                            <div className="grid grid-cols-2 gap-3 border-t border-[#E8E6E0] pt-3">
                               <div>
                                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
                                   Seam &amp; Silhouette
@@ -1188,16 +1189,13 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                         )}
                       </div>
 
-                      <div className="flex shrink-0 flex-col bg-white pt-2.5">
+                      <div className="flex shrink-0 flex-col bg-white pt-3">
                         <div className="shrink-0">
-                          <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#4E4C47]">
-                            Material &amp; Design Highlights
-                          </p>
-                          <p className="mt-1 font-serif text-[14.5px] italic leading-[1.34] text-[#0A0A0A]">
+                          <p className="font-serif text-[14.5px] italic leading-[1.34] text-[#0A0A0A]">
                             {item.summary}
                           </p>
                           {printHighlightBullets.length > 0 && (
-                            <ul className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[#EFECE6] pt-1.5 text-[10.5px] leading-[1.34] text-[#1A1917]">
+                            <ul className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[10.5px] leading-[1.34] text-[#24231F]">
                               {printHighlightBullets.map((feat, idx) => (
                                 <li
                                   key={idx}
@@ -1205,8 +1203,8 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                                     printHighlightBullets.length === 3 && idx === 2 ? 'col-span-2' : ''
                                   }`}
                                 >
-                                  <span className="shrink-0 font-mono text-[9px] font-semibold text-[#66645F] tabular-nums">
-                                    {String(idx + 1).padStart(2, '0')}
+                                  <span aria-hidden="true" className="shrink-0 font-mono text-[9px] text-[#8E8B84]">
+                                    —
                                   </span>
                                   <span className="min-w-0">{feat}</span>
                                 </li>
@@ -1220,7 +1218,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           )}
                         </div>
 
-                        <div className="mt-2 shrink-0 border-t border-[#E8E6E0] pt-2">
+                        <div className="mt-2.5 shrink-0 border-t border-[#E8E6E0] pt-2.5">
                           {fullWidthPalette ? (
                             <>
                               <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -1270,18 +1268,6 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                               </div>
                             </div>
                           )}
-                        </div>
-
-                        <div className="mt-2 flex items-center justify-between gap-3 border-t border-[#E8E6E0] pt-1.5 font-mono text-[9px] text-[#55534E] tabular-nums">
-                          <span className="truncate font-semibold uppercase tracking-[0.06em] text-[#24231F]">
-                            FABRIC {item.specs.fabricRollRef}
-                            {fabricPageLabel
-                              ? ` — See Fabric Library ${fabricPageLabel} →`
-                              : ` · ${fabricFamilyName}`}
-                          </span>
-                          <span className="shrink-0 font-semibold text-[#111111]">
-                            {String(pageCursor).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
-                          </span>
                         </div>
                       </div>
                     </>

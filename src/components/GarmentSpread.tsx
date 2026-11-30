@@ -13,7 +13,6 @@ import {
 import type { GarmentItem, ImageCrop, MediaSlot, MediaSlotKey } from '../types/catalogue';
 import { MediaPlate } from './MediaPlate';
 import { ColorSwatchList } from './ColorSwatchList';
-import { ProductSpecStrip } from './ProductSpecStrip';
 import { SizeRunChips } from './SizeRunChips';
 import { RunningHeader } from './CatalogueNavigation';
 import {
@@ -24,8 +23,10 @@ import {
 import {
   conciseSourceNote,
   displayBuyerProductTitle,
+  displayFabricComposition,
   filterDesignHighlightBullets,
   getBuyerVisibleValue,
+  hasIncompleteFabricComposition,
 } from '../utils/productDisplay';
 import {
   resolveDetailGalleryVariant,
@@ -222,41 +223,19 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
 
     if (!hasLoadedAsset) return null;
 
-    const cornerTag =
-      slotKey === 'swatch' ? (
-        <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
-          {canInteract ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onSelectFabricCode(garment.specs.fabricRollRef);
-              }}
-              className="truncate underline decoration-[#8E8B84] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#111111] cursor-pointer"
-            >
-              {garment.specs.fabricRollRef}
-              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
-            </button>
-          ) : (
-            <span className="truncate">
-              {garment.specs.fabricRollRef}
-              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
-            </span>
-          )}
-        </div>
-      ) : undefined;
-
     return (
       <div
         key={slotKey}
-        className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden border border-[#E5E3DC] bg-[#FAF9F5]"
+        className={`flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#FAF9F5] ${
+          slotKey === 'swatch' ? 'border border-[#E5E3DC]' : ''
+        }`}
       >
         {renderMedia(
           slotKey,
           `${garment.sku} ${label}`,
           aspectClass,
           true,
-          cornerTag,
+          undefined,
           slotKey === 'swatch'
             ? getSwatchDisplayScale(garment.specs.fabricRollRef, slot.url || slot.fallbackUrl)
             : 1,
@@ -326,14 +305,9 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         </div>
       )}
       <div className="flex items-start justify-between gap-3 [text-shadow:0_1px_10px_rgba(247,246,242,0.92)]">
-        <div className="inline-block">
-          <span className="block font-serif text-4xl font-light leading-[0.86] tracking-tight text-[#111111] tabular-nums sm:text-[46px]">
-            {paddedNumber}
-          </span>
-          <span className="mt-1.5 inline-block border-t border-[#111111]/25 pt-1 font-mono text-[8.5px] font-semibold uppercase tracking-[0.16em] text-[#3E3C37]">
-            {garment.gender} · {garment.category}
-          </span>
-        </div>
+        <span className="block font-serif text-4xl font-light leading-[0.86] tracking-tight text-[#111111] tabular-nums sm:text-[46px]">
+          {paddedNumber}
+        </span>
         {isWorkbench ? (
           <span className="pt-1 font-mono text-[8.5px] font-semibold uppercase tracking-[0.18em] text-[#33322F]">
             Dream Tomorrow
@@ -356,46 +330,40 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
     </div>
   );
 
+  const visibleComposition =
+    !hasIncompleteFabricComposition(garment.dataFlags) &&
+    getBuyerVisibleValue(garment.specs.composition)
+      ? displayFabricComposition(garment.specs.composition)
+      : '';
+
   const heroBottomCard = (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-serif text-[22px] font-normal leading-[1.03] tracking-tight text-[#0A0A0A] sm:text-[25px]">
+        <h1 className="font-serif text-[23px] font-normal leading-[1.05] tracking-tight text-[#0A0A0A] sm:text-[26px]">
           {!isWorkbench ? displayBuyerProductTitle(garment.title) : garment.title}
         </h1>
-        <span className="shrink-0 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#2B2926] tabular-nums">
+        <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#2B2926] tabular-nums">
           {garment.sku}
         </span>
       </div>
-      <div className="mt-1">
-        <ProductSpecStrip
-          item={garment}
-          overlay
-          disabled={!canInteract}
-          onSelectFabricCode={canInteract ? onSelectFabricCode : undefined}
-          showWorkbenchNotes={isWorkbench}
-          showFabricCrossReference={false}
-        />
+      <div className="mt-1 flex items-center justify-between gap-3 text-[11px] text-[#3B3935]">
+        <p className="min-w-0 truncate">
+          <span className="font-medium text-[#171614]">{fabricFamilyName}</span>
+          {visibleComposition ? (
+            <span className="text-[#4E4C47]"> · {visibleComposition}</span>
+          ) : null}
+        </p>
+        {!isWorkbench && canInteract && garment.videoUrl && (
+          <button
+            type="button"
+            onClick={() => onOpenVideo(garment)}
+            className="inline-flex shrink-0 items-center gap-1 font-mono text-[9.5px] font-semibold text-[#111111] underline decoration-[#8A877F] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
+          >
+            <Film className="h-2.5 w-2.5" />
+            <span>{garment.videoTitle || 'Motion study'}</span>
+          </button>
+        )}
       </div>
-      {!isWorkbench && (
-        <div className="mt-1.5 flex items-center justify-between border-t border-[#111111]/15 pt-1 font-mono text-[9px] font-semibold text-[#3E3C37] tabular-nums">
-          <span>{versoPage}</span>
-          <div className="flex items-center gap-3">
-            {canInteract && garment.videoUrl && (
-              <button
-                type="button"
-                onClick={() => onOpenVideo(garment)}
-                className="inline-flex items-center gap-1 text-[#111111] underline decoration-[#8A877F] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
-              >
-                <Film className="h-2.5 w-2.5" />
-                <span>{garment.videoTitle || 'Motion study'}</span>
-              </button>
-            )}
-            <span>
-              STYLE {paddedNumber} · {garment.productGroupVi.toUpperCase()}
-            </span>
-          </div>
-        </div>
-      )}
     </div>
   );
 
@@ -560,23 +528,20 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
 
   const sharedHighlightsSection = (
     <section className="shrink-0">
-      <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#3B3935]">
-        Material &amp; Design Highlights
-      </h3>
-      <p className="mt-1 font-serif text-[16px] italic leading-[1.35] text-[#0A0A0A]">
+      <p className="font-serif text-[15.5px] italic leading-[1.35] text-[#0A0A0A]">
         {garment.summary}
       </p>
       {highlightBullets.length > 0 && (
-        <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#EFECE6] pt-2">
+        <ul className="mt-2 grid grid-cols-2 gap-x-5 gap-y-1.5">
           {highlightBullets.map((feat, idx) => (
             <li
               key={idx}
-              className={`flex min-w-0 items-baseline gap-2 text-[11.5px] leading-[1.35] text-[#171614] ${
+              className={`flex min-w-0 items-baseline gap-2 text-[11.5px] leading-[1.36] text-[#24231F] ${
                 highlightBullets.length === 3 && idx === 2 ? 'col-span-2' : ''
               }`}
             >
-              <span className="shrink-0 font-mono text-[10px] font-semibold text-[#45423C] tabular-nums">
-                {String(idx + 1).padStart(2, '0')}
+              <span aria-hidden="true" className="shrink-0 font-mono text-[10px] text-[#8E8B84]">
+                —
               </span>
               <span className="min-w-0">{feat}</span>
             </li>
@@ -586,52 +551,59 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
     </section>
   );
 
-  const detailMillSpecCard = (compactCard = false, showFabricLink = false) => (
-    <div
-      className={`flex h-full min-h-0 flex-col justify-between border border-[#E5E3DC] bg-[#FAF9F5] ${
-        compactCard ? 'px-3 py-1.5' : 'p-4'
-      }`}
-    >
-      <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E3DC] pb-1">
+  const detailMillSpecCard = (compactCard = false, showFabricLink = false) => {
+    const millMetrics = [
+      getBuyerVisibleValue(garment.specs.weightGsm),
+      getBuyerVisibleValue(garment.specs.fabricWidth),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    return (
+      <div
+        className={`flex h-full min-h-0 flex-col justify-center ${
+          compactCard ? 'py-0.5 pl-1' : 'border-l border-[#E8E6E0] py-1 pl-4'
+        }`}
+      >
+        <div className="flex items-baseline justify-between gap-2">
           {showFabricLink && canInteract ? (
             <button
               type="button"
               onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
-              className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#171614] underline decoration-[#9A968E] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
+              className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
             >
-              Textile · {garment.specs.fabricRollRef}
-              {fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+              Fabric {garment.specs.fabricRollRef}
+              {fabricPageLabel ? ` · Library ${fabricPageLabel} →` : ''}
             </button>
           ) : (
-            <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#171614]">
-              Textile · {garment.specs.fabricRollRef}
-              {showFabricLink && fabricPageLabel ? ` (${fabricPageLabel})` : ''}
+            <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111]">
+              Fabric {garment.specs.fabricRollRef}
+              {showFabricLink && fabricPageLabel ? ` · Library ${fabricPageLabel}` : ''}
             </span>
           )}
-          <span className="shrink-0 font-mono text-[9.5px] font-medium text-[#3B3935] tabular-nums">
-            {garment.specs.weightGsm}
-          </span>
+          {millMetrics && (
+            <span className="shrink-0 font-mono text-[9px] text-[#55534E] tabular-nums">
+              {millMetrics}
+            </span>
+          )}
         </div>
-        <p className="mt-1 truncate font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[#45423C]">
+        <p className="mt-1 truncate font-mono text-[8.5px] uppercase tracking-[0.08em] text-[#66645F]">
           {fabricFamilyName}
+          {!compactCard && visibleComposition ? ` · ${visibleComposition}` : ''}
         </p>
         <p
-          className={`mt-0.5 font-serif text-[#171614] ${
-            compactCard ? 'line-clamp-2 text-[12.5px] leading-[1.28]' : 'text-[14px] leading-[1.42]'
+          className={`mt-1 font-serif text-[#1F1E1B] ${
+            compactCard ? 'line-clamp-2 text-[12.5px] leading-[1.32]' : 'text-[14px] leading-[1.42]'
           }`}
         >
           {garment.specs.stretchFeelNote}
         </p>
       </div>
-      <div className="mt-1 border-t border-[#E5E3DC] pt-0.5 font-mono text-[8.5px] text-[#4C4943] truncate">
-        {garment.specs.fabricWidth ? `Width ${garment.specs.fabricWidth}` : garment.specs.composition}
-      </div>
-    </div>
-  );
+    );
+  };
 
   const secondaryTextileBar = () => (
-    <div className="grid h-[104px] shrink-0 grid-cols-[128px_minmax(0,1fr)] gap-2.5">
+    <div className="grid h-[104px] shrink-0 grid-cols-[128px_minmax(0,1fr)] items-center gap-3.5 border-t border-[#EFECE6] pt-2.5">
       {hasSwatchAsset ? (
         <div className="h-full min-h-0 w-full overflow-hidden">
           {renderDetailPlate('swatch', 'Fabric Drape', 'h-full w-full', true)}
@@ -912,20 +884,15 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         } ${isMobileDisplay ? 'w-5 opacity-45' : 'w-14'}`}
       />
 
-      <header className="relative z-10 mb-2.5 shrink-0">
+      <header className="relative z-10 mb-3 shrink-0">
         <RunningHeader
           sectionId={sectionId}
-          categoryLabel={`${garment.category} · DETAILS`}
+          categoryLabel="Details & Material"
           pageLabel={rectoPage}
-          rightContext={`${garment.sku} · FABRIC ${garment.specs.fabricRollRef}`}
+          rightContext={garment.sku}
           onSectionClick={
             canInteract && sectionStartSpread !== undefined && onJumpToSpread
               ? () => onJumpToSpread(sectionStartSpread)
-              : undefined
-          }
-          onCategoryClick={
-            canInteract && categoryStartSpread !== undefined && onJumpToSpread
-              ? () => onJumpToSpread(categoryStartSpread)
               : undefined
           }
         />
@@ -935,9 +902,9 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         {visibleStudioDetailSlots.length > 0 || hasSwatchAsset ? (
           renderBuyerDetailPlates()
         ) : (
-          <div className="grid h-full min-h-[260px] flex-1 grid-rows-[1fr_auto] gap-2.5 md:min-h-0">
+          <div className="grid h-full min-h-[260px] flex-1 grid-rows-[1fr_auto] gap-3 md:min-h-0">
             {detailMillSpecCard(false, true)}
-            <div className="grid grid-cols-2 gap-2.5 border border-[#E5E3DC] bg-white p-3.5">
+            <div className="grid grid-cols-2 gap-3 border-t border-[#E8E6E0] pt-3">
               <div>
                 <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
                   Seam &amp; Silhouette
@@ -959,12 +926,11 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         )}
       </div>
 
-      <div className="relative z-10 flex shrink-0 flex-col bg-white pt-3">
-        <div className="space-y-2">
+      <div className="relative z-10 flex shrink-0 flex-col bg-white pt-3.5">
+        <div className="space-y-3">
           {sharedHighlightsSection}
           {mergedColorAndSizeSection(false)}
         </div>
-        {rectoFooter}
       </div>
     </div>
   ) : (
