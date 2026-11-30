@@ -339,8 +339,8 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                   </div>
                 )}
                 {hasSwatchAsset && (
-                  <div className="mt-3 grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3 border border-[#E5E3DC] bg-[#FAF9F5] p-2">
-                    <div className="h-[72px] w-[76px] overflow-hidden">
+                  <div className="mt-3 grid grid-cols-[128px_minmax(0,1fr)] items-center gap-3.5 border border-[#E5E3DC] bg-[#FAF9F5] p-2">
+                    <div className="h-[100px] w-[128px] overflow-hidden">
                       <MediaPlate
                         slotKey="swatch"
                         slot={garment.media.swatch}

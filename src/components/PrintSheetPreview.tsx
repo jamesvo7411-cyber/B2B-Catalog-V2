@@ -897,7 +897,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   );
 
                   const renderPrintSecondaryBar = () => (
-                    <div className="grid h-[82px] shrink-0 grid-cols-[82px_minmax(0,1fr)] gap-2">
+                    <div className="grid h-[100px] shrink-0 grid-cols-[124px_minmax(0,1fr)] gap-2.5">
                       {hasSwatchAsset ? (
                         <div className="h-full min-h-0 w-full overflow-hidden">
                           {renderPrintTile(
@@ -1080,7 +1080,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           </div>
                           <div className="flex min-h-0 flex-col gap-2">
                             {hasSwatchAsset && (
-                              <div className="h-[124px] shrink-0 overflow-hidden">
+                              <div className="h-[148px] shrink-0 overflow-hidden">
                                 {renderPrintTile(
                                   'swatch',
                                   'Fabric Drape',

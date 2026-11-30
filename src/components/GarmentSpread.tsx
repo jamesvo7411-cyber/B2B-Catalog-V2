@@ -631,7 +631,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   );
 
   const secondaryTextileBar = () => (
-    <div className="grid h-[88px] shrink-0 grid-cols-[88px_minmax(0,1fr)] gap-2">
+    <div className="grid h-[104px] shrink-0 grid-cols-[128px_minmax(0,1fr)] gap-2.5">
       {hasSwatchAsset ? (
         <div className="h-full min-h-0 w-full overflow-hidden">
           {renderDetailPlate('swatch', 'Fabric Drape', 'h-full w-full', true)}
@@ -780,7 +780,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           </div>
           <div className="flex min-h-0 flex-col gap-2">
             {hasSwatchAsset && (
-              <div className="h-[130px] shrink-0 overflow-hidden">
+              <div className="h-[156px] shrink-0 overflow-hidden">
                 {renderDetailPlate('swatch', 'Fabric Drape', 'h-full w-full', true)}
               </div>
             )}
@@ -1051,7 +1051,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
             </div>
 
             {/* Compact Secondary Textile Drape Slot + Mill Spec */}
-            <div className="grid h-[78px] shrink-0 grid-cols-[78px_minmax(0,1fr)] gap-1.5">
+            <div className="grid h-[94px] shrink-0 grid-cols-[118px_minmax(0,1fr)] gap-2">
               <div className="min-h-0 min-w-0">
                 {garment.media.swatch.url ? (
                   renderMedia(

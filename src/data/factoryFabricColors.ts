@@ -116,6 +116,11 @@ export function getFactoryFabricHeroImageKey(fabricCode: string): string {
 
 export function getSwatchDisplayScale(fabricCode: string, imageUrl?: string): number {
   if (!imageUrl || imageUrl.startsWith('data:')) return 1;
+  // Product drape renders have wide studio margins around a centered fold/swirl;
+  // crop in 2.35x onto the draped textile folds so thumbnails read as macro cloth, not floating edges.
+  if (imageUrl.includes('product-drapes/')) {
+    return 2.35;
+  }
   // Legacy floating-drape AI images (PQ 4 CHIỀU) retain 1.65x zoom;
   // extracted real swatchbook macro crops & studio fabric photos render crisp at 1:1.
   return fabricCode === 'PQ 4 CHIỀU / PIQUE NAM – 4 WAYS' &&
