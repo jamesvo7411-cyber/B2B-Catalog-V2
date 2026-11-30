@@ -119,7 +119,7 @@ export function getSwatchDisplayScale(fabricCode: string, imageUrl?: string): nu
   // Legacy floating-drape AI images (PQ 4 CHIỀU) retain 1.65x zoom;
   // extracted real swatchbook macro crops & studio fabric photos render crisp at 1:1.
   return fabricCode === 'PQ 4 CHIỀU / PIQUE NAM – 4 WAYS' &&
-    imageUrl.includes('Part-04_PQ4Chieu-Slub20/swatch-0')
+    imageUrl.includes('fabric-swatches/Pique-Knit/PQ-4-CHIEU-PIQUE-NAM-4-WAYS_')
     ? 1.65
     : 1;
 }
