@@ -18,6 +18,14 @@ import { readImageFileAsDataUrl } from '../utils/media';
 import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
 import { RunningHeader } from './CatalogueNavigation';
 import { ColorSwatchList } from './ColorSwatchList';
+import { useLanguage } from '../i18n/LanguageContext';
+import {
+  translateColorName,
+  translateComposition,
+  translateFabricFamilyName,
+  translateGender,
+} from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 interface FabricSwatchBoardProps {
   garments: GarmentItem[];
@@ -58,6 +66,8 @@ export const FabricColorImageTile: React.FC<{
   const [imgError, setImgError] = useState(false);
   const [useOriginalUrl, setUseOriginalUrl] = useState(false);
   const isMobileDisplay = useMobileDisplayMode();
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const canEdit = interactive && Boolean(onReplace);
   const resolvedUrl = useOriginalUrl
     ? imageUrl
@@ -154,7 +164,7 @@ export const FabricColorImageTile: React.FC<{
           className="absolute inset-x-2 bottom-2 inline-flex items-center justify-center gap-1.5 border border-white/60 bg-black/75 px-2 py-1.5 text-[10px] font-medium text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Upload className="h-3 w-3" />
-          {hasImage ? 'Replace image' : 'Upload image'}
+          {hasImage ? (isVi ? 'Thay ảnh' : 'Replace image') : (isVi ? 'Tải ảnh lên' : 'Upload image')}
         </button>
       )}
     </div>
@@ -303,6 +313,8 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
   isPreviewLayer = false,
 }) => {
   const [query, setQuery] = useState('');
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const allPrograms = navMap?.orderedFabrics ?? buildFabricSwatchPrograms(garments);
   const programs = sliceRange
     ? allPrograms.slice(sliceRange[0], sliceRange[1])
@@ -315,6 +327,8 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
       .map((program) => {
         const programText = [
           program.fabricCode,
+          getFabricFamilyName(program.fabricCode),
+          translateFabricFamilyName(program.fabricCode, 'vi'),
           program.composition,
           program.linkedSkus.join(' '),
           program.genders.join(' '),
@@ -325,6 +339,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
         const matchingColors = program.factoryColors.filter((color) =>
           [
             color.colorName,
+            translateColorName(color.colorName, 'vi'),
             color.factoryColorName,
             color.shadeCode,
             color.reference,
@@ -352,7 +367,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
         <header className="mb-8 border-b border-[#E5E3DE] pb-6">
           <RunningHeader
             sectionId="fabrics"
-            categoryLabel="TEXTILE & COLOR ARCHIVE"
+            categoryLabel={isVi ? 'THƯ VIỆN VẢI & BẢNG MÀU' : 'TEXTILE & COLOR ARCHIVE'}
             pageLabel={
               navMap
                 ? `P.${String(navMap.fabricOffset + 1).padStart(2, '0')}–${String(
@@ -360,17 +375,21 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                   ).padStart(2, '0')}`
                 : 'P.46–60'
             }
-            rightContext={`${allPrograms.length} FABRIC PROGRAMS`}
+            rightContext={`${allPrograms.length} ${isVi ? 'DÒNG VẢI' : 'FABRIC PROGRAMS'}`}
           />
           <div className="mt-4 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div>
               <h1 className="font-sans text-3xl font-semibold tracking-tight text-[#171715] sm:text-4xl">
-                Fabric &amp; Color Availability
+                {isVi ? 'Thư Viện Vải & Bảng Màu' : 'Fabric & Color Availability'}
               </h1>
               <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[#55534E]">
                 {interactive
-                  ? 'Browse factory-listed fabric programs, official colorway names, shade codes, and Pantone or chart references. Confirm physical swatch lots, MOQ, and lead time prior to bulk ordering.'
-                  : 'Explore our fabric programs, official shades, color references, and textile specifications.'}
+                  ? isVi
+                    ? 'Tra cứu các dòng vải chính thức từ xưởng, tên màu thương mại, mã màu nội bộ và mã Pantone TCX. Vui lòng đối chiếu cuộn vải thực tế, MOQ và thời gian nhuộm trước khi lên đơn sản xuất.'
+                    : 'Browse factory-listed fabric programs, official colorway names, shade codes, and Pantone or chart references. Confirm physical swatch lots, MOQ, and lead time prior to bulk ordering.'
+                  : isVi
+                    ? 'Khám phá 15 dòng vải tuyển chọn cùng bảng màu chính thức, mã tham chiếu và thông số dệt may.'
+                    : 'Explore our fabric programs, official shades, color references, and textile specifications.'}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -379,7 +398,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                   {allPrograms.length}
                 </span>
                 <span className="text-[10px] uppercase tracking-wide text-[#77756F]">
-                  Fabric programs
+                  {isVi ? 'Dòng vải' : 'Fabric programs'}
                 </span>
               </div>
               <div className="border border-[#E5E3DE] bg-white px-4 py-3">
@@ -387,7 +406,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                   {totalColorOptions}
                 </span>
                 <span className="text-[10px] uppercase tracking-wide text-[#77756F]">
-                  Listed colors
+                  {isVi ? 'Mã màu thực tế' : 'Listed colors'}
                 </span>
               </div>
             </div>
@@ -399,9 +418,13 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search fabric, style, color, shade code, or TCX"
+                placeholder={
+                  isVi
+                    ? 'Tìm mã vải, mã thiết kế, tên màu hoặc mã TCX'
+                    : 'Search fabric, style, color, shade code, or TCX'
+                }
                 className="w-full bg-transparent text-sm text-[#171715] outline-none placeholder:text-[#99968E]"
-                aria-label="Search fabric programs and colors"
+                aria-label={isVi ? 'Tìm dòng vải và bảng màu' : 'Search fabric programs and colors'}
               />
             </label>
             {onToggleDemoMode && (
@@ -416,13 +439,19 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{demoMode ? 'Demo Mode: On' : 'Demo Mode'}</span>
+                <span>
+                  {demoMode
+                    ? isVi ? 'Chế độ Demo: Bật' : 'Demo Mode: On'
+                    : isVi ? 'Chế độ Demo' : 'Demo Mode'}
+                </span>
               </button>
             )}
           </div>
           {canEditColorImages && (
             <p className="mt-2 text-[11px] text-[#77756F]">
-              Studio: drop or upload a different generated fabric image on each color card.
+              {isVi
+                ? 'Studio: kéo thả hoặc tải ảnh mẫu vải lên từng ô màu.'
+                : 'Studio: drop or upload a different generated fabric image on each color card.'}
             </p>
           )}
         </header>
@@ -432,6 +461,9 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
             const fabricSpreadIdx = navMap?.fabricPageByCode.get(program.fabricCode);
             const fabricPageCode =
               fabricSpreadIdx !== undefined ? formatSpreadPageCode(fabricSpreadIdx) : undefined;
+            const familyLabel = isVi
+              ? translateFabricFamilyName(program.fabricCode, 'vi')
+              : getFabricFamilyName(program.fabricCode);
             return (
             <article
               key={program.fabricCode}
@@ -441,8 +473,8 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#77756F]">
-                      {getFabricFamilyName(program.fabricCode)}
-                      {fabricPageCode ? ` · Folio ${fabricPageCode}` : ''}
+                      {familyLabel}
+                      {fabricPageCode ? ` · ${isVi ? 'Trang' : 'Folio'} ${fabricPageCode}` : ''}
                     </p>
                     <h2 className="mt-1 font-mono text-lg font-semibold text-[#171715]">
                       {program.fabricCode}
@@ -451,35 +483,45 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                       (getBuyerVisibleValue(program.composition) &&
                         !hasIncompleteFabricComposition(program.dataFlags))) && (
                       <p className="mt-1 max-w-[66ch] text-xs leading-relaxed text-[#55534E]">
-                        {getBuyerVisibleValue(program.composition) || 'Not listed'}
+                        {getBuyerVisibleValue(program.composition)
+                          ? translateComposition(getBuyerVisibleValue(program.composition)!, lang)
+                          : isVi ? 'Chưa niêm yết' : 'Not listed'}
                       </p>
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs lg:min-w-[280px]">
                     {(interactive || getBuyerVisibleValue(program.weightGsm)) && (
                       <div>
-                        <span className="block text-[10px] text-[#77756F]">Typical GSM</span>
+                        <span className="block text-[10px] text-[#77756F]">
+                          {isVi ? 'Định lượng GSM' : 'Typical GSM'}
+                        </span>
                         <span className="font-mono font-semibold text-[#171715]">
-                          {getBuyerVisibleValue(program.weightGsm) || 'Not listed'}
+                          {getBuyerVisibleValue(program.weightGsm) || (isVi ? 'Chưa niêm yết' : 'Not listed')}
                         </span>
                       </div>
                     )}
                     {(interactive || getBuyerVisibleValue(program.fabricWidth)) && (
                       <div>
-                        <span className="block text-[10px] text-[#77756F]">Typical width</span>
+                        <span className="block text-[10px] text-[#77756F]">
+                          {isVi ? 'Khổ vải chuẩn' : 'Typical width'}
+                        </span>
                         <span className="font-mono font-semibold text-[#171715]">
-                          {getBuyerVisibleValue(program.fabricWidth) || 'Not listed'}
+                          {getBuyerVisibleValue(program.fabricWidth) || (isVi ? 'Chưa niêm yết' : 'Not listed')}
                         </span>
                       </div>
                     )}
                     <div>
-                      <span className="block text-[10px] text-[#77756F]">Factory-listed colors</span>
+                      <span className="block text-[10px] text-[#77756F]">
+                        {isVi ? 'Số lượng màu xưởng' : 'Factory-listed colors'}
+                      </span>
                       <span className="font-mono font-semibold text-[#171715]">
                         {program.factoryColors.length}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-[#77756F]">Linked styles</span>
+                      <span className="block text-[10px] text-[#77756F]">
+                        {isVi ? 'Mẫu sử dụng' : 'Linked styles'}
+                      </span>
                       <span className="font-mono font-semibold text-[#171715]">
                         {program.linkedSkus.length}
                       </span>
@@ -488,7 +530,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                 </div>
                 <div className="mt-3 border-t border-[#E5E3DE] pt-3">
                   <span className="mb-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                    Used By
+                    {isVi ? 'Ứng Dụng Trên Các Mẫu' : 'Used By'}
                   </span>
                   <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
                     {program.linkedSkus.map((sku, index) => {
@@ -496,6 +538,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                       const styleObj = orderedGarments.find((item) => item.index === styleIdx);
                       const spreadIdx = styleObj ? navMap?.garmentPageById.get(styleObj.id) : undefined;
                       const pageTag = spreadIdx !== undefined ? formatSpreadPageCode(spreadIdx) : '';
+                      const locStyleTitle = styleObj ? getLocalizedGarmentCopy(styleObj, lang).title : '';
                       return (
                         <button
                           key={sku}
@@ -509,8 +552,8 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                             {styleObj && (
                               <span className="text-[#55534E] group-hover:text-[#171715]">
                                 · {interactive
-                                  ? styleObj.title
-                                  : displayBuyerProductTitle(styleObj.title)}
+                                  ? locStyleTitle
+                                  : displayBuyerProductTitle(locStyleTitle)}
                               </span>
                             )}
                           </span>
@@ -529,11 +572,12 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                 {colors.map((color) => {
                   const imageKey = getFactoryColorImageKey(program.fabricCode, color.colorName);
                   const imageUrl = fabricColorImages?.[imageKey] || color.swatchImageUrl || '';
+                  const colorTitle = translateColorName(getDisplayColorName(color), lang);
                   return (
                     <section
                       key={imageKey}
                       className="min-w-0 border border-[#EAE8E2] bg-white"
-                      aria-label={`${color.colorName} in ${program.fabricCode}`}
+                      aria-label={`${colorTitle} in ${program.fabricCode}`}
                     >
                       <FabricColorImageTile
                         color={color}
@@ -550,12 +594,12 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                       <div className="space-y-2 p-3">
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="text-sm font-semibold leading-tight text-[#171715]">
-                            {getDisplayColorName(color)}
+                            {colorTitle}
                           </h3>
                           {(interactive || getBuyerVisibleValue(color.reference)) && (
                             <span className="shrink-0 border border-[#E5E3DE] px-1.5 py-0.5 font-mono text-[9px] text-[#55534E]">
                               {getBuyerVisibleValue(color.reference) ||
-                                (interactive ? 'Not listed' : '')}
+                                (interactive ? (isVi ? 'Chưa có' : 'Not listed') : '')}
                             </span>
                           )}
                         </div>
@@ -568,11 +612,11 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                           />
                           <p className="min-w-0 text-[10px] leading-snug text-[#55534E]">
                             <span className="block text-[9px] uppercase tracking-wide text-[#88857D]">
-                              Factory shade code
+                              {isVi ? 'Mã màu xưởng' : 'Factory shade code'}
                             </span>
                             <span className="font-mono font-medium text-[#302F2B]">
                               {getBuyerVisibleValue(color.shadeCode) ||
-                                (interactive ? 'Not listed' : '')}
+                                (interactive ? (isVi ? 'Chưa có' : 'Not listed') : '')}
                             </span>
                           </p>
                           </div>
@@ -581,7 +625,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                           color.factoryColorName &&
                           color.factoryColorName !== color.shadeCode && (
                           <p className="truncate text-[10px] text-[#77756F]" title={color.factoryColorName}>
-                            Factory label: {color.factoryColorName}
+                            {isVi ? 'Tên xưởng:' : 'Factory label:'} {color.factoryColorName}
                           </p>
                         )}
                         {(interactive ||
@@ -593,16 +637,18 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                                 <span className="block text-[9px] text-[#88857D]">Lot GSM</span>
                                 <span className="font-mono font-medium text-[#302F2B]">
                                   {getBuyerVisibleValue(color.lotWeightGsm) ||
-                                    (interactive ? 'Not listed' : '')}
+                                    (interactive ? (isVi ? 'Chưa có' : 'Not listed') : '')}
                                 </span>
                               </p>
                             )}
                             {(interactive || getBuyerVisibleValue(color.lotWidth)) && (
                               <p>
-                                <span className="block text-[9px] text-[#88857D]">Lot width</span>
+                                <span className="block text-[9px] text-[#88857D]">
+                                  {isVi ? 'Khổ lô vải' : 'Lot width'}
+                                </span>
                                 <span className="font-mono font-medium text-[#302F2B]">
                                   {getBuyerVisibleValue(color.lotWidth) ||
-                                    (interactive ? 'Not listed' : '')}
+                                    (interactive ? (isVi ? 'Chưa có' : 'Not listed') : '')}
                                 </span>
                               </p>
                             )}
@@ -610,7 +656,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                         )}
                         {interactive && color.sourceNote && (
                           <p className="border-t border-dashed border-[#E5E3DE] pt-2 text-[9px] leading-snug text-[#6A6253]">
-                            Source note: {color.sourceNote}
+                            {isVi ? 'Ghi chú:' : 'Source note:'} {color.sourceNote}
                           </p>
                         )}
                       </div>
@@ -623,7 +669,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
           })}
           {visiblePrograms.length === 0 && (
             <p className="border border-dashed border-[#D8D6D0] bg-white px-4 py-8 text-center text-sm text-[#77756F]">
-              No fabric colors match that search.
+              {isVi ? 'Không tìm thấy mã vải hoặc màu phù hợp.' : 'No fabric colors match that search.'}
             </p>
           )}
         </div>

@@ -4,6 +4,7 @@ import type { ImageCrop, MediaSlot, MediaSlotKey } from '../types/catalogue';
 import { STAGE_LABELS } from '../data/garments';
 import { imageCropStyle, normalizeImageCrop, readImageFileAsDataUrl } from '../utils/media';
 import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface MediaPlateProps {
   slotKey: MediaSlotKey;
@@ -75,6 +76,8 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
   const [cropMode, setCropMode] = useState(false);
   const [cropDraft, setCropDraft] = useState(() => normalizeImageCrop(slot.crop, minScale));
   const isMobileDisplay = useMobileDisplayMode();
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
 
   useEffect(() => {
     setImgError(false);
@@ -417,10 +420,10 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
                 <Upload className="h-3 w-3" />
                 <span>
                   {onCustomClick
-                    ? customActionLabel || 'Choose swatch color'
+                    ? customActionLabel || (isVi ? 'Chọn màu vải' : 'Choose swatch color')
                     : isDragging
-                      ? 'Release to preview in session'
-                      : 'Drop or click to place image'}
+                      ? (isVi ? 'Thả để xem trước' : 'Release to preview in session')
+                      : (isVi ? 'Kéo thả hoặc nhấn để tải ảnh' : 'Drop or click to place image')}
                 </span>
               </div>
             )}
@@ -507,7 +510,9 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
               <div className="flex items-center gap-1.5">
                 <Move className="h-3 w-3 shrink-0 text-[#55534E]" />
                 <label className="flex items-center gap-1.5">
-                  <span className="font-mono text-[9px] text-[#55534E]">ZOOM</span>
+                  <span className="font-mono text-[9px] text-[#55534E]">
+                    {isVi ? 'PHÓNG' : 'ZOOM'}
+                  </span>
                   <input
                     type="range"
                     min={minScale}
@@ -537,11 +542,11 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
                     onUpdateCrop?.(slotKey, resetCrop);
                   }}
                   aria-label={`Reset crop for ${titleLabel}`}
-                  title="Reset framing"
+                  title={isVi ? 'Đặt lại khung hình' : 'Reset framing'}
                   className="inline-flex items-center gap-1 px-1.5 py-1 text-[9px] text-[#404040] hover:bg-[#F0EFEC] cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  <span className="hidden sm:inline">Reset</span>
+                  <span className="hidden sm:inline">{isVi ? 'Đặt lại' : 'Reset'}</span>
                 </button>
                 <button
                   type="button"
@@ -551,7 +556,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
                   }}
                   className="bg-[#0A0A0A] px-2 py-1 text-[9px] font-semibold text-white hover:bg-[#262626] cursor-pointer"
                 >
-                  Done
+                  {isVi ? 'Xong' : 'Done'}
                 </button>
               </div>
             </div>
@@ -583,7 +588,11 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
                 }`}
               >
                 <Crop className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
-                <span>{hasCustomFraming ? 'Framed' : 'Move / Crop'}</span>
+                <span>
+                  {hasCustomFraming
+                    ? isVi ? 'Đã căn' : 'Framed'
+                    : isVi ? 'Cắt / Di chuyển' : 'Move / Crop'}
+                </span>
               </button>
             )}
 
@@ -600,17 +609,17 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
               {onCustomClick ? (
                 <>
                   <Palette className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
-                  <span>{customActionLabel || 'Switch color'}</span>
+                  <span>{customActionLabel || (isVi ? 'Đổi màu' : 'Switch color')}</span>
                 </>
               ) : editMode && editable ? (
                 <>
                   <Replace className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
-                  <span>Replace</span>
+                  <span>{isVi ? 'Thay ảnh' : 'Replace'}</span>
                 </>
               ) : (
                 <>
                   <Maximize2 className={slotKey === 'swatch' ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
-                  <span>Inspect</span>
+                  <span>{isVi ? 'Phóng to' : 'Inspect'}</span>
                 </>
               )}
             </button>
@@ -625,7 +634,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
             {slot.caption}
           </span>
           <span className="shrink-0 font-mono text-[11px] tracking-wide text-[#737373] whitespace-nowrap">
-            {isSessionLocal ? 'Session Drop' : STAGE_LABELS[slot.stage]}
+            {isSessionLocal ? (isVi ? 'Ảnh tạm phiên' : 'Session Drop') : STAGE_LABELS[slot.stage]}
           </span>
         </figcaption>
       )}

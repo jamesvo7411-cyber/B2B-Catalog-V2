@@ -22,6 +22,12 @@ export const BRAND_LOGO_PATH = publicAssetUrl(
 export const COVER_ATELIER_ILLUSTRATION =
   publicAssetUrl('/src/assets/images/cover_atelier_plate_1795580913741.jpg');
 
+export const CLOSING_ATELIER_ILLUSTRATION =
+  publicAssetUrl('/src/assets/images/closing_atelier_plate_1797307207537.jpg');
+
+export const CLOSING_TAILOR_VIGNETTE =
+  publicAssetUrl('/src/assets/images/closing_tailor_vignette_1797307206135.jpg');
+
 export const DEFAULT_CATALOGUE_META: CatalogueMetadata = {
   season: 'Dream Tomorrow (DT) — B2B Landscape Catalogue',
   edition: 'CM · OEM · ODM Capability & 43-Style Line Book',

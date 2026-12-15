@@ -28,6 +28,18 @@ import {
   getBuyerVisibleValue,
   hasIncompleteFabricComposition,
 } from '../utils/productDisplay';
+import { useLanguage } from '../i18n/LanguageContext';
+import {
+  translateCareSpec,
+  translateColorName,
+  translateComposition,
+  translateFabricFamilyName,
+  translateGender,
+  translateHandfeelTag,
+  translateStretchProfile,
+  translateTactileFallback,
+} from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 const CareIconSvg: React.FC<{ id: CareSymbolSpec['id'] }> = ({ id }) => {
   switch (id) {
@@ -95,6 +107,8 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
   isWorkbench,
   isMobileDisplay,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const uid = useId().replace(/:/g, '');
   const clipId = `drape-mask-${uid}`;
 
@@ -118,34 +132,59 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
     const garment = garments.find((item) => item.index === styleIndex);
     return garment ? [garment] : [];
   });
-  const programGenders = Array.from(new Set(linkedProducts.map((g) => g.gender))).join(' / ');
-  const fabricFamilyName = getFabricFamilyName(program.fabricCode);
+  const programGenders = Array.from(
+    new Set(linkedProducts.map((g) => translateGender(g.gender, lang)))
+  ).join(' / ');
+  const fabricFamilyName = isVi
+    ? translateFabricFamilyName(program.fabricCode, 'vi')
+    : getFabricFamilyName(program.fabricCode);
 
   const compositionIsIncomplete = hasIncompleteFabricComposition(program.dataFlags);
-  const composition = compositionIsIncomplete
+  const rawComposition = compositionIsIncomplete
     ? isWorkbench
-      ? program.composition || 'Not listed'
-      : 'Mill blend on file'
-    : getBuyerVisibleValue(program.composition) || program.composition || 'Not listed';
+      ? program.composition || (isVi ? 'Chưa niêm yết' : 'Not listed')
+      : isVi
+        ? 'Thành phần chuẩn nhà máy đã lưu hồ sơ'
+        : 'Mill blend on file'
+    : getBuyerVisibleValue(program.composition) ||
+      program.composition ||
+      (isVi ? 'Chưa niêm yết' : 'Not listed');
+  const composition = translateComposition(rawComposition, lang);
   const weight = getBuyerVisibleValue(program.weightGsm) || program.weightGsm || '—';
   const width = getBuyerVisibleValue(program.fabricWidth) || program.fabricWidth || '—';
 
-  const stretchProfile = deriveStretchProfile(
+  const rawStretchProfile = deriveStretchProfile(
     program.fabricCode,
-    composition,
+    rawComposition,
     program.stretchFeelNote
   );
-  const tactileOneLiner = deriveTactileOneLiner(
-    getBuyerVisibleValue(program.stretchFeelNote) || program.stretchFeelNote,
-    composition,
-    stretchProfile.label
+  const stretchProfileText = translateStretchProfile(
+    rawStretchProfile.label,
+    rawStretchProfile.axisNote,
+    lang
   );
-  const handfeelTag = deriveHandfeelTag(
-    program.fabricCode,
-    composition,
-    program.stretchFeelNote
+  const stretchProfile = {
+    ...rawStretchProfile,
+    ...stretchProfileText,
+  };
+  const buyerFeelNote = getBuyerVisibleValue(program.stretchFeelNote) || program.stretchFeelNote;
+  const firstLinkedGarment = linkedProducts[0];
+  const viLinkedFeel =
+    isVi && firstLinkedGarment
+      ? getLocalizedGarmentCopy(firstLinkedGarment, 'vi').stretchFeelNote
+      : '';
+  const tactileOneLiner = isVi
+    ? viLinkedFeel ||
+      translateTactileFallback(rawComposition, rawStretchProfile.label, 'vi') ||
+      deriveTactileOneLiner(buyerFeelNote, rawComposition, rawStretchProfile.label)
+    : deriveTactileOneLiner(buyerFeelNote, rawComposition, rawStretchProfile.label);
+  const handfeelTag = translateHandfeelTag(
+    deriveHandfeelTag(program.fabricCode, rawComposition, program.stretchFeelNote),
+    lang
   );
-  const careList = deriveCareInstructions(composition, weight);
+  const careList = deriveCareInstructions(rawComposition, weight).map((spec) =>
+    translateCareSpec(spec, lang)
+  );
   const isLongCode = program.fabricCode.length > 14;
 
   return (
@@ -158,7 +197,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
       <header className="shrink-0 border-b border-[#DCDAD2] pb-2">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
           <span className="min-w-0 truncate whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] uppercase tracking-[0.14em] text-[#45423C]">
-            TEXTILE SPECIMEN · {fabricFamilyName}
+            {isVi ? 'MẪU VẢI THỰC TẾ' : 'TEXTILE SPECIMEN'} · {fabricFamilyName}
           </span>
           {programGenders && (
             <span className="shrink-0 whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] uppercase tracking-[0.12em] text-[#45423C]">
@@ -178,7 +217,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
             {program.fabricCode}
           </h2>
           <span className="shrink-0 whitespace-nowrap text-[clamp(10px,1.6vw,11px)] font-medium uppercase tracking-[0.1em] text-[#2B2926] tabular-nums">
-            {program.colorCount} SHADES
+            {program.colorCount} {isVi ? 'MÀU' : 'SHADES'}
           </span>
         </div>
       </header>
@@ -213,9 +252,12 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
           </div>
           <div className="mt-1 flex min-w-0 shrink-0 items-baseline justify-between gap-2 text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.08em] text-[#3B3935]">
             <span className="min-w-0 truncate whitespace-nowrap">
-              MACRO SWATCH · {heroImage?.colorName ?? 'PRIMARY'}
+              {isVi ? 'CẬN THỚ VẢI' : 'MACRO SWATCH'} ·{' '}
+              {heroImage?.colorName ? translateColorName(heroImage.colorName, lang) : isVi ? 'MÀU CHỦ ĐẠO' : 'PRIMARY'}
             </span>
-            <span className="shrink-0 whitespace-nowrap">UNRETOUCHED</span>
+            <span className="shrink-0 whitespace-nowrap">
+              {isVi ? 'ẢNH NGUYÊN BẢN' : 'UNRETOUCHED'}
+            </span>
           </div>
         </div>
 
@@ -305,8 +347,8 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
               )}
             </div>
             <div className="mt-1 flex shrink-0 items-baseline justify-between text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.06em] text-[#3B3935]">
-              <span>FOLD MASK</span>
-              <span>NO RETOUCH</span>
+              <span>{isVi ? 'NẾP RỦ VẢI' : 'FOLD MASK'}</span>
+              <span>{isVi ? 'NGUYÊN MẪU' : 'NO RETOUCH'}</span>
             </div>
           </div>
         </div>
@@ -363,7 +405,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
       <dl className="grid shrink-0 grid-cols-12 gap-x-3 gap-y-1.5 text-[clamp(10px,1.6vw,11px)]">
         <div className="col-span-5">
           <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
-            Content
+            {isVi ? 'Thành phần' : 'Content'}
           </dt>
           <dd className="mt-0.5 text-[clamp(10.5px,1.7vw,11.5px)] font-medium leading-snug text-[#111110]">
             {composition}
@@ -371,7 +413,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
         </div>
         <div className="col-span-2">
           <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
-            Weight
+            {isVi ? 'Định lượng' : 'Weight'}
           </dt>
           <dd className="mt-0.5 text-[clamp(10.5px,1.7vw,11.5px)] font-medium leading-snug text-[#111110] tabular-nums">
             {weight}
@@ -379,7 +421,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
         </div>
         <div className="col-span-2">
           <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
-            Width
+            {isVi ? 'Khổ vải' : 'Width'}
           </dt>
           <dd className="mt-0.5 text-[clamp(10.5px,1.7vw,11.5px)] font-medium leading-snug text-[#111110] tabular-nums">
             {width}
@@ -387,7 +429,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
         </div>
         <div className="col-span-3">
           <dt className="text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.1em] text-[#55524B]">
-            Handfeel
+            {isVi ? 'Cảm giác tay' : 'Handfeel'}
           </dt>
           <dd className="mt-0.5 text-[clamp(10px,1.6vw,11px)] font-medium leading-snug text-[#111110]">
             {handfeelTag}
@@ -397,8 +439,14 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
 
       {/* 5. Assumption / Measurement Transparency Line */}
       <p className="shrink-0 border-t border-[#E6E4DC] pt-1 text-[clamp(8.5px,1.4vw,9.5px)] leading-snug text-[#45423C]">
-        *1 cm scale uncalibrated (no DPI in scan EXIF). Hex values measured directly from swatch files.
-        {isLegacyFloating ? ' PQ 4 CHIEU uses legacy studio cloth render (flat scan pending).' : ''}
+        {isVi
+          ? '*Thước 1 cm mang tính minh họa tỷ lệ sợi. Mã màu Hex đo trực tiếp từ tệp mẫu vải thực tế.'
+          : '*1 cm scale uncalibrated (no DPI in scan EXIF). Hex values measured directly from swatch files.'}
+        {isLegacyFloating
+          ? isVi
+            ? ' PQ 4 CHIEU dùng ảnh mẫu dệt studio (đang bổ sung bản quét phẳng).'
+            : ' PQ 4 CHIEU uses legacy studio cloth render (flat scan pending).'
+          : ''}
       </p>
     </div>
   );
@@ -414,6 +462,8 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
   canInteract,
   onGoToPage,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const shadeCount = program.factoryColors.length;
   const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -439,17 +489,17 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
       <header className="shrink-0 flex min-w-0 items-baseline justify-between gap-3 border-b border-[#DCDAD2] pb-1.5">
         <div className="min-w-0 flex-1">
           <span className="block truncate whitespace-nowrap text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.14em] text-[#45423C]">
-            SHADE LADDER &amp; MEASURED YARN TONES
+            {isVi ? 'THANG MÀU & SẮC ĐỘ SỢI ĐO THỰC TẾ' : 'SHADE LADDER & MEASURED YARN TONES'}
           </span>
           <h2
             title={`${program.fabricCode} Palette`}
             className="mt-0.5 truncate whitespace-nowrap font-serif text-[clamp(1.375rem,3.6vw,1.65rem)] font-normal leading-[1.08] tracking-tight text-[#111110]"
           >
-            {program.fabricCode} Palette
+            {isVi ? `Bảng Màu ${program.fabricCode}` : `${program.fabricCode} Palette`}
           </h2>
         </div>
         <span className="shrink-0 whitespace-nowrap text-[clamp(9.5px,1.6vw,10.5px)] font-medium uppercase tracking-[0.1em] text-[#2B2926] tabular-nums">
-          {shadeCount} {shadeCount === 1 ? 'SHADE' : 'SHADES'}
+          {shadeCount} {isVi ? 'MÀU' : shadeCount === 1 ? 'SHADE' : 'SHADES'}
         </span>
       </header>
 
@@ -525,7 +575,10 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
           const avgHex = measured?.avgHex ?? getColorSwatchHex(color.colorName) ?? '#B8B6B0';
           const yarnDark = measured?.yarnDarkHex ?? avgHex;
           const yarnLight = measured?.yarnLightHex ?? avgHex;
-          const pantoneLabel = formatPantoneOrPending(color);
+          const rawPantoneLabel = formatPantoneOrPending(color);
+          const pantoneLabel =
+            isVi && rawPantoneLabel === 'TCX pending' ? 'Đang cập nhật TCX' : rawPantoneLabel;
+          const localizedColorName = translateColorName(getDisplayColorName(color), lang);
           const scale = getSwatchDisplayScale(program.fabricCode, rawUrl);
 
           return (
@@ -542,7 +595,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 {showPhoto ? (
                   <img
                     src={rawUrl}
-                    alt={`${program.fabricCode} ${getDisplayColorName(color)} swatch`}
+                    alt={`${program.fabricCode} ${localizedColorName}`}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
@@ -559,7 +612,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 ) : (
                   <div
                     role="img"
-                    aria-label={`${program.fabricCode} ${getDisplayColorName(color)} weave placeholder`}
+                    aria-label={`${program.fabricCode} ${localizedColorName}`}
                     className="fabric-weave-fallback h-full w-full"
                   />
                 )}
@@ -574,7 +627,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-baseline justify-between gap-1.5">
                     <h3
-                      title={getDisplayColorName(color)}
+                      title={localizedColorName}
                       className={`min-w-0 flex-1 truncate whitespace-nowrap font-serif font-normal leading-[1.15] text-[#111110] ${
                         compactTile
                           ? 'text-[clamp(14px,2.3vw,15.5px)]'
@@ -583,7 +636,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                             : 'text-[clamp(16px,2.7vw,18px)]'
                       }`}
                     >
-                      {getDisplayColorName(color)}
+                      {localizedColorName}
                     </h3>
                     {color.shadeCode && (
                       <span className="shrink-0 whitespace-nowrap text-[clamp(8.5px,1.4vw,9.5px)] font-medium uppercase tracking-[0.04em] text-[#45423C]">
@@ -604,7 +657,9 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                       className="inline-block h-2.5 w-2.5 shrink-0 border border-black/15"
                       style={{ backgroundColor: avgHex }}
                     />
-                    <span className="truncate whitespace-nowrap">AVG {avgHex}</span>
+                    <span className="truncate whitespace-nowrap">
+                      {isVi ? 'MÃ HEX' : 'AVG'} {avgHex}
+                    </span>
                   </div>
                   <div className="flex min-w-0 items-center gap-1 text-[#3B3935]">
                     <span
@@ -632,10 +687,10 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
       <section className="shrink-0 border-t border-[#DCDAD2] pt-2">
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
           <h3 className="truncate whitespace-nowrap text-[clamp(9.5px,1.5vw,10px)] font-semibold uppercase tracking-[0.12em] text-[#171614]">
-            SEE STYLES IN THIS FABRIC
+            {isVi ? 'MẪU THIẾT KẾ SỬ DỤNG CHẤT LIỆU NÀY' : 'SEE STYLES IN THIS FABRIC'}
           </h3>
           <span className="shrink-0 whitespace-nowrap text-[clamp(9px,1.4vw,9.5px)] font-medium text-[#3B3935] tabular-nums">
-            {linkedProducts.length} {linkedProducts.length === 1 ? 'STYLE' : 'STYLES'}
+            {linkedProducts.length} {isVi ? 'MẪU' : linkedProducts.length === 1 ? 'STYLE' : 'STYLES'}
           </span>
         </div>
 
@@ -651,9 +706,10 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
               garment.media.hero.url || garment.media.hero.fallbackUrl || '',
               isMobileDisplay
             );
+            const locTitle = getLocalizedGarmentCopy(garment, lang).title;
             const titleText = !isWorkbench
-              ? displayBuyerProductTitle(garment.title)
-              : garment.title;
+              ? displayBuyerProductTitle(locTitle)
+              : locTitle;
             const folioCode = `P.${String(targetPage + 1).padStart(2, '0')}`;
 
             const inner = (

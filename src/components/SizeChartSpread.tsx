@@ -1,7 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Globe, Mail, Phone } from 'lucide-react';
 import type { CatalogueMetadata } from '../types/catalogue';
-import { BRAND_LOGO_PATH } from '../data/garments';
+import {
+  BRAND_LOGO_PATH,
+  CLOSING_ATELIER_ILLUSTRATION,
+  CLOSING_TAILOR_VIGNETTE,
+} from '../data/garments';
+import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
+import { useLanguage } from '../i18n/LanguageContext';
+import { SIZE_CHART_VI, THANK_YOU_VI } from '../i18n/catalogueVi';
 
 export interface SizeChartRow {
   size: string;
@@ -123,6 +130,8 @@ export const SizeChartLeafBody: React.FC<{
   gender: 'Women' | 'Men';
   compact?: boolean;
 }> = ({ gender, compact = false }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const isWomen = gender === 'Women';
   const topRows = isWomen ? WOMENS_SCRUBS_TOP : MENS_SCRUBS_TOP;
   const pantsRows = isWomen ? WOMENS_SCRUBS_PANTS : MENS_SCRUBS_PANTS;
@@ -145,30 +154,180 @@ export const SizeChartLeafBody: React.FC<{
             compact ? 'text-[22px]' : 'text-[26px] sm:text-[28px]'
           }`}
         >
-          {isWomen ? "Women's" : "Men's"}
+          {isVi
+            ? isWomen
+              ? SIZE_CHART_VI.womenTitleLine1
+              : SIZE_CHART_VI.menTitleLine1
+            : isWomen
+              ? "Women's"
+              : "Men's"}
           <br />
-          Size Chart
+          {isVi
+            ? isWomen
+              ? SIZE_CHART_VI.womenTitleLine2
+              : SIZE_CHART_VI.menTitleLine2
+            : 'Size Chart'}
         </h2>
       </div>
 
       <div className={compact ? 'my-3 space-y-3.5' : 'my-2.5 space-y-4'}>
         <SizeTableBlock
-          title="Tops, Polos & Tees"
-          headers={['Size', 'Shoulder (cm)', 'Chest (cm)', 'Length (cm)', 'Weight (kg)', 'Height (cm)']}
+          title={isVi ? SIZE_CHART_VI.topTableTitle : 'Tops, Polos & Tees'}
+          headers={
+            isVi
+              ? SIZE_CHART_VI.topHeaders
+              : ['Size', 'Shoulder (cm)', 'Chest (cm)', 'Length (cm)', 'Weight (kg)', 'Height (cm)']
+          }
           rows={topRows}
           compact={compact}
         />
         <SizeTableBlock
-          title="Trousers, Shorts & Skirts"
-          headers={['Size', 'Waist (cm)', 'Hip (cm)', 'Length (cm)', 'Weight (kg)', 'Height (cm)']}
+          title={isVi ? SIZE_CHART_VI.bottomTableTitle : 'Trousers, Shorts & Skirts'}
+          headers={
+            isVi
+              ? SIZE_CHART_VI.bottomHeaders
+              : ['Size', 'Waist (cm)', 'Hip (cm)', 'Length (cm)', 'Weight (kg)', 'Height (cm)']
+          }
           rows={pantsRows}
           compact={compact}
         />
       </div>
 
       <p className="pt-1 text-[9.5px] font-medium text-[#3F3E3A]">
-        Measurement Tolerance: ±3 cm · Graded on regular casualwear blocks
+        {isVi
+          ? SIZE_CHART_VI.tolerance
+          : 'Measurement Tolerance: ±3 cm · Graded on regular casualwear blocks'}
       </p>
+    </div>
+  );
+};
+
+export const ColophonLeafBody: React.FC<{
+  meta: CatalogueMetadata;
+  isPrintSheet?: boolean;
+}> = ({ meta, isPrintSheet = false }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+  const isMobileDisplay = useMobileDisplayMode();
+  const [plateError, setPlateError] = useState(false);
+
+  const specRows = isVi
+    ? [
+        { label: 'BỘ SƯU TẬP', value: '43 Thiết Kế Nam & Nữ' },
+        { label: 'KHO VẢI MILL', value: '15 Dòng Vải Kiểm Định' },
+        { label: 'NĂNG LỰC', value: 'CM · OEM · ODM' },
+        { label: 'MOQ LINH HOẠT', value: '50–100 Sản Phẩm / Màu' },
+      ]
+    : [
+        { label: 'LINE BOOK', value: '43 Men’s & Women’s Styles' },
+        { label: 'MILL ARCHIVE', value: '15 Verified Fabric Families' },
+        { label: 'PRODUCTION', value: 'CM · OEM · ODM' },
+        { label: 'FLEXIBLE MOQ', value: '50–100 Pieces / Colorway' },
+      ];
+
+  const plateSrc = resolveMobileDisplayUrl(CLOSING_ATELIER_ILLUSTRATION, isMobileDisplay);
+
+  return (
+    <div className="flex flex-1 flex-col justify-between gap-4 py-1">
+      {/* Archival Atelier Illustration Plate */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div
+          className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5] ${
+            isPrintSheet ? 'max-h-[345px] min-h-[270px]' : 'min-h-[300px]'
+          }`}
+        >
+          {!plateError ? (
+            <img
+              src={plateSrc}
+              alt={
+                isVi
+                  ? 'Minh họa xưởng may mẫu, giá treo trang phục và bảng vải Dream Tomorrow'
+                  : 'Dream Tomorrow tailoring atelier valet, woven suiting bolts, and swatch book illustration'
+              }
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setPlateError(true)}
+              className="h-full w-full scale-[1.14] object-cover object-center"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+              <img src={BRAND_LOGO_PATH} alt="DT" className="h-12 w-auto object-contain opacity-85" />
+              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#77756F]">
+                Dream Tomorrow · Atelier Plate
+              </span>
+            </div>
+          )}
+
+          {/* Architectural Corner Registration Marks */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2.5 left-2.5 z-10 h-2.5 w-2.5 border-t border-l border-[#141413]/30"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2.5 right-2.5 z-10 h-2.5 w-2.5 border-t border-r border-[#141413]/30"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 h-2.5 w-2.5 border-b border-l border-[#141413]/30"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 h-2.5 w-2.5 border-b border-r border-[#141413]/30"
+          />
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[8.5px] uppercase tracking-[0.15em] text-[#7A776F]">
+          <span>
+            {isVi
+              ? 'Hình 02 · Giá treo may đo & kho vải mẫu'
+              : 'Fig. 02 · Archival Atelier Valet & Mill Study'}
+          </span>
+          <span>{isVi ? 'Chuyên San 01' : 'Series 01 · Monograph'}</span>
+        </div>
+      </div>
+
+      {/* Colophon Identity & Technical Specification Ledger */}
+      <div className="shrink-0 border-t border-[#E6E4DE] pt-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#7A776F]">
+              {isVi ? 'Hồ Sơ Năng Lực & Ấn Phẩm' : 'Atelier Colophon & Capability'}
+            </p>
+            <h2 className="mt-1 font-serif text-[28px] font-normal leading-tight tracking-tight text-[#141413]">
+              Dream Tomorrow
+            </h2>
+          </div>
+          <img
+            src={BRAND_LOGO_PATH}
+            alt="DT"
+            className="mt-1 h-9 w-auto shrink-0 object-contain opacity-90"
+          />
+        </div>
+
+        <p className="mt-2.5 max-w-[52ch] text-[11px] leading-relaxed text-[#4F4D47]">
+          {isVi
+            ? 'Gia công trọn gói trên 15 dòng vải dệt kim và vải tây tuyển chọn, đáp ứng chuẩn mực cho trang phục thường ngày, bộ sưu tập bán lẻ và đồng phục doanh nghiệp.'
+            : 'Full-package apparel manufacturing across 15 verified knit & suiting fabric families, tailored for casualwear essentials, retail capsules, and corporate programs.'}
+        </p>
+
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-[#ECEAE3] pt-3">
+          {specRows.map((row) => (
+            <div key={row.label} className="min-w-0">
+              <dt className="font-mono text-[8px] uppercase tracking-[0.15em] text-[#838077]">
+                {row.label}
+              </dt>
+              <dd className="mt-0.5 truncate text-[10.5px] font-medium text-[#141413]">
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <p className="mt-3 border-t border-[#EFECE6] pt-2.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#77756F]">
+          {meta.edition}
+        </p>
+      </div>
     </div>
   );
 };
@@ -177,28 +336,36 @@ export const ThankYouLeafBody: React.FC<{
   meta: CatalogueMetadata;
   canInteract: boolean;
 }> = ({ meta, canInteract }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+  const isMobileDisplay = useMobileDisplayMode();
+  const [vignetteError, setVignetteError] = useState(false);
   const phone = meta.contactPhone ?? '0392 52 68 52';
   const email = meta.contactEmail || 'contact@dtuniforms.com';
   const websiteLabel =
     meta.showroomUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, '') || 'www.dtuniforms.com';
 
-  const nextSteps = [
-    {
-      num: '01',
-      title: 'Strike-Offs & Samples',
-      detail: 'Proto fits, fabric lab dips & trim approvals',
-    },
-    {
-      num: '02',
-      title: '15 Textile Programs',
-      detail: 'Piqué knits, cotton jersey & suiting twills',
-    },
-    {
-      num: '03',
-      title: 'CM / OEM / ODM Runs',
-      detail: 'Flexible 50–100 pc MOQ & custom relabeling',
-    },
-  ];
+  const nextSteps = isVi
+    ? THANK_YOU_VI.nextSteps
+    : [
+        {
+          num: '01',
+          title: 'Strike-Offs & Samples',
+          detail: 'Proto fits, fabric lab dips & trim approvals',
+        },
+        {
+          num: '02',
+          title: '15 Textile Programs',
+          detail: 'Piqué knits, cotton jersey & suiting twills',
+        },
+        {
+          num: '03',
+          title: 'CM / OEM / ODM Runs',
+          detail: 'Flexible 50–100 pc MOQ & custom relabeling',
+        },
+      ];
+
+  const vignetteSrc = resolveMobileDisplayUrl(CLOSING_TAILOR_VIGNETTE, isMobileDisplay);
 
   return (
     <div className="flex flex-1 flex-col justify-between py-2">
@@ -211,28 +378,30 @@ export const ThankYouLeafBody: React.FC<{
             className="h-5 w-auto object-contain"
           />
           <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#5F5D57]">
-            D.T Apparel · Series 01
+            {isVi ? THANK_YOU_VI.seriesLabel : 'D.T Apparel · Series 01'}
           </span>
         </div>
         <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#7B7870]">
-          Closing Folio
+          {isVi ? THANK_YOU_VI.closingFolio : 'Closing Folio'}
         </span>
       </div>
 
       {/* Asymmetric Editorial Closing Statement */}
-      <div className="my-auto py-4">
+      <div className="my-auto py-3">
         <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#7A776F]">
-          Dream Tomorrow · Manufacturing Partner
+          {isVi ? THANK_YOU_VI.eyebrow : 'Dream Tomorrow · Manufacturing Partner'}
         </p>
-        <h2 className="mt-2.5 max-w-[14ch] font-serif text-[34px] font-normal leading-[1.03] tracking-tight text-[#141413] sm:text-[40px]">
-          Tailored for Every Day, Built to Your Line.
+        <h2 className="mt-2 max-w-[15ch] font-serif text-[32px] font-normal leading-[1.03] tracking-tight text-[#141413] sm:text-[38px]">
+          {isVi ? THANK_YOU_VI.heading : 'Tailored for Every Day, Built to Your Line.'}
         </h2>
-        <p className="mt-3 max-w-[44ch] text-[11px] leading-relaxed text-[#4F4D47]">
-          Thank you for reviewing our 43-style casualwear and textile catalogue. Share a style code or fabric reference to initiate sample yardage, custom colorways, or tech-pack costing.
+        <p className="mt-2.5 max-w-[44ch] text-[11px] leading-relaxed text-[#4F4D47]">
+          {isVi
+            ? THANK_YOU_VI.body
+            : 'Thank you for reviewing our 43-style casualwear and textile catalogue. Share a style code or fabric reference to initiate sample yardage, custom colorways, or tech-pack costing.'}
         </p>
 
         {/* Three-Column Next-Step Ledger */}
-        <div className="mt-6 grid grid-cols-3 gap-3 border-y border-[#E7E4DC] py-3.5">
+        <div className="mt-5 grid grid-cols-3 gap-3 border-y border-[#E7E4DC] py-3">
           {nextSteps.map((step) => (
             <div key={step.num} className="min-w-0">
               <p className="font-mono text-[8.5px] font-semibold tracking-[0.14em] text-[#8B8880] tabular-nums">
@@ -247,14 +416,58 @@ export const ThankYouLeafBody: React.FC<{
             </div>
           ))}
         </div>
+
+        {/* Horizontal Atelier Detail Illustration Strip */}
+        {!vignetteError && (
+          <div className="mt-4">
+            <div className="relative h-[126px] w-full overflow-hidden border border-[#EAE8E3] bg-[#FAF9F5]">
+              <img
+                src={vignetteSrc}
+                alt={
+                  isVi
+                    ? 'Minh họa cổ áo dệt kim, kéo cắt rập, thước dây, nút sừng và bảng mẫu vải'
+                    : 'Fine-line atelier study of folded rib polo collar, tailoring shears, measuring tape, buttons, and textile swatch cards'
+                }
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setVignetteError(true)}
+                className="h-full w-full scale-[1.04] object-cover object-center"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 left-2 h-2 w-2 border-t border-l border-[#141413]/25"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 right-2 h-2 w-2 border-t border-r border-[#141413]/25"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-2 left-2 h-2 w-2 border-b border-l border-[#141413]/25"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-2 right-2 h-2 w-2 border-b border-r border-[#141413]/25"
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-[#848179]">
+              <span>
+                {isVi
+                  ? 'Chi Tiết May Đo · Cổ Áo, Kéo Rập & Bảng Vải'
+                  : 'Atelier Details · Collar, Shears & Swatch Cards'}
+              </span>
+              <span>DT · 01</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Direct Inquiry Ledger */}
-      <div className="border-t border-[#141413]/15 pt-3.5">
+      <div className="border-t border-[#141413]/15 pt-3">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5 text-[10.5px] text-[#2B2A27]">
             <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#7B7870]">
-              Direct Merchandising Desk
+              {isVi ? THANK_YOU_VI.deskLabel : 'Direct Merchandising Desk'}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
@@ -304,7 +517,7 @@ export const ThankYouLeafBody: React.FC<{
           </div>
 
           <p className="font-serif text-[12px] italic text-[#1D1C1A]">
-            “Work your shift, own your style.”
+            {isVi ? THANK_YOU_VI.tagline : '“Work your shift, own your style.”'}
           </p>
         </div>
       </div>

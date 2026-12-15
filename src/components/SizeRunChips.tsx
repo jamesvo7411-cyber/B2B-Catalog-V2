@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface SizeRunChipsProps {
   sizeRun: string;
@@ -15,6 +16,7 @@ export const SizeRunChips: React.FC<SizeRunChipsProps> = ({
   tone = 'light',
   nowrap = false,
 }) => {
+  const { lang } = useLanguage();
   const tokens = sizeRun
     .split(/[/,|]+/)
     .map((token) => token.trim())
@@ -43,7 +45,11 @@ export const SizeRunChips: React.FC<SizeRunChipsProps> = ({
       className={`inline-flex items-center ${
         nowrap ? 'flex-nowrap gap-[3px]' : 'flex-wrap gap-1'
       }`}
-      aria-label={`Available sizes: ${tokens.join(', ')}`}
+      aria-label={
+        lang === 'vi'
+          ? `Dải size hiện có: ${tokens.join(', ')}`
+          : `Available sizes: ${tokens.join(', ')}`
+      }
     >
       {tokens.map((token, idx) => (
         <span

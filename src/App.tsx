@@ -63,6 +63,9 @@ import {
   MacroLightboxModal,
   VideoStudyModal,
 } from './components/MediaModals';
+import { useLanguage } from './i18n/LanguageContext';
+import { CATALOGUE_META_VI, translateMetallicThemeLabel } from './i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from './i18n/garmentsVi';
 
 const STORAGE_KEY = 'dream-tomorrow-catalogue-v3';
 const FACTORY_DATA_VERSION = 6;
@@ -220,6 +223,9 @@ function loadSavedState(): SavedState | null {
 export default function App() {
   const initialSaved = useMemo(() => loadSavedState(), []);
   const isMobile = useIsMobile();
+  const { lang, setLang } = useLanguage();
+  const isVi = lang === 'vi';
+  const activeMeta = isVi ? CATALOGUE_META_VI : DEFAULT_CATALOGUE_META;
 
   const [garments, setGarments] = useState<GarmentItem[]>(
     () => initialSaved?.garments ?? createInitialGarments()
@@ -303,11 +309,14 @@ export default function App() {
     []
   );
 
-  const [section, setSection] = useState<CatalogueSection>(
-    () => initialUrlState.section ?? 'flipbook'
+  const [section, setSection] = useState<CatalogueSection>(() =>
+    initialUrlState.section === 'print' ? 'flipbook' : initialUrlState.section ?? 'flipbook'
   );
-  const [viewMode, setViewMode] = useState<CatalogueViewMode>(
-    () => initialUrlState.viewMode ?? 'buyer'
+  const [studioRevealed, setStudioRevealed] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<CatalogueViewMode>(() =>
+    initialUrlState.viewMode && initialUrlState.viewMode !== 'workbench'
+      ? initialUrlState.viewMode
+      : 'buyer'
   );
   const [buyerViewStyle, setBuyerViewStyle] = useState<'book' | 'card'>(
     () => initialUrlState.buyerViewStyle ?? 'book'
@@ -373,6 +382,24 @@ export default function App() {
     document.documentElement.setAttribute('data-metallic', metallicTheme);
   }, [metallicTheme]);
 
+  // Strictly enforce Demo Mode gate: Studio is never accessible when Demo Mode is on or unrevealed
+  useEffect(() => {
+    if (demoMode) {
+      setStudioRevealed(false);
+      if (viewMode === 'workbench') {
+        setViewMode('buyer');
+        setSection((prev) => (prev === 'print' ? 'flipbook' : prev));
+        setEditMode(false);
+        setEditorState(null);
+        setVideoGarmentId(null);
+        setFabricPickerGarmentId(null);
+        setCropPresetModalOpen(false);
+        setExportModalOpen(false);
+        setLightboxItem(null);
+      }
+    }
+  }, [demoMode, viewMode]);
+
   useEffect(() => {
     try {
       const payload: SavedState = {
@@ -423,6 +450,7 @@ export default function App() {
       navMap,
       mobileSide,
       isMobile,
+      lang,
     });
     pendingShareUrlRef.current = nextUrl;
 
@@ -440,7 +468,8 @@ export default function App() {
       ) {
         const g = orderedGarments[bookPage - productSpreadOffset];
         if (g) {
-          document.title = `${g.sku} — ${g.title} | Dream Tomorrow`;
+          const localizedTitle = getLocalizedGarmentCopy(g, lang).title;
+          document.title = `${g.sku} — ${localizedTitle} | Dream Tomorrow`;
           return () => {
             if (urlSyncTimerRef.current !== null) {
               window.clearTimeout(urlSyncTimerRef.current);
@@ -454,7 +483,7 @@ export default function App() {
       ) {
         const f = navMap.orderedFabrics[bookPage - navMap.fabricOffset];
         if (f) {
-          document.title = `Fabric ${f.fabricCode} | Dream Tomorrow`;
+          document.title = `${isVi ? 'Chất Liệu' : 'Fabric'} ${f.fabricCode} | Dream Tomorrow`;
           return () => {
             if (urlSyncTimerRef.current !== null) {
               window.clearTimeout(urlSyncTimerRef.current);
@@ -463,7 +492,9 @@ export default function App() {
         }
       }
     }
-    document.title = 'Dream Tomorrow — B2B Apparel & Textile Portfolio';
+    document.title = isVi
+      ? 'Dream Tomorrow — Catalogue Thời Trang & Chất Liệu B2B'
+      : 'Dream Tomorrow — B2B Apparel & Textile Portfolio';
 
     return () => {
       if (urlSyncTimerRef.current !== null) {
@@ -475,6 +506,8 @@ export default function App() {
     buyerViewStyle,
     flushShareUrl,
     isMobile,
+    isVi,
+    lang,
     mobileSide,
     navMap,
     orderedGarments,
@@ -502,16 +535,32 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseCatalogueUrl(orderedGarments, navMap);
-      if (parsed.demoMode !== undefined) setDemoMode(parsed.demoMode);
-      if (parsed.viewMode) setViewMode(parsed.viewMode);
+      const effectiveDemo = parsed.demoMode ?? demoMode;
+      if (parsed.demoMode !== undefined) {
+        setDemoMode(parsed.demoMode);
+        if (parsed.demoMode) setStudioRevealed(false);
+      }
+      if (parsed.viewMode) {
+        if (parsed.viewMode === 'workbench' && (effectiveDemo || !studioRevealed)) {
+          setViewMode('buyer');
+        } else {
+          setViewMode(parsed.viewMode);
+        }
+      }
       if (parsed.buyerViewStyle) setBuyerViewStyle(parsed.buyerViewStyle);
-      if (parsed.section) setSection(parsed.section);
+      if (parsed.section) {
+        setSection(
+          parsed.section === 'print' && (effectiveDemo || !studioRevealed)
+            ? 'flipbook'
+            : parsed.section
+        );
+      }
       if (parsed.bookPage !== undefined) setBookPage(parsed.bookPage);
       if (parsed.mobileSide) setMobileSide(parsed.mobileSide);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [navMap, orderedGarments]);
+  }, [demoMode, navMap, orderedGarments, studioRevealed]);
 
   const triggerTurn = (dir: 'next' | 'prev') => {
     setTurnRequest((prev) => ({ dir, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -890,11 +939,11 @@ export default function App() {
       setPdfProgress({
         current: 0,
         total: 1,
-        statusText: 'Preparing A4 catalogue sheets…',
+        statusText: isVi ? 'Đang chuẩn bị trang catalogue A4…' : 'Preparing A4 catalogue sheets…',
       });
       setPdfExportJob({ fileName, orientation });
     },
-    [pdfExportJob]
+    [isVi, pdfExportJob]
   );
 
   useEffect(() => {
@@ -1046,14 +1095,35 @@ export default function App() {
       }
     }
     setDemoMode(nextDemoMode);
+    if (nextDemoMode) {
+      setStudioRevealed(false);
+      if (viewMode === 'workbench') {
+        setViewMode('buyer');
+        setSection((prev) => (prev === 'print' ? 'flipbook' : prev));
+        setEditMode(false);
+        setEditorState(null);
+        setVideoGarmentId(null);
+        setFabricPickerGarmentId(null);
+        setCropPresetModalOpen(false);
+        setExportModalOpen(false);
+        setLightboxItem(null);
+      }
+    }
     showToast(
       nextDemoMode
-        ? 'Demo Order On — image-complete pages first; pages missing images last.'
-        : 'Standard catalogue order restored.'
+        ? isVi
+          ? 'Đã bật Thứ Tự Demo — ưu tiên trang đầy đủ hình ảnh.'
+          : 'Demo Order On — image-complete pages first; pages missing images last.'
+        : isVi
+          ? 'Đã khôi phục thứ tự catalogue tiêu chuẩn.'
+          : 'Standard catalogue order restored.'
     );
   };
 
   const handleViewModeChange = (mode: CatalogueViewMode) => {
+    if (mode === 'workbench' && (demoMode || !studioRevealed)) {
+      return;
+    }
     setViewMode(mode);
     setSection('flipbook');
     if (mode !== 'workbench') {
@@ -1067,45 +1137,92 @@ export default function App() {
     }
   };
 
+  const handleRevealStudio = () => {
+    if (demoMode) return;
+    setStudioRevealed(true);
+    setExportModalOpen(false);
+    setViewMode('workbench');
+    setSection('flipbook');
+    showToast(isVi ? 'Đã mở khóa chế độ Studio.' : 'Studio tab unlocked.');
+  };
+
   const catalogueNavItems: { id: CatalogueSection; label: string }[] =
     viewMode === 'workbench'
       ? [
-          { id: 'flipbook', label: 'Flipbook' },
-          { id: 'fabrics', label: 'Fabrics' },
-          { id: 'index', label: 'Collection' },
-          { id: 'print', label: 'Print Sheet' },
+          { id: 'flipbook', label: isVi ? 'Lật Trang' : 'Flipbook' },
+          { id: 'fabrics', label: isVi ? 'Thư Viện Vải' : 'Fabrics' },
+          { id: 'index', label: isVi ? 'Bộ Sưu Tập' : 'Collection' },
+          { id: 'print', label: isVi ? 'Bản In A4' : 'Print Sheet' },
         ]
       : viewMode === 'buyer'
         ? [
-            { id: 'flipbook', label: 'Flipbook' },
-            { id: 'fabrics', label: 'Fabrics' },
-            { id: 'index', label: 'Collection' },
+            { id: 'flipbook', label: isVi ? 'Lật Trang' : 'Flipbook' },
+            { id: 'fabrics', label: isVi ? 'Thư Viện Vải' : 'Fabrics' },
+            { id: 'index', label: isVi ? 'Bộ Sưu Tập' : 'Collection' },
           ]
         : [];
 
-  const viewModeToggle = (
+  const studioVisible = !demoMode && studioRevealed;
+
+  const languageToggle = (
     <div
       role="group"
-      aria-label="Catalogue viewing mode"
+      aria-label={isVi ? 'Ngôn ngữ hiển thị' : 'Catalogue language'}
       className="inline-flex shrink-0 items-center gap-0.5 border border-[#DCDAD3] bg-[#F5F4F0] p-0.5"
     >
       <button
         type="button"
-        aria-label="Studio"
-        aria-pressed={viewMode === 'workbench'}
-        onClick={() => handleViewModeChange('workbench')}
-        className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
-          viewMode === 'workbench'
+        aria-label="English"
+        aria-pressed={lang === 'en'}
+        onClick={() => setLang('en')}
+        className={`px-1.5 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-2 sm:py-1.5 sm:text-[11px] ${
+          lang === 'en'
             ? 'bg-[#0A0A0A] text-white'
             : 'text-[#555555] hover:text-[#0A0A0A]'
         }`}
       >
-        <span className="sm:hidden">Studio</span>
-        <span className="hidden sm:inline">Studio</span>
+        EN
       </button>
       <button
         type="button"
-        aria-label="Web Edition"
+        aria-label="Tiếng Việt"
+        aria-pressed={lang === 'vi'}
+        onClick={() => setLang('vi')}
+        className={`px-1.5 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-2 sm:py-1.5 sm:text-[11px] ${
+          lang === 'vi'
+            ? 'bg-[#0A0A0A] text-white'
+            : 'text-[#555555] hover:text-[#0A0A0A]'
+        }`}
+      >
+        VI
+      </button>
+    </div>
+  );
+
+  const viewModeToggle = (
+    <div
+      role="group"
+      aria-label={isVi ? 'Chế độ xem catalogue' : 'Catalogue viewing mode'}
+      className="inline-flex shrink-0 items-center gap-0.5 border border-[#DCDAD3] bg-[#F5F4F0] p-0.5"
+    >
+      {studioVisible && (
+        <button
+          type="button"
+          aria-label="Studio"
+          aria-pressed={viewMode === 'workbench'}
+          onClick={() => handleViewModeChange('workbench')}
+          className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
+            viewMode === 'workbench'
+              ? 'bg-[#0A0A0A] text-white'
+              : 'text-[#555555] hover:text-[#0A0A0A]'
+          }`}
+        >
+          <span>Studio</span>
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label={isVi ? 'Ấn Bản Web' : 'Web Edition'}
         aria-pressed={viewMode === 'buyer'}
         onClick={() => handleViewModeChange('buyer')}
         className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
@@ -1115,11 +1232,11 @@ export default function App() {
         }`}
       >
         <span className="sm:hidden">Web</span>
-        <span className="hidden sm:inline">Web Edition</span>
+        <span className="hidden sm:inline">{isVi ? 'Ấn Bản Web' : 'Web Edition'}</span>
       </button>
       <button
         type="button"
-        aria-label="Print Edition"
+        aria-label={isVi ? 'Ấn Bản In' : 'Print Edition'}
         aria-pressed={viewMode === 'paperback'}
         onClick={() => handleViewModeChange('paperback')}
         className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
@@ -1128,8 +1245,8 @@ export default function App() {
             : 'text-[#555555] hover:text-[#0A0A0A]'
         }`}
       >
-        <span className="sm:hidden">Print</span>
-        <span className="hidden sm:inline">Print Edition</span>
+        <span className="sm:hidden">{isVi ? 'Bản In' : 'Print'}</span>
+        <span className="hidden sm:inline">{isVi ? 'Ấn Bản In' : 'Print Edition'}</span>
       </button>
     </div>
   );
@@ -1175,7 +1292,11 @@ export default function App() {
                 alt="DT"
                 className="h-5 w-auto object-contain sm:h-6"
               />
-              <span className="font-sans text-sm font-semibold tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0 sm:text-base">
+              <span
+                className={`font-sans text-sm font-semibold tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0 sm:text-base ${
+                  viewMode === 'paperback' ? 'hidden min-[420px]:inline' : ''
+                }`}
+              >
                 Dream Tomorrow
               </span>
             </button>
@@ -1183,7 +1304,7 @@ export default function App() {
             {/* Zone 2: Single-Line Navigation Links */}
             {catalogueNavItems.length > 0 && (
               <nav
-                aria-label="Catalogue navigation"
+                aria-label={isVi ? 'Điều hướng catalogue' : 'Catalogue navigation'}
                 className="hidden md:flex items-center gap-7 text-xs font-medium text-[#525252]"
               >
                 {catalogueNavItems.map((navItem) => {
@@ -1206,7 +1327,8 @@ export default function App() {
               </nav>
             )}
 
-            <div className="flex items-center gap-2 shrink-0 sm:gap-3">
+            <div className="flex items-center gap-1.5 shrink-0 sm:gap-2.5">
+              {languageToggle}
               {viewModeToggle}
               {viewMode === 'workbench' && section === 'flipbook' && (
                 <button
@@ -1215,7 +1337,13 @@ export default function App() {
                   onClick={() => setExportModalOpen(true)}
                   className="hidden bg-[#0A0A0A] px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#262626] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer xl:block"
                 >
-                  {pdfExportJob ? 'Exporting PDF…' : 'Print / Export PDF'}
+                  {pdfExportJob
+                    ? isVi
+                      ? 'Đang xuất PDF…'
+                      : 'Exporting PDF…'
+                    : isVi
+                      ? 'In / Xuất PDF'
+                      : 'Print / Export PDF'}
                 </button>
               )}
               {viewMode === 'paperback' && (
@@ -1230,7 +1358,16 @@ export default function App() {
                   ) : (
                     <Printer className="h-3.5 w-3.5" />
                   )}
-                  <span>{pdfExportJob ? 'Exporting…' : 'Download PDF'}</span>
+                  <span className="sm:hidden">PDF</span>
+                  <span className="hidden sm:inline">
+                    {pdfExportJob
+                      ? isVi
+                        ? 'Đang xuất…'
+                        : 'Exporting…'
+                      : isVi
+                        ? 'Tải PDF'
+                        : 'Download PDF'}
+                  </span>
                 </button>
               )}
             </div>
@@ -1238,7 +1375,7 @@ export default function App() {
 
           {/* Mobile Single-Row Nav Strip */}
           <nav
-            aria-label="Mobile catalogue navigation"
+            aria-label={isVi ? 'Điều hướng di động' : 'Mobile catalogue navigation'}
             className={`items-center justify-around border-t border-[#F0F0F0] px-4 py-2 text-xs font-medium md:hidden ${
               catalogueNavItems.length > 0 ? 'flex' : 'hidden'
             }`}
@@ -1262,15 +1399,21 @@ export default function App() {
 
         <details className={`${viewMode !== 'workbench' ? 'hidden ' : ''}group shrink-0 border-b border-[#F0F0F0] bg-[#FCFCFC]`}>
           <summary className="mx-auto flex max-w-[1620px] cursor-pointer list-none items-center justify-between gap-4 px-4 py-1.5 text-xs text-[#66645F] sm:px-6 lg:px-8">
-            <span className="font-semibold uppercase tracking-wide text-[#111111]">Studio tools</span>
+            <span className="font-semibold uppercase tracking-wide text-[#111111]">
+              {isVi ? 'Công Cụ Studio' : 'Studio tools'}
+            </span>
             <span className="inline-flex items-center gap-2">
-              <span>Team editor · drag-drop images, crops &amp; JSON settings export</span>
+              <span>
+                {isVi
+                  ? 'Trình biên tập nhóm · kéo thả ảnh, căn khung & xuất cấu hình JSON'
+                  : 'Team editor · drag-drop images, crops & JSON settings export'}
+              </span>
               <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
             </span>
           </summary>
           <div className="mx-auto flex max-w-[1620px] flex-wrap items-center justify-between gap-4 px-4 py-2 text-[11px] group-open:border-t group-open:border-[#F0F0F0] sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center gap-4 text-[#525252]">
-              <span className="text-[#737373]">Finish:</span>
+              <span className="text-[#737373]">{isVi ? 'Chất liệu ánh kim:' : 'Finish:'}</span>
               <div className="flex items-center gap-3">
                 {METALLIC_THEMES.map((t) => (
                   <button
@@ -1288,13 +1431,15 @@ export default function App() {
                       className="h-2 w-2 border border-black/15"
                       style={{ backgroundColor: t.swatch }}
                     />
-                    <span>{t.label}</span>
+                    <span>{translateMetallicThemeLabel(t.id, lang)}</span>
                   </button>
                 ))}
               </div>
               <span aria-hidden="true" className="hidden lg:inline text-[#DCDCDC]">|</span>
               <span className="hidden lg:inline text-[#737373]">
-                Drag images onto any plate or adjust crop/zoom · Save JSON to share or commit to GitHub
+                {isVi
+                  ? 'Kéo thả ảnh vào khung bất kỳ hoặc tinh chỉnh khung cắt · Lưu JSON để chia sẻ hoặc lưu kho'
+                  : 'Drag images onto any plate or adjust crop/zoom · Save JSON to share or commit to GitHub'}
               </span>
             </div>
 
@@ -1310,7 +1455,15 @@ export default function App() {
                 }`}
               >
                 <Sparkles className="h-3 w-3" />
-                <span>{demoMode ? 'Demo Order: On' : 'Demo Order: Off'}</span>
+                <span>
+                  {demoMode
+                    ? isVi
+                      ? 'Thứ Tự Demo: Bật'
+                      : 'Demo Order: On'
+                    : isVi
+                      ? 'Thứ Tự Demo: Tắt'
+                      : 'Demo Order: Off'}
+                </span>
               </button>
               <span aria-hidden="true" className="text-[#DCDCDC]">|</span>
               <button
@@ -1417,7 +1570,7 @@ export default function App() {
               navMap={navMap}
               demoMode={demoMode}
               onToggleDemoMode={handleToggleDemoMode}
-              meta={DEFAULT_CATALOGUE_META}
+              meta={activeMeta}
               metallicTheme={metallicTheme}
               bookPage={bookPage}
               editMode={editMode}
@@ -1530,7 +1683,7 @@ export default function App() {
               garments={printGarments}
               allGarments={orderedGarments}
               navMap={navMap}
-              meta={DEFAULT_CATALOGUE_META}
+              meta={activeMeta}
               config={printConfig}
               coverCustomImage={coverCustomImage}
               onUpdateConfig={(patch) =>
@@ -1561,11 +1714,13 @@ export default function App() {
                 Dream Tomorrow · DT
               </span>
               <span aria-hidden="true">·</span>
-              <span>CM · OEM · ODM B2B Landscape Catalogue</span>
+              <span>
+                {isVi ? 'Catalogue B2B Khổ Ngang CM · OEM · ODM' : 'CM · OEM · ODM B2B Landscape Catalogue'}
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-5">
-              <span>{DEFAULT_CATALOGUE_META.contactEmail}</span>
+              <span>{activeMeta.contactEmail}</span>
               {viewMode === 'workbench' && (
                 <button
                   type="button"
@@ -1573,7 +1728,7 @@ export default function App() {
                   className="inline-flex items-center gap-1 text-[#737373] transition-colors hover:text-[#0A0A0A] cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  <span>Reset Template</span>
+                  <span>{isVi ? 'Khôi Phục Mẫu Gốc' : 'Reset Template'}</span>
                 </button>
               )}
             </div>
@@ -1589,7 +1744,7 @@ export default function App() {
           garments={printGarments}
           allGarments={orderedGarments}
           navMap={navMap}
-          meta={DEFAULT_CATALOGUE_META}
+          meta={activeMeta}
           config={printConfig}
           coverCustomImage={coverCustomImage}
           isPrintOnlyPortal
@@ -1648,6 +1803,8 @@ export default function App() {
         shortlistCount={shortlist.length}
         currentGarmentSku={currentGarment.sku}
         isExporting={Boolean(pdfExportJob)}
+        canRevealStudio={!demoMode && !studioRevealed}
+        onRevealStudio={handleRevealStudio}
         onUpdateConfig={(patch) =>
           setPrintConfig((prev) => ({ ...prev, ...patch }))
         }
@@ -1671,7 +1828,7 @@ export default function App() {
             garments={printGarments}
             allGarments={orderedGarments}
             navMap={navMap}
-            meta={DEFAULT_CATALOGUE_META}
+            meta={activeMeta}
             config={printConfig}
             coverCustomImage={coverCustomImage}
             captureOnly

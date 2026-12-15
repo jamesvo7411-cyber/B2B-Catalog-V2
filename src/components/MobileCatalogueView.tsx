@@ -30,6 +30,9 @@ import {
 import { MobileDisplayContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import type { SpreadLeafSide } from './GarmentSpread';
+import { useLanguage } from '../i18n/LanguageContext';
+import { translateCategory, translateSectionLabel } from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 const LEAF_W = 595;
 const LEAF_H = 842;
@@ -202,6 +205,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   onSideChange,
   onCopyShareLink,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const isMobileWorkbench = mode === 'workbench';
   const isMobilePaperback = mode === 'paperback';
 
@@ -216,7 +221,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: 0,
       side: 'verso',
       sectionId: 'introduction',
-      shortTitle: 'CM / OEM / ODM Overview',
+      shortTitle: isVi ? 'Tổng Quan CM / OEM / ODM' : 'CM / OEM / ODM Overview',
       folioCode: 'P.01A',
     });
     list.push({
@@ -224,7 +229,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: 0,
       side: 'recto',
       sectionId: 'introduction',
-      shortTitle: 'Cover · Dream Tomorrow',
+      shortTitle: isVi ? 'Bìa · Dream Tomorrow' : 'Cover · Dream Tomorrow',
       folioCode: 'P.01B',
     });
 
@@ -234,7 +239,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: 1,
       side: 'verso',
       sectionId: 'introduction',
-      shortTitle: "Directory · Men's Line",
+      shortTitle: isVi ? 'Danh Mục · Trang Phục Nam' : "Directory · Men's Line",
       folioCode: 'P.02A',
     });
     list.push({
@@ -242,7 +247,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: 1,
       side: 'recto',
       sectionId: 'introduction',
-      shortTitle: "Directory · Women's Line",
+      shortTitle: isVi ? 'Danh Mục · Trang Phục Nữ' : "Directory · Women's Line",
       folioCode: 'P.02B',
     });
 
@@ -251,7 +256,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       const s = productOffset + idx;
       const pNum = String(s + 1).padStart(2, '0');
       const secId: SectionId = item.gender === 'Women' ? 'women' : 'men';
-      const title = isMobileWorkbench ? item.title : displayBuyerProductTitle(item.title);
+      const locTitle = getLocalizedGarmentCopy(item, lang).title;
+      const title = isMobileWorkbench ? locTitle : displayBuyerProductTitle(locTitle);
       list.push({
         id: `${s}-verso`,
         spreadIndex: s,
@@ -265,7 +271,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         spreadIndex: s,
         side: 'recto',
         sectionId: secId,
-        shortTitle: `${item.sku} · Details & Colorways`,
+        shortTitle: `${item.sku} · ${isVi ? 'Chi Tiết & Bảng Màu' : 'Details & Colorways'}`,
         folioCode: `P.${pNum}B`,
       });
     });
@@ -274,14 +280,14 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     const fabricOffset = navMap?.fabricOffset ?? productOffset + garments.length;
     for (let i = 0; i < fabrics.length; i++) {
       const s = fabricOffset + i;
-      const code = fabrics[i]?.fabricCode ?? `Fabric ${i + 1}`;
+      const code = fabrics[i]?.fabricCode ?? `${isVi ? 'Vải' : 'Fabric'} ${i + 1}`;
       const pNum = String(s + 1).padStart(2, '0');
       list.push({
         id: `${s}-verso`,
         spreadIndex: s,
         side: 'verso',
         sectionId: 'fabrics',
-        shortTitle: `Fabric ${code} · Specimen`,
+        shortTitle: `${isVi ? 'Vải' : 'Fabric'} ${code} · ${isVi ? 'Mẫu Thực Tế' : 'Specimen'}`,
         folioCode: `P.${pNum}A`,
       });
       list.push({
@@ -289,7 +295,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         spreadIndex: s,
         side: 'recto',
         sectionId: 'fabrics',
-        shortTitle: `Fabric ${code} · Shades & Styles`,
+        shortTitle: `${isVi ? 'Vải' : 'Fabric'} ${code} · ${isVi ? 'Bảng Màu & Mẫu Áo' : 'Shades & Styles'}`,
         folioCode: `P.${pNum}B`,
       });
     }
@@ -302,7 +308,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: sizeSpread,
       side: 'verso',
       sectionId: 'technical',
-      shortTitle: "Women's Size Chart",
+      shortTitle: isVi ? 'Bảng Size Nữ' : "Women's Size Chart",
       folioCode: `P.${sizeNum}A`,
     });
     list.push({
@@ -310,7 +316,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: sizeSpread,
       side: 'recto',
       sectionId: 'technical',
-      shortTitle: "Men's Size Chart",
+      shortTitle: isVi ? 'Bảng Size Nam' : "Men's Size Chart",
       folioCode: `P.${sizeNum}B`,
     });
 
@@ -322,7 +328,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: endSpread,
       side: 'verso',
       sectionId: 'technical',
-      shortTitle: isMobileWorkbench ? 'Studio Pre-Press & CSV/JSON' : 'Dream Tomorrow · Colophon',
+      shortTitle: isMobileWorkbench
+        ? isVi
+          ? 'Thông Số Studio & CSV/JSON'
+          : 'Studio Pre-Press & CSV/JSON'
+        : isVi
+          ? 'Dream Tomorrow · Giới Thiệu'
+          : 'Dream Tomorrow · Colophon',
       folioCode: `P.${endNum}A`,
     });
     list.push({
@@ -330,12 +342,12 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       spreadIndex: endSpread,
       side: 'recto',
       sectionId: 'technical',
-      shortTitle: 'Closing Folio · Contact',
+      shortTitle: isVi ? 'Trang Kết · Liên Hệ' : 'Closing Folio · Contact',
       folioCode: `P.${endNum}B`,
     });
 
     return list;
-  }, [garments, isMobileWorkbench, navMap, productOffset, totalSpreads]);
+  }, [garments, isMobileWorkbench, isVi, lang, navMap, productOffset, totalSpreads]);
 
   const [leafSidePref, setLeafSidePref] = useState<'verso' | 'recto'>(initialSide ?? 'verso');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -1170,28 +1182,28 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           cornerY: LEAF_H,
           pos: 'bottom-0 right-0',
           enabled: activeMobileIndex < mobilePages.length - 1,
-          label: 'Drag or tap bottom-right corner to turn next page',
+          label: isVi ? 'Kéo hoặc chạm góc dưới phải để sang trang sau' : 'Drag or tap bottom-right corner to turn next page',
         },
         {
           side: 'right' as const,
           cornerY: 0,
           pos: 'top-0 right-0',
           enabled: activeMobileIndex < mobilePages.length - 1,
-          label: 'Drag or tap top-right corner to turn next page',
+          label: isVi ? 'Kéo hoặc chạm góc trên phải để sang trang sau' : 'Drag or tap top-right corner to turn next page',
         },
         {
           side: 'left' as const,
           cornerY: LEAF_H,
           pos: 'bottom-0 left-0',
           enabled: activeMobileIndex > 0,
-          label: 'Drag or tap bottom-left corner to turn previous page',
+          label: isVi ? 'Kéo hoặc chạm góc dưới trái để lật trang trước' : 'Drag or tap bottom-left corner to turn previous page',
         },
         {
           side: 'left' as const,
           cornerY: 0,
           pos: 'top-0 left-0',
           enabled: activeMobileIndex > 0,
-          label: 'Drag or tap top-left corner to turn previous page',
+          label: isVi ? 'Kéo hoặc chạm góc trên trái để lật trang trước' : 'Drag or tap top-left corner to turn previous page',
         },
       ]
     : [];
@@ -1202,8 +1214,12 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       ref={stageRootRef}
       aria-label={
         isMobilePaperback
-          ? 'Print Edition 1-page flipbook reader'
-          : 'Mobile 1-page catalogue flipbook'
+          ? isVi
+            ? 'Trình đọc sách lật 1 trang Ấn bản In'
+            : 'Print Edition 1-page flipbook reader'
+          : isVi
+            ? 'Sách lật 1 trang trên di động'
+            : 'Mobile 1-page catalogue flipbook'
       }
       className={`relative flex flex-col overflow-hidden ${
         isFullscreen
@@ -1381,8 +1397,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              aria-label="Open catalogue menu"
-              title="Catalogue Menu & Chapters"
+              aria-label={isVi ? 'Mở mục lục catalogue' : 'Open catalogue menu'}
+              title={isVi ? 'Mục Lục & Các Chương' : 'Catalogue Menu & Chapters'}
               className="flex h-8 w-8 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#F3F2EE]"
             >
               <Menu className="h-4 w-4" />
@@ -1394,7 +1410,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 type="button"
                 disabled={activeMobileIndex <= 0}
                 onClick={() => triggerCurlTurn('prev')}
-                aria-label="Previous page"
+                aria-label={isVi ? 'Trang trước' : 'Previous page'}
                 className="flex h-8 w-9 shrink-0 items-center justify-center text-[#111111] transition-opacity active:opacity-55 disabled:opacity-25"
               >
                 <Undo2 className="h-4 w-4" />
@@ -1403,7 +1419,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                aria-label="Jump to chapter or style"
+                aria-label={isVi ? 'Chuyển đến chương hoặc mẫu' : 'Jump to chapter or style'}
                 className="flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 text-center font-mono text-[11px] font-semibold text-[#111111] tabular-nums"
               >
                 <span>{displayScrubIdx + 1}</span>
@@ -1418,7 +1434,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 type="button"
                 disabled={activeMobileIndex >= mobilePages.length - 1}
                 onClick={() => triggerCurlTurn('next')}
-                aria-label="Next page"
+                aria-label={isVi ? 'Trang sau' : 'Next page'}
                 className="flex h-8 w-9 shrink-0 items-center justify-center text-[#111111] transition-opacity active:opacity-55 disabled:opacity-25"
               >
                 <Redo2 className="h-4 w-4" />
@@ -1430,8 +1446,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomScale((z) => (z > 1.02 ? 1 : 1.75))}
-                aria-label={isZoomed ? 'Fit page to screen' : 'Zoom in to read'}
-                title={isZoomed ? 'Fit Page' : 'Zoom In'}
+                aria-label={isZoomed ? (isVi ? 'Thu vừa trang' : 'Fit page to screen') : isVi ? 'Phóng to để đọc' : 'Zoom in to read'}
+                title={isZoomed ? (isVi ? 'Vừa Trang' : 'Fit Page') : isVi ? 'Phóng To' : 'Zoom In'}
                 className={`flex h-8 min-w-8 items-center justify-center gap-1 border-r border-[#EAE8E2] px-1.5 transition-colors ${
                   isZoomed ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
                 }`}
@@ -1450,8 +1466,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
-                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                aria-label={isFullscreen ? (isVi ? 'Thu nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn màn hình' : 'Enter Fullscreen'}
+                title={isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
                 className={`flex h-8 w-8 items-center justify-center transition-colors ${
                   isFullscreen ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
                 }`}
@@ -1487,7 +1503,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               max={Math.max(0, mobilePages.length - 1)}
               step={1}
               value={displayScrubIdx}
-              aria-label="Scrub catalogue pages"
+              aria-label={isVi ? 'Kéo chọn trang catalogue' : 'Scrub catalogue pages'}
               onPointerDown={() => {
                 isScrubbingRef.current = true;
                 scrubPreviewRef.current = null;
@@ -1524,10 +1540,12 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           <div className="flex shrink-0 items-center justify-between border-b border-[#DCDAD3] bg-white px-4 py-3">
             <div>
               <h2 className="font-sans text-sm font-bold text-[#111111]">
-                All {totalSpreads} Spreads
+                {isVi ? `Toàn Bộ ${totalSpreads} Trang Đôi` : `All ${totalSpreads} Spreads`}
               </h2>
               <p className="text-[11px] text-[#66645F]">
-                Tap any spread to jump straight to its pages.
+                {isVi
+                  ? 'Chạm vào trang bất kỳ để chuyển thẳng tới nội dung đó.'
+                  : 'Tap any spread to jump straight to its pages.'}
               </p>
             </div>
             <button
@@ -1535,7 +1553,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               onClick={() => setThumbnailView(false)}
               className="border border-[#0A0A0A] bg-[#0A0A0A] px-3 py-1.5 text-xs font-medium text-white"
             >
-              Return
+              {isVi ? 'Đóng' : 'Return'}
             </button>
           </div>
 
@@ -1575,15 +1593,15 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       </span>
                       <span className="min-w-0 truncate whitespace-nowrap pl-1 text-right">
                         {idx === 0
-                          ? 'Intro'
+                          ? isVi ? 'Mở Đầu' : 'Intro'
                           : idx === 1
-                            ? 'TOC'
+                            ? isVi ? 'Mục Lục' : 'TOC'
                             : swatch
                               ? swatch.fabricCode
                               : prod
                                 ? prod.sku
                                 : idx === totalSpreads - 2
-                                  ? 'Sizes'
+                                  ? 'Size'
                                   : 'Studio'}
                       </span>
                     </div>
@@ -1591,7 +1609,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       {prod?.media.hero.url ? (
                         <img
                           src={resolveMobileDisplayUrl(prod.media.hero.url, true)}
-                          alt={prod.title}
+                          alt={getLocalizedGarmentCopy(prod, lang).title}
                           loading="lazy"
                           decoding="async"
                           className="h-full w-full object-cover object-top"
@@ -1612,29 +1630,30 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       ) : (
                         <div className="flex h-full items-center justify-center font-serif text-xs italic text-[#737373]">
                           {idx === 0
-                            ? 'DT Intro'
+                            ? isVi ? 'Giới Thiệu DT' : 'DT Intro'
                             : idx === 1
-                              ? 'Directory'
+                              ? isVi ? 'Danh Mục' : 'Directory'
                               : idx === totalSpreads - 2
-                                ? 'Size Charts'
-                                : 'Thank You'}
+                                ? isVi ? 'Bảng Size' : 'Size Charts'
+                                : isVi ? 'Lời Cảm Ơn' : 'Thank You'}
                         </div>
                       )}
                     </div>
                     <p className="mt-1.5 truncate whitespace-nowrap text-[clamp(11px,2.8vw,12px)] font-medium text-[#111111]">
                       {prod
-                        ? isMobileWorkbench
-                          ? prod.title
-                          : displayBuyerProductTitle(prod.title)
+                        ? (() => {
+                            const locTitle = getLocalizedGarmentCopy(prod, lang).title;
+                            return isMobileWorkbench ? locTitle : displayBuyerProductTitle(locTitle);
+                          })()
                         : swatch
-                          ? `Fabric ${swatch.fabricCode}`
+                          ? `${isVi ? 'Vải' : 'Fabric'} ${swatch.fabricCode}`
                           : idx === 0
-                            ? 'Cover & Overview'
+                            ? isVi ? 'Bìa & Tổng Quan' : 'Cover & Overview'
                             : idx === 1
-                              ? 'Table of Contents'
+                              ? isVi ? 'Mục Lục' : 'Table of Contents'
                               : idx === totalSpreads - 2
-                                ? 'Size Charts'
-                                : 'Colophon & Contact'}
+                                ? isVi ? 'Bảng Size' : 'Size Charts'
+                                : isVi ? 'Thông Số & Liên Hệ' : 'Colophon & Contact'}
                     </p>
                   </button>
                 );
@@ -1660,17 +1679,17 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 shrink-0 text-[#111111]" />
                   <span className="font-sans text-sm font-bold text-[#111111]">
-                    Catalogue Contents
+                    {isVi ? 'Mục Lục Catalogue' : 'Catalogue Contents'}
                   </span>
                 </div>
                 <p className="mt-1 truncate whitespace-nowrap font-mono text-[clamp(10px,2.5vw,11px)] text-[#77756F]">
-                  Now viewing: {currentPage.folioCode} · {currentPage.shortTitle}
+                  {isVi ? 'Đang xem:' : 'Now viewing:'} {currentPage.folioCode} · {currentPage.shortTitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                aria-label="Close contents drawer"
+                aria-label={isVi ? 'Đóng mục lục' : 'Close contents drawer'}
                 className="shrink-0 border border-[#DCDAD3] p-1.5 text-[#111111]"
               >
                 <X className="h-4 w-4" />
@@ -1680,7 +1699,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             {/* 5 Chapters */}
             <div className="mb-4">
               <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
-                Chapters
+                {isVi ? 'Các Chương' : 'Chapters'}
               </p>
               <div className="space-y-1.5">
                 {(navMap?.sections ?? []).map((sec, idx) => {
@@ -1705,7 +1724,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                         <span className="font-mono text-[10px] opacity-70 tabular-nums">
                           0{idx + 1}
                         </span>
-                        <span>{sec.label}</span>
+                        <span>{translateSectionLabel(sec.id, lang, sec.label)}</span>
                       </span>
                       <span className="flex items-center gap-1 font-mono text-[10px] opacity-75 tabular-nums">
                         P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
@@ -1721,7 +1740,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             {navMap && !isMobilePaperback && (
               <div className="mb-4">
                 <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
-                  Categories
+                  {isVi ? 'Danh Mục' : 'Categories'}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {navMap.categoryRanges.map((cat) => {
@@ -1737,7 +1756,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                             : 'border-[#DCDAD3] bg-white text-[#111111]'
                         }`}
                       >
-                        {cat.name} ({cat.count})
+                        {translateCategory(cat.name, lang)} ({cat.count})
                       </button>
                     );
                   })}
@@ -1751,7 +1770,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 htmlFor="mobile-drawer-jump"
                 className="mb-1.5 block font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]"
               >
-                Jump to Page / Style
+                {isVi ? 'Chuyển Nhanh Đến Trang / Mẫu' : 'Jump to Page / Style'}
               </label>
               <select
                 id="mobile-drawer-jump"
@@ -1771,7 +1790,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             {(!isMobilePaperback || Boolean(onOpenPrintPdf) || Boolean(onCopyShareLink) || isMobileWorkbench) && (
               <div className="border-t border-[#EAE8E2] pt-3">
                 <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
-                  {isMobileWorkbench ? 'View & Studio Tools' : 'View & Ordering'}
+                  {isMobileWorkbench
+                    ? isVi ? 'Hiển Thị & Studio' : 'View & Studio Tools'
+                    : isVi ? 'Hiển Thị & Đặt Hàng' : 'View & Ordering'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {onCopyShareLink && (
@@ -1784,7 +1805,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       className="inline-flex items-center gap-1.5 border border-[#DCDAD3] bg-white px-3 py-2 text-xs font-medium text-[#111111]"
                     >
                       <Share2 className="h-3.5 w-3.5" />
-                      <span>Copy Page Link</span>
+                      <span>{isVi ? 'Sao Chép Liên Kết' : 'Copy Page Link'}</span>
                     </button>
                   )}
                   {!isMobilePaperback && (
@@ -1801,7 +1822,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       }`}
                     >
                       <Grid className="h-3.5 w-3.5" />
-                      <span>{thumbnailView ? 'Flipbook View' : 'All Spreads'}</span>
+                      <span>
+                        {thumbnailView
+                          ? isVi ? 'Xem Sách Lật' : 'Flipbook View'
+                          : isVi ? 'Tất Cả Trang' : 'All Spreads'}
+                      </span>
                     </button>
                   )}
                   {onOpenPrintPdf && (
@@ -1831,7 +1856,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       }`}
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>Demo Order: {demoMode ? 'On' : 'Off'}</span>
+                      <span>
+                        {isVi ? 'Thứ Tự Demo:' : 'Demo Order:'}{' '}
+                        {demoMode ? (isVi ? 'Bật' : 'On') : isVi ? 'Tắt' : 'Off'}
+                      </span>
                     </button>
                   )}
                   {isMobileWorkbench && onToggleSafeZones && (
@@ -1848,7 +1876,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       }`}
                     >
                       <Ruler className="h-3.5 w-3.5" />
-                      <span>Guides: {showSafeZones ? 'On' : 'Off'}</span>
+                      <span>
+                        {isVi ? 'Căn Lề:' : 'Guides:'}{' '}
+                        {showSafeZones ? (isVi ? 'Bật' : 'On') : isVi ? 'Tắt' : 'Off'}
+                      </span>
                     </button>
                   )}
                   {isMobileWorkbench && (
@@ -1864,7 +1895,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                           : 'border-[#DCDAD3] bg-white text-[#111111]'
                       }`}
                     >
-                      Replace Mode: {editMode ? 'On' : 'Off'}
+                      {isVi ? 'Thay Ảnh:' : 'Replace Mode:'}{' '}
+                      {editMode ? (isVi ? 'Bật' : 'On') : isVi ? 'Tắt' : 'Off'}
                     </button>
                   )}
                   {isMobileWorkbench && onOpenCropPresetModal && (
@@ -1876,7 +1908,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                       }}
                       className="border border-[#DCDAD3] bg-white px-3 py-2 text-xs font-medium text-[#111111]"
                     >
-                      {customFramingCount > 0 ? `Crops I/O (${customFramingCount})` : 'Crops I/O'}
+                      {customFramingCount > 0
+                        ? `${isVi ? 'Cắt Khung I/O' : 'Crops I/O'} (${customFramingCount})`
+                        : isVi ? 'Cắt Khung I/O' : 'Crops I/O'}
                     </button>
                   )}
                 </div>

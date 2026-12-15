@@ -3,6 +3,8 @@ import { getColorSwatchHex } from '../data/garments';
 import { getFactoryFabricColors } from '../data/factoryFabricColors';
 import { getDenseColorwayColumns } from '../utils/detailGalleryLayout';
 import { getBuyerVisibleValue } from '../utils/productDisplay';
+import { useLanguage } from '../i18n/LanguageContext';
+import { translateColorName } from '../i18n/catalogueVi';
 
 interface ColorSwatchListProps {
   colorways: string[];
@@ -49,6 +51,8 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
   dense = false,
   showPendingColorways = false,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const factoryColors = fabricCode ? getFactoryFabricColors(fabricCode) : [];
   const visibleColorways = showPendingColorways
     ? colorways
@@ -61,7 +65,7 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
   if (visibleColorways.length === 0) {
     return (
       <p className="border border-dashed border-[#E0DDD5] bg-[#FAF9F5] px-2.5 py-1.5 font-mono text-[9px] text-[#77756F]">
-        Colorways pending sample sign-off
+        {isVi ? 'Bảng màu đang chờ duyệt mẫu' : 'Colorways pending sample sign-off'}
       </p>
     );
   }
@@ -76,6 +80,7 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
       {visibleColorways.map((color, idx) => {
         const hex = getColorSwatchHex(color);
         const { name, code, isPending } = splitColorCode(color);
+        const displayName = translateColorName(name, lang);
         const matchedFactory = factoryColors.find(
           (fc) =>
             fc.colorName.toLowerCase() === name.toLowerCase() ||
@@ -97,7 +102,7 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
             <div
               key={`${color}-${idx}`}
               className="flex min-w-0 items-center gap-1.5 leading-none"
-              title={color}
+              title={displayName}
             >
               <span
                 aria-hidden="true"
@@ -114,7 +119,7 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
                 }
               />
               <span className="min-w-0 truncate text-[11px] font-medium text-[#0A0A0A]">
-                {name}
+                {displayName}
               </span>
               {shortRef && (
                 <span className="shrink-0 font-mono text-[8.5px] font-normal text-[#7A7770]">
@@ -175,9 +180,9 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
                 className={`truncate font-medium text-[#0A0A0A] ${
                   editorial ? 'text-[11.5px]' : 'text-[11.5px]'
                 }`}
-                title={color}
+                title={displayName}
               >
-                {name}
+                {displayName}
               </p>
               {subline && (
                 <p

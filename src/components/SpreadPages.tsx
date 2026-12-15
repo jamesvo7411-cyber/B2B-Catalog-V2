@@ -36,7 +36,15 @@ import {
   FabricEditorialVersoBody,
 } from './FabricEditorialSpread';
 import { GarmentSpread, type SpreadLeafSide } from './GarmentSpread';
-import { SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
+import { ColophonLeafBody, SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
+import { useLanguage } from '../i18n/LanguageContext';
+import {
+  PILLARS_VI,
+  translateCategory,
+  translateMetallicThemeLabel,
+  translateSectionLabel,
+} from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 export interface SpreadPagesProps {
   pageIndex: number; // 0..totalSpreads-1
@@ -195,6 +203,8 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const [coverDragging, setCoverDragging] = useState(false);
   const isMobileDisplay = useMobileDisplayMode();
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const showGuides = Boolean(showSafeZones && isWorkbench);
   const canInteract = !paperbackMode && !isPreviewLayer;
 
@@ -237,24 +247,27 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
      ======================================================================== */
   if (pageIndex === 0) {
     const activeCoverSrc = coverCustomImage || COVER_ATELIER_ILLUSTRATION;
+    const pillars = isVi
+      ? PILLARS_VI.map((viP, idx) => ({ ...CM_OEM_ODM_PILLARS[idx], ...viP }))
+      : CM_OEM_ODM_PILLARS;
 
     const coverVerso = (
       <LeafShell
         side="verso"
         showSafeZones={showGuides}
         sectionId="introduction"
-        categoryLabel="OVERVIEW"
+        categoryLabel={isVi ? 'TỔNG QUAN' : 'OVERVIEW'}
         pageLabel="P.01A"
         rightContext="CM · OEM · ODM"
         footerLeft="P. 01A"
-        footerRight="MANUFACTURING SCOPE"
+        footerRight={isVi ? 'PHẠM VI SẢN XUẤT' : 'MANUFACTURING SCOPE'}
       >
         <div className="flex flex-1 flex-col justify-between py-1">
           <div>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[var(--metallic-strong)]">
-                  B2B Apparel &amp; Textile Portfolio
+                  {isVi ? 'Hồ Sơ Năng Lực May Mặc & Chất Liệu B2B' : 'B2B Apparel & Textile Portfolio'}
                 </p>
                 <h1 className="mt-1.5 font-serif text-4xl font-normal tracking-tight text-[#0A0A0A] sm:text-[42px] lg:leading-[1.02]">
                   Dream Tomorrow
@@ -282,7 +295,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
             <div className="mt-5 border-t border-[#E6E4DE] pt-4">
               <div className="mb-3 flex items-baseline justify-between gap-2">
                 <h2 className="font-serif text-lg font-normal tracking-tight text-[#141412]">
-                  Three Manufacturing Models
+                  {isVi ? 'Ba Mô Hình Hợp Tác Sản Xuất' : 'Three Manufacturing Models'}
                 </h2>
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#737373]">
                   CM · OEM · ODM
@@ -290,12 +303,12 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
               </div>
 
               <div className="grid grid-cols-3 gap-4">
-                {CM_OEM_ODM_PILLARS.map((p) => (
+                {pillars.map((p) => (
                   <article key={p.code} className="flex flex-col">
                     <div className="aspect-[4/3] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
                       <img
                         src={resolveMobileDisplayUrl(p.illustration, isMobileDisplay)}
-                        alt={`${p.code} — ${p.title} editorial illustration`}
+                        alt={`${p.code} — ${p.title}`}
                         decoding="async"
                         referrerPolicy="no-referrer"
                         className={`h-full w-full object-cover ${p.cropScaleClass}`}
@@ -321,7 +334,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     <dl className="mt-auto space-y-1 border-t border-[#EFECE6] pt-2 text-[9.5px] leading-snug">
                       <div>
                         <dt className="inline font-mono text-[8.5px] uppercase tracking-wider text-[#737373]">
-                          Client:{' '}
+                          {isVi ? 'Đối tác:' : 'Client:'}{' '}
                         </dt>
                         <dd className="inline text-[#292824]">{p.buyerSupplies}</dd>
                       </div>
@@ -342,7 +355,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAE8E3] pt-4">
               {isWorkbench && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-[11px] text-[#737373]">Finish:</span>
+                  <span className="mr-1 text-[11px] text-[#737373]">
+                    {isVi ? 'Sắc độ:' : 'Finish:'}
+                  </span>
                   {METALLIC_THEMES.map((theme) => (
                     <button
                       key={theme.id}
@@ -360,7 +375,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         className="h-2 w-2 border border-black/15"
                         style={{ backgroundColor: theme.swatch }}
                       />
-                      <span>{theme.label}</span>
+                      <span>{translateMetallicThemeLabel(theme.id, lang)}</span>
                     </button>
                   ))}
                 </div>
@@ -375,7 +390,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         onClick={() => onGoToPage(fabricOffset)}
                         className="underline decoration-[#D4D1CA] underline-offset-4 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
                       >
-                        Fabrics
+                        {isVi ? 'Thư Viện Vải' : 'Fabrics'}
                       </button>
                       <button
                         type="button"
@@ -386,7 +401,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         }
                         className="underline decoration-[#D4D1CA] underline-offset-4 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
                       >
-                        Men&apos;s
+                        {isVi ? 'Trang Phục Nam' : "Men's"}
                       </button>
                       <button
                         type="button"
@@ -397,7 +412,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         }
                         className="underline decoration-[#D4D1CA] underline-offset-4 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
                       >
-                        Women&apos;s
+                        {isVi ? 'Trang Phục Nữ' : "Women's"}
                       </button>
                     </div>
                   )}
@@ -406,7 +421,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     onClick={() => onGoToPage(1)}
                     className="inline-flex items-center gap-2 bg-[#0A0A0A] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262626] whitespace-nowrap cursor-pointer"
                   >
-                    <span>Open Table of Contents</span>
+                    <span>{isVi ? 'Mở Mục Lục' : 'Open Table of Contents'}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -423,10 +438,14 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         bgClass="bg-[#FAF9F5]"
         showSafeZones={showGuides}
         sectionId="introduction"
-        categoryLabel="COVER FOLIO"
+        categoryLabel={isVi ? 'BÌA TẬP SAN' : 'COVER FOLIO'}
         pageLabel="P.01B"
-        rightContext={`${orderedGarments.length} STYLES · ${swatchPrograms.length} FABRICS`}
-        footerLeft="ATELIER MONOGRAPH"
+        rightContext={
+          isVi
+            ? `${orderedGarments.length} MẪU · ${swatchPrograms.length} DÒNG VẢI`
+            : `${orderedGarments.length} STYLES · ${swatchPrograms.length} FABRICS`
+        }
+        footerLeft={isVi ? 'CHUYÊN SAN ATELIER' : 'ATELIER MONOGRAPH'}
         footerRight="P. 01B"
       >
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-3">
@@ -519,14 +538,14 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     D . T &nbsp; A P P A R E L
                   </span>
                   <span className="mt-1 block font-mono text-[7.5px] uppercase tracking-[0.16em] text-[#5F5C55]">
-                    Atelier Monograph
+                    {isVi ? 'Chuyên San Atelier' : 'Atelier Monograph'}
                   </span>
                 </div>
               </div>
 
               <div className="bg-[#FAF9F5]/82 px-2 py-1 text-right font-mono leading-none backdrop-blur-[2px]">
                 <span className="block text-[8.5px] font-semibold uppercase tracking-[0.18em] text-[#141413]">
-                  SERIES 01
+                  {isVi ? 'BỘ SƯU TẬP 01' : 'SERIES 01'}
                 </span>
                 <span className="mt-1 block text-[7.5px] uppercase tracking-[0.14em] text-[var(--metallic-strong)]">
                   CM · OEM · ODM
@@ -545,7 +564,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   className="bg-[#FAF9F5]/75 px-0.5 py-1 font-mono text-[7px] uppercase tracking-[0.24em] text-[#57544D]"
                   style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                 >
-                  TAILORED UNIFORM SYSTEMS
+                  {isVi ? 'HỆ THỐNG ĐỒNG PHỤC MAY ĐO' : 'TAILORED UNIFORM SYSTEMS'}
                 </span>
                 <span className="h-8 w-px bg-[#141413]/25" />
               </div>
@@ -578,15 +597,17 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   Dream Tomorrow
                 </p>
                 <p className="mt-1 font-sans text-[8.5px] font-bold uppercase tracking-[0.34em] text-[#2F2E2A]">
-                  KNITWEAR &amp; WOVEN ARCHIVE
+                  {isVi ? 'DI SẢN DỆT KIM & VẢI TÂY' : 'KNITWEAR & WOVEN ARCHIVE'}
                 </p>
               </div>
               <div className="bg-[#FAF9F5]/84 px-2 py-1 text-right font-mono leading-tight backdrop-blur-[2px]">
                 <span className="block text-[8.5px] font-semibold uppercase tracking-[0.16em] text-[#141413] tabular-nums">
-                  {orderedGarments.length} STYLES · {swatchPrograms.length} FABRICS
+                  {isVi
+                    ? `${orderedGarments.length} MẪU · ${swatchPrograms.length} VẢI`
+                    : `${orderedGarments.length} STYLES · ${swatchPrograms.length} FABRICS`}
                 </span>
                 <span className="block text-[7.5px] uppercase tracking-[0.14em] text-[#5F5C55]">
-                  B2B PORTFOLIO
+                  {isVi ? 'HỒ SƠ B2B' : 'B2B PORTFOLIO'}
                 </span>
               </div>
             </div>
@@ -595,8 +616,8 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
               <div className="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                 <span className="border border-[#0A0A0A]/20 bg-[#0A0A0A]/80 px-3 py-1 font-mono text-[9.5px] tracking-wide text-white backdrop-blur-xs">
                   {coverCustomImage
-                    ? 'Session cover active · Drop or click to replace'
-                    : 'Drop or click to swap cover artwork'}
+                    ? (isVi ? 'Ảnh bìa phiên đang bật · Kéo thả hoặc nhấn để đổi' : 'Session cover active · Drop or click to replace')
+                    : (isVi ? 'Kéo thả hoặc nhấn để thay ảnh bìa' : 'Drop or click to swap cover artwork')}
                 </span>
               </div>
             )}
@@ -604,7 +625,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
           <div className="flex shrink-0 items-baseline justify-between gap-3 pt-0.5">
             <span className="font-serif text-sm italic text-[#404040]">
-              Fig. 00 — Knitwear &amp; Woven Manufacturing Monograph
+              {isVi
+                ? 'Hình 00 — Chuyên San Sản Xuất Dệt Kim & Vải Tây'
+                : 'Fig. 00 — Knitwear & Woven Manufacturing Monograph'}
             </span>
             <span className="font-mono text-[9.5px] text-[#737373] tabular-nums">
               DT Atelier
@@ -616,19 +639,25 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
               <p className="font-mono text-sm font-medium text-[#0A0A0A] tabular-nums">
                 {menItems.length}
               </p>
-              <p className="text-[11px] text-[#66645F]">Men&apos;s (Nam)</p>
+              <p className="text-[11px] text-[#66645F]">
+                {isVi ? "Nam (Men's)" : "Men's (Nam)"}
+              </p>
             </div>
             <div>
               <p className="font-mono text-sm font-medium text-[#0A0A0A] tabular-nums">
                 {womenItems.length}
               </p>
-              <p className="text-[11px] text-[#66645F]">Women&apos;s (Nữ)</p>
+              <p className="text-[11px] text-[#66645F]">
+                {isVi ? "Nữ (Women's)" : "Women's (Nữ)"}
+              </p>
             </div>
             <div>
               <p className="font-mono text-sm font-medium text-[#0A0A0A] tabular-nums">
                 {swatchPrograms.length}
               </p>
-              <p className="text-[11px] text-[#66645F]">Fabric Rolls</p>
+              <p className="text-[11px] text-[#66645F]">
+                {isVi ? 'Dòng Vải' : 'Fabric Rolls'}
+              </p>
             </div>
           </div>
         </div>
@@ -647,9 +676,13 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         side="verso"
         showSafeZones={showGuides}
         sectionId="introduction"
-        categoryLabel="TABLE OF CONTENTS"
+        categoryLabel={isVi ? 'MỤC LỤC' : 'TABLE OF CONTENTS'}
         pageLabel="P.02A"
-        rightContext={`${orderedGarments.length} STYLES · 5 SECTIONS`}
+        rightContext={
+          isVi
+            ? `${orderedGarments.length} MẪU · 5 PHẦN`
+            : `${orderedGarments.length} STYLES · 5 SECTIONS`
+        }
         footerLeft="P. 02A"
         footerRight="DREAM TOMORROW"
       >
@@ -658,15 +691,15 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
                 <p className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-[var(--metallic-strong)]">
-                  Style &amp; fabric index
+                  {isVi ? 'Danh mục kiểu dáng & chất liệu' : 'Style & fabric index'}
                 </p>
                 <h2 className="mt-1 font-serif text-[34px] font-normal leading-none tracking-tight text-[#171715]">
-                  Table of Contents
+                  {isVi ? 'Mục Lục' : 'Table of Contents'}
                 </h2>
               </div>
               {demoMode && isWorkbench && (
                 <span className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#4C5D68]">
-                  Demo Order · Showcase First
+                  {isVi ? 'Chế độ Demo · Ưu tiên mẫu đầy đủ' : 'Demo Order · Showcase First'}
                 </span>
               )}
             </div>
@@ -687,7 +720,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         className="h-2.5 w-[2.5px] shrink-0"
                         style={{ backgroundColor: sec.markerColor }}
                       />
-                      <span className="truncate font-medium">{sec.shortLabel}</span>
+                      <span className="truncate font-medium">
+                        {translateSectionLabel(sec.id, lang, sec.shortLabel, true)}
+                      </span>
                     </span>
                     <span className="shrink-0 font-mono text-[9.5px] text-[#7A7770] tabular-nums">
                       P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
@@ -704,7 +739,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         className="h-2.5 w-[2.5px] shrink-0"
                         style={{ backgroundColor: sec.markerColor }}
                       />
-                      <span className="truncate font-medium">{sec.shortLabel}</span>
+                      <span className="truncate font-medium">
+                        {translateSectionLabel(sec.id, lang, sec.shortLabel, true)}
+                      </span>
                     </span>
                     <span className="shrink-0 font-mono text-[9.5px] text-[#7A7770] tabular-nums">
                       P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
@@ -716,8 +753,10 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
             {/* Garment Categories */}
             <div className="divide-y divide-[#EEECE7]">
-              {effectiveNavMap.categoryRanges.map((c) =>
-                canInteract ? (
+              {effectiveNavMap.categoryRanges.map((c) => {
+                const catLabel = translateCategory(c.name, lang);
+                const countText = `${c.count} ${isVi ? 'mẫu' : 'styles'}`;
+                return canInteract ? (
                   <button
                     key={c.name}
                     type="button"
@@ -726,8 +765,8 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="font-serif text-xl italic text-[var(--metallic-strong)]">{c.numeral}</span>
-                      <span className="truncate text-[12px] font-medium text-[#22211E]">{c.name}</span>
-                      <span className="shrink-0 text-[9.5px] text-[#7E7B73]">{c.count} styles</span>
+                      <span className="truncate text-[12px] font-medium text-[#22211E]">{catLabel}</span>
+                      <span className="shrink-0 text-[9.5px] text-[#7E7B73]">{countText}</span>
                     </span>
                     <span className="shrink-0 font-mono text-[9.5px] text-[#7E7B73] tabular-nums group-hover:text-[#171715]">
                       {c.label}
@@ -740,15 +779,15 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="font-serif text-xl italic text-[var(--metallic-strong)]">{c.numeral}</span>
-                      <span className="truncate text-[12px] font-medium text-[#22211E]">{c.name}</span>
-                      <span className="shrink-0 text-[9.5px] text-[#7E7B73]">{c.count} styles</span>
+                      <span className="truncate text-[12px] font-medium text-[#22211E]">{catLabel}</span>
+                      <span className="shrink-0 text-[9.5px] text-[#7E7B73]">{countText}</span>
                     </span>
                     <span className="shrink-0 font-mono text-[9.5px] text-[#7E7B73] tabular-nums">
                       {c.label}
                     </span>
                   </div>
-                )
-              )}
+                );
+              })}
             </div>
           </div>
 
@@ -756,16 +795,17 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
           <div className="mt-3 border-t border-[#EAE8E3] pt-2.5">
             <h3 className="mb-2 flex items-baseline justify-between gap-2">
               <span className="font-serif text-[20px] leading-none text-[#171715]">
-                Men&apos;s Collection
+                {isVi ? 'Trang Phục Nam' : "Men's Collection"}
               </span>
               <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77736D]">
-                Nam · {menItems.length} styles
+                Nam · {menItems.length} {isVi ? 'mẫu' : 'styles'}
               </span>
             </h3>
             <div className="grid grid-cols-2 gap-x-4">
               {menItems.map((item) => {
                 const targetSpread = effectiveNavMap.garmentPageById.get(item.id) ?? productOffset;
-                const rowTitle = !isWorkbench ? displayBuyerProductTitle(item.title) : item.title;
+                const locTitle = getLocalizedGarmentCopy(item, lang).title;
+                const rowTitle = !isWorkbench ? displayBuyerProductTitle(locTitle) : locTitle;
                 return canInteract ? (
                   <button
                     key={item.id}
@@ -811,9 +851,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         side="recto"
         showSafeZones={showGuides}
         sectionId="introduction"
-        categoryLabel="WOMEN'S COLLECTION"
+        categoryLabel={isVi ? 'TRANG PHỤC NỮ' : "WOMEN'S COLLECTION"}
         pageLabel="P.02B"
-        rightContext={`NỮ · ${womenItems.length} STYLES`}
+        rightContext={isVi ? `NỮ · ${womenItems.length} MẪU` : `NỮ · ${womenItems.length} STYLES`}
         footerLeft="DREAM TOMORROW · DT"
         footerRight="P. 02B"
       >
@@ -821,19 +861,23 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
           <div>
             <div className="mb-3 border-b border-[#EAE8E3] pb-2.5">
               <p className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-[var(--metallic-strong)]">
-                Quick-reference style directory
+                {isVi ? 'Tra cứu nhanh mã thiết kế' : 'Quick-reference style directory'}
               </p>
               <h3 className="mt-1 font-serif text-[34px] font-normal leading-none tracking-tight text-[#171715]">
-                Women&apos;s Collection<span className="text-[var(--metallic-strong)]">.</span>
+                {isVi ? 'Trang Phục Nữ' : "Women's Collection"}
+                <span className="text-[var(--metallic-strong)]">.</span>
               </h3>
               <p className="mt-1.5 text-[11px] leading-relaxed text-[#6E6B64]">
-                {womenItems.length} styles indexed with factory style codes and exact folio spreads.
+                {isVi
+                  ? `${womenItems.length} mẫu thiết kế kèm mã xưởng và số trang tương ứng.`
+                  : `${womenItems.length} styles indexed with factory style codes and exact folio spreads.`}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-x-4 border-b border-[#EAE8E3] pb-1">
               {womenItems.map((item) => {
                 const targetSpread = effectiveNavMap.garmentPageById.get(item.id) ?? productOffset;
-                const rowTitle = !isWorkbench ? displayBuyerProductTitle(item.title) : item.title;
+                const locTitle = getLocalizedGarmentCopy(item, lang).title;
+                const rowTitle = !isWorkbench ? displayBuyerProductTitle(locTitle) : locTitle;
                 return canInteract ? (
                   <button
                     key={item.id}
@@ -874,10 +918,10 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
           <div className="mt-4 border-t border-[#EAE8E3] pt-3">
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
               <h4 className="font-mono text-[clamp(9.5px,1.6vw,10.5px)] font-semibold uppercase tracking-[0.14em] text-[#44423D]">
-                Fabric Library Directory
+                {isVi ? 'Danh Mục Thư Viện Vải' : 'Fabric Library Directory'}
               </h4>
               <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770] tabular-nums">
-                {swatchPrograms.length} textiles
+                {swatchPrograms.length} {isVi ? 'chất liệu' : 'textiles'}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-x-3.5 gap-y-1.5">
@@ -987,18 +1031,34 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         sectionId="fabrics"
         categoryLabel={
           leafSide === 'verso'
-            ? `${program.fabricCode} · TEXTILE SPECIMEN`
-            : `${program.fabricCode} · SHADES & STYLES`
+            ? isVi
+              ? `${program.fabricCode} · MẪU VẢI THỰC TẾ`
+              : `${program.fabricCode} · TEXTILE SPECIMEN`
+            : isVi
+              ? `${program.fabricCode} · BẢNG MÀU & MẪU ÁO`
+              : `${program.fabricCode} · SHADES & STYLES`
         }
         pageLabel={`P.${spreadPadded}${leafSide === 'verso' ? 'A' : 'B'}`}
         rightContext={
           leafSide === 'verso'
-            ? `MILL CARD ${String(swatchSpreadNum).padStart(2, '0')}/${String(swatchSpreadCount).padStart(2, '0')}`
-            : 'MEASURED SWATCH ARCHIVE'
+            ? isVi
+              ? `THẺ VẢI ${String(swatchSpreadNum).padStart(2, '0')}/${String(swatchSpreadCount).padStart(2, '0')}`
+              : `MILL CARD ${String(swatchSpreadNum).padStart(2, '0')}/${String(swatchSpreadCount).padStart(2, '0')}`
+            : isVi
+              ? 'LƯU TRỮ MẪU VẢI NGUYÊN BẢN'
+              : 'MEASURED SWATCH ARCHIVE'
         }
         onSectionClick={canInteract ? () => onGoToPage(fabricOffset) : undefined}
         footerLeft={`P. ${spreadPadded}${leafSide === 'verso' ? 'A' : 'B'}`}
-        footerRight={leafSide === 'verso' ? 'RAW SWATCH · ZERO RETOUCH' : 'SHADE LADDER & USED BY'}
+        footerRight={
+          leafSide === 'verso'
+            ? isVi
+              ? 'MẪU THÔ · KHÔNG CHỈNH SỬA'
+              : 'RAW SWATCH · ZERO RETOUCH'
+            : isVi
+              ? 'THANG MÀU & MẪU ỨNG DỤNG'
+              : 'SHADE LADDER & USED BY'
+        }
       >
         {leafSide === 'verso' ? (
           <FabricEditorialVersoBody
@@ -1041,11 +1101,11 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         side="verso"
         showSafeZones={showGuides}
         sectionId="technical"
-        categoryLabel="WOMEN'S SIZE CHART"
+        categoryLabel={isVi ? 'BẢNG SIZE NỮ' : "WOMEN'S SIZE CHART"}
         pageLabel={`P.${sizeChartPadded}A`}
-        rightContext="TOPS & BOTTOMS FIT"
+        rightContext={isVi ? 'THÔNG SỐ ÁO & QUẦN' : 'TOPS & BOTTOMS FIT'}
         footerLeft={`P. ${sizeChartPadded}A`}
-        footerRight="CASUALWEAR FIT GUIDE"
+        footerRight={isVi ? 'HƯỚNG DẪN CHỌN SIZE' : 'CASUALWEAR FIT GUIDE'}
       >
         <SizeChartLeafBody gender="Women" />
       </LeafShell>
@@ -1056,10 +1116,10 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         side="recto"
         showSafeZones={showGuides}
         sectionId="technical"
-        categoryLabel="MEN'S SIZE CHART"
+        categoryLabel={isVi ? 'BẢNG SIZE NAM' : "MEN'S SIZE CHART"}
         pageLabel={`P.${sizeChartPadded}B`}
-        rightContext="TOPS & BOTTOMS FIT"
-        footerLeft="SIZE SPEC · CM / KG"
+        rightContext={isVi ? 'THÔNG SỐ ÁO & QUẦN' : 'TOPS & BOTTOMS FIT'}
+        footerLeft={isVi ? 'THÔNG SỐ SIZE · CM / KG' : 'SIZE SPEC · CM / KG'}
         footerRight={`P. ${sizeChartPadded}B`}
       >
         <SizeChartLeafBody gender="Men" />
@@ -1079,30 +1139,26 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
       side="verso"
       showSafeZones={showGuides}
       sectionId="technical"
-      categoryLabel={!isWorkbench ? 'CAPABILITY & COLOPHON' : 'STUDIO PRODUCTION TOOLS'}
+      categoryLabel={
+        !isWorkbench
+          ? isVi ? 'NĂNG LỰC & THÔNG TIN' : 'CAPABILITY & COLOPHON'
+          : isVi ? 'CÔNG CỤ STUDIO' : 'STUDIO PRODUCTION TOOLS'
+      }
       pageLabel={`P.${techPadded}A`}
-      rightContext={!isWorkbench ? meta.edition : 'PRE-PRESS & DATA SWAP'}
+      rightContext={
+        !isWorkbench
+          ? 'CM · OEM · ODM'
+          : isVi ? 'CHUẨN IN & ĐỒNG BỘ DỮ LIỆU' : 'PRE-PRESS & DATA SWAP'
+      }
       footerLeft={!isWorkbench ? 'DREAM TOMORROW · DT' : `P. ${techPadded}A`}
-      footerRight={!isWorkbench ? 'CM · OEM · ODM' : '300 DPI & CMYK READY'}
+      footerRight={
+        !isWorkbench
+          ? 'CM · OEM · ODM'
+          : isVi ? 'CHUẨN IN 300 DPI & CMYK' : '300 DPI & CMYK READY'
+      }
     >
       {!isWorkbench ? (
-        <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-          <img src={BRAND_LOGO_PATH} alt="DT" className="h-14 w-auto object-contain" />
-          <p className="mt-5 font-serif text-3xl tracking-tight text-[#24231F]">
-            Dream Tomorrow
-          </p>
-          <p className="mt-2 font-mono text-[10px] tracking-wide text-[#77756F]">
-            CM · OEM · ODM
-          </p>
-          <p className="mt-4 max-w-[38ch] text-xs leading-relaxed text-[#55534E]">
-            Full-package apparel manufacturing across 15 verified knit &amp; suiting fabric families, tailored for casualwear essentials, retail capsules, and corporate programs.
-          </p>
-          <div className="mt-8 border-t border-[#E5E3DE] pt-4">
-            <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#77756F]">
-              {meta.edition}
-            </p>
-          </div>
-        </div>
+        <ColophonLeafBody meta={meta} />
       ) : (
         <div className="space-y-4">
           <div>
@@ -1207,7 +1263,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
       side="recto"
       showSafeZones={showGuides}
       sectionId="technical"
-      categoryLabel="CLOSING FOLIO & CONTACT"
+      categoryLabel={isVi ? 'TRANG KẾT & LIÊN HỆ' : 'CLOSING FOLIO & CONTACT'}
       pageLabel={`P.${techPadded}B`}
       rightContext="D.T APPAREL"
       footerLeft={meta.season}

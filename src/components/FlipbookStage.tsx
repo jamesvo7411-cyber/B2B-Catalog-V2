@@ -31,7 +31,7 @@ import type {
   MediaSlotKey,
   MetallicTheme,
 } from '../types/catalogue';
-import { BRAND_LOGO_PATH } from '../data/garments';
+import { BRAND_LOGO_PATH, CLOSING_ATELIER_ILLUSTRATION } from '../data/garments';
 import { getFactoryColorImageKey, getPreferredFactoryFabricImage } from '../data/factoryFabricColors';
 import {
   buildCatalogueNavigationMap,
@@ -49,6 +49,8 @@ import { SpreadPages } from './SpreadPages';
 import { MobileCatalogueView } from './MobileCatalogueView';
 import { ProductShowcasePage } from './ProductShowcasePage';
 import type { SpreadLeafSide } from './GarmentSpread';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 export type FlipbookStageMode = 'workbench' | 'buyer' | 'paperback';
 
@@ -149,6 +151,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   onMobileSideChange,
   onCopyShareLink,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const isWorkbench = mode === 'workbench';
   const isBuyer = mode === 'buyer';
   const isPaperback = mode === 'paperback';
@@ -326,10 +330,10 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     const edgeArrowAllowance = slotSize.w >= 1024 ? 60 : 12;
     const thumbRailAllowance = hasThumbRail ? 80 : 0;
     const availW = Math.max(360, slotSize.w - edgeArrowAllowance - thumbRailAllowance);
-    const availH = Math.max(260, slotSize.h - 4);
+    const availH = Math.max(260, slotSize.h - (isFullscreen ? 2 : 4));
     const scaleW = availW / Math.max(640, naturalBookSize.w);
     const scaleH = availH / Math.max(360, naturalBookSize.h);
-    const maxAllowed = isFullscreen ? 1.12 : 1.04;
+    const maxAllowed = isFullscreen ? 1.24 : 1.04;
     const raw = Math.max(0.4, Math.min(maxAllowed, Math.min(scaleW, scaleH)));
     return Math.round(raw * 1000) / 1000;
   }, [fitToScreen, zoom, isPaperback, slotSize.w, slotSize.h, naturalBookSize.w, naturalBookSize.h, isFullscreen]);
@@ -398,23 +402,36 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   const fabricOffset = effectiveNavMap.fabricOffset;
 
   const getSpreadLabel = (page: number): string => {
-    if (page === 0) return 'P.01 · Cover & CM / OEM / ODM Overview';
-    if (page === 1) return 'P.02 · Table of Contents & Directory';
+    if (page === 0) {
+      return isVi
+        ? 'P.01 · Bìa & Tổng Quan CM / OEM / ODM'
+        : 'P.01 · Cover & CM / OEM / ODM Overview';
+    }
+    if (page === 1) {
+      return isVi ? 'P.02 · Mục Lục & Danh Mục Thiết Kế' : 'P.02 · Table of Contents & Directory';
+    }
     if (page >= productOffset && page < productOffset + orderedGarments.length) {
       const item = orderedGarments[page - productOffset];
-      const title = isWorkbench ? item.title : displayBuyerProductTitle(item.title);
+      const locTitle = getLocalizedGarmentCopy(item, lang).title;
+      const title = isWorkbench ? locTitle : displayBuyerProductTitle(locTitle);
       return `P.${String(page + 1).padStart(2, '0')} · ${item.sku} — ${title}`;
     }
     if (page >= fabricOffset && page < fabricOffset + swatchSpreadCount) {
       const program = swatchPrograms[page - fabricOffset];
-      return `P.${String(page + 1).padStart(2, '0')} · Fabric ${program?.fabricCode ?? ''} (${page - fabricOffset + 1}/${swatchSpreadCount})`;
+      return `P.${String(page + 1).padStart(2, '0')} · ${isVi ? 'Vải' : 'Fabric'} ${program?.fabricCode ?? ''} (${page - fabricOffset + 1}/${swatchSpreadCount})`;
     }
     if (page === totalSpreads - 2) {
-      return `P.${String(totalSpreads - 1).padStart(2, '0')} · Women's & Men's Size Charts`;
+      return isVi
+        ? `P.${String(totalSpreads - 1).padStart(2, '0')} · Bảng Size Nữ & Nam`
+        : `P.${String(totalSpreads - 1).padStart(2, '0')} · Women's & Men's Size Charts`;
     }
     return isWorkbench
-      ? `P.${String(totalSpreads).padStart(2, '0')} · Studio Specs & Thank You`
-      : `P.${String(totalSpreads).padStart(2, '0')} · Thank You & Contact Us`;
+      ? isVi
+        ? `P.${String(totalSpreads).padStart(2, '0')} · Thông Số Studio & Lời Cảm Ơn`
+        : `P.${String(totalSpreads).padStart(2, '0')} · Studio Specs & Thank You`
+      : isVi
+        ? `P.${String(totalSpreads).padStart(2, '0')} · Lời Cảm Ơn & Liên Hệ`
+        : `P.${String(totalSpreads).padStart(2, '0')} · Thank You & Contact Us`;
   };
 
   const activeProduct =
@@ -546,7 +563,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         onOpenPrintPdf={() =>
           activeProduct ? onExportCurrentPdf(activeProduct.index) : onOpenFullPrintModal()
         }
-        printPdfLabel={activeProduct ? `Print ${activeProduct.sku}` : 'Print PDF'}
+        printPdfLabel={
+          activeProduct
+            ? isVi
+              ? `In ${activeProduct.sku}`
+              : `Print ${activeProduct.sku}`
+            : isVi
+              ? 'In PDF'
+              : 'Print PDF'
+        }
         initialSide={mobileSide}
         onSideChange={onMobileSideChange}
         onCopyShareLink={onCopyShareLink}
@@ -562,12 +587,12 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         className="inline-flex items-center gap-1.5 border border-[#D4CFC3] bg-[#FAF8F3] px-3 py-1.5 font-medium text-[#22201C] transition-colors hover:border-[#22201C] whitespace-nowrap cursor-pointer"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Previous Page</span>
+        <span>{isVi ? 'Trang Trước' : 'Previous Page'}</span>
       </button>
 
       <div className="min-w-0 flex-1 text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#6B675E] tabular-nums">
-          Folio {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}
+          {isVi ? 'Trang' : 'Folio'} {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}
         </p>
         <p className="mt-0.5 truncate font-serif text-sm italic text-[#2D2B27]">
           {getSpreadLabel(bookPage)}
@@ -585,7 +610,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
           }`}
         >
           <Scan className="h-3 w-3" />
-          <span>{fitToScreen && zoom === 1 ? 'Fit' : '100%'}</span>
+          <span>{fitToScreen && zoom === 1 ? (isVi ? 'Vừa Khung' : 'Fit') : '100%'}</span>
         </button>
 
         <button
@@ -594,7 +619,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
           className="inline-flex items-center gap-1.5 border border-[#D4CFC3] bg-[#FAF8F3] px-2.5 py-1.5 text-[11px] font-medium text-[#22201C] transition-colors hover:border-[#22201C] whitespace-nowrap cursor-pointer"
         >
           {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
-          <span>{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
+          <span>{isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit Full') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}</span>
         </button>
 
         <button
@@ -602,7 +627,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
           onClick={() => onRequestTurn('next')}
           className="inline-flex items-center gap-1.5 border border-[#D4CFC3] bg-[#FAF8F3] px-3 py-1.5 font-medium text-[#22201C] transition-colors hover:border-[#22201C] whitespace-nowrap cursor-pointer"
         >
-          <span>Next Page</span>
+          <span>{isVi ? 'Trang Sau' : 'Next Page'}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -622,12 +647,12 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 className="inline-flex items-center gap-1.5 border border-[#E5E5E5] bg-white px-3 py-1.5 font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] whitespace-nowrap cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Prev</span>
+                <span>{isVi ? 'Trước' : 'Prev'}</span>
               </button>
 
               <label className="flex items-center gap-2 font-mono text-xs text-[#0A0A0A]">
                 <BookOpen className="h-3.5 w-3.5 text-[var(--metallic-strong)]" />
-                <span className="sr-only">Jump to catalogue spread</span>
+                <span className="sr-only">{isVi ? 'Chuyển đến trang đôi' : 'Jump to catalogue spread'}</span>
                 <select
                   value={bookPage}
                   onChange={(e) => {
@@ -655,7 +680,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 }}
                 className="inline-flex items-center gap-1.5 border border-[#E5E5E5] bg-white px-3 py-1.5 font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] whitespace-nowrap cursor-pointer"
               >
-                <span>Next</span>
+                <span>{isVi ? 'Sau' : 'Next'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </>
@@ -664,7 +689,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
           {isBuyer && onChangeBuyerViewStyle && (
             <div
               role="group"
-              aria-label="Web Edition view layout"
+              aria-label={isVi ? 'Bố cục Ấn bản Web' : 'Web Edition view layout'}
               className="inline-flex items-center border border-[#DCDAD3] bg-white p-0.5"
             >
               <button
@@ -678,7 +703,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 }`}
               >
                 <BookOpen className="h-3 w-3" />
-                <span>2-Page Book</span>
+                <span>{isVi ? 'Sách 2 Trang' : '2-Page Book'}</span>
               </button>
               <button
                 type="button"
@@ -700,7 +725,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 }`}
               >
                 <LayoutGrid className="h-3 w-3" />
-                <span>Focus Card</span>
+                <span>{isVi ? 'Thẻ Chi Tiết' : 'Focus Card'}</span>
               </button>
             </div>
           )}
@@ -718,7 +743,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               }`}
             >
               <Grid className="h-3 w-3" />
-              <span>{thumbnailView ? 'Close Grid' : 'Thumbnails'}</span>
+              <span>
+                {thumbnailView
+                  ? isVi
+                    ? 'Đóng Lưới'
+                    : 'Close Grid'
+                  : isVi
+                    ? 'Lưới Trang'
+                    : 'Thumbnails'}
+              </span>
             </button>
           )}
 
@@ -727,7 +760,11 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               <button
                 type="button"
                 onClick={onToggleSafeZones}
-                title="Toggle print safe-zone and inner binding gutter guides"
+                title={
+                  isVi
+                    ? 'Bật/tắt đường căn lề in và gáy sách'
+                    : 'Toggle print safe-zone and inner binding gutter guides'
+                }
                 className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   showSafeZones
                     ? 'border-[#0A0A0A] bg-[#FAFAFA] text-[#0A0A0A]'
@@ -735,13 +772,17 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 }`}
               >
                 <Ruler className="h-3 w-3" />
-                <span>Gutter Guides</span>
+                <span>{isVi ? 'Đường Căn Lề' : 'Gutter Guides'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onToggleEditMode}
-                title="Click plates to replace images instead of inspecting"
+                title={
+                  isVi
+                    ? 'Nhấn vào khung ảnh để thay ảnh thay vì phóng to'
+                    : 'Click plates to replace images instead of inspecting'
+                }
                 className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   editMode
                     ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
@@ -749,19 +790,35 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 }`}
               >
                 <Replace className="h-3 w-3" />
-                <span>{editMode ? 'Replace: On' : 'Replace'}</span>
+                <span>
+                  {editMode
+                    ? isVi
+                      ? 'Thay Ảnh: Bật'
+                      : 'Replace: On'
+                    : isVi
+                      ? 'Thay Ảnh'
+                      : 'Replace'}
+                </span>
               </button>
 
               {onOpenCropPresetModal && (
                 <button
                   type="button"
                   onClick={onOpenCropPresetModal}
-                  title="Import or export crop, pan, and zoom values"
+                  title={
+                    isVi
+                      ? 'Nhập hoặc xuất thông số cắt, dịch chuyển và thu phóng ảnh'
+                      : 'Import or export crop, pan, and zoom values'
+                  }
                   className="inline-flex items-center gap-1.5 border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#404040] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] whitespace-nowrap cursor-pointer"
                 >
                   <Crop className="h-3 w-3" />
                   <span className="tabular-nums">
-                    {customFramingCount > 0 ? `Crops I/O (${customFramingCount})` : 'Crops I/O'}
+                    {customFramingCount > 0
+                      ? `${isVi ? 'Cắt Khung I/O' : 'Crops I/O'} (${customFramingCount})`
+                      : isVi
+                        ? 'Cắt Khung I/O'
+                        : 'Crops I/O'}
                   </span>
                 </button>
               )}
@@ -773,20 +830,28 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               <button
                 type="button"
                 onClick={toggleFitMode}
-                title={fitToScreen && zoom === 1 ? 'Switch to full 100% scrollable reading scale' : 'Auto-fit spread inside screen'}
+                title={
+                  fitToScreen && zoom === 1
+                    ? isVi
+                      ? 'Chuyển sang tỷ lệ đọc 100% có thể cuộn'
+                      : 'Switch to full 100% scrollable reading scale'
+                    : isVi
+                      ? 'Tự động thu vừa trang đôi trong màn hình'
+                      : 'Auto-fit spread inside screen'
+                }
                 className={`border-r border-[#EFEFEF] px-2 py-1 text-[10.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   fitToScreen && zoom === 1
                     ? 'bg-[#0A0A0A] text-white'
                     : 'text-[#404040] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]'
                 }`}
               >
-                Fit
+                {isVi ? 'Vừa Khung' : 'Fit'}
               </button>
               <button
                 type="button"
                 onClick={() => stepZoom(-1)}
                 disabled={!fitToScreen && zoom <= ZOOM_STEPS[0]}
-                aria-label="Zoom out"
+                aria-label={isVi ? 'Thu nhỏ' : 'Zoom out'}
                 className="p-1.5 text-[#404040] hover:text-[#0A0A0A] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
@@ -797,7 +862,11 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                   setFitToScreen(false);
                   setZoom(1);
                 }}
-                title="View at native 100% crisp scale (scroll vertically to read details)"
+                title={
+                  isVi
+                    ? 'Xem ở tỷ lệ 100% sắc nét (cuộn dọc để đọc chi tiết)'
+                    : 'View at native 100% crisp scale (scroll vertically to read details)'
+                }
                 className={`border-x border-[#EFEFEF] px-2 py-1 font-mono text-[11px] tabular-nums cursor-pointer ${
                   !fitToScreen && zoom === 1
                     ? 'bg-[#F5F4F0] font-semibold text-[#0A0A0A]'
@@ -812,7 +881,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 type="button"
                 onClick={() => stepZoom(1)}
                 disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-                aria-label="Zoom in"
+                aria-label={isVi ? 'Phóng to' : 'Zoom in'}
                 className="p-1.5 text-[#404040] hover:text-[#0A0A0A] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
@@ -824,8 +893,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                     setZoom(1);
                     setFitToScreen(true);
                   }}
-                  title="Reset to Fit Screen"
-                  aria-label="Reset zoom to Fit Screen"
+                  title={isVi ? 'Đặt lại vừa màn hình' : 'Reset to Fit Screen'}
+                  aria-label={isVi ? 'Đặt lại thu phóng vừa màn hình' : 'Reset zoom to Fit Screen'}
                   className="border-l border-[#EFEFEF] p-1.5 text-[#525252] hover:text-[#0A0A0A] cursor-pointer"
                 >
                   <Maximize2 className="h-3 w-3" />
@@ -838,7 +907,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              title={isFullscreen ? 'Exit Fullscreen (Esc / F)' : 'Enter Fullscreen view (F)'}
+              title={
+                isFullscreen
+                  ? isVi
+                    ? 'Thoát toàn màn hình (Esc / F)'
+                    : 'Exit Fullscreen (Esc / F)'
+                  : isVi
+                    ? 'Xem toàn màn hình (F)'
+                    : 'Enter Fullscreen view (F)'
+              }
               className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 isFullscreen
                   ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
@@ -846,7 +923,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               }`}
             >
               {isFullscreen ? <Minimize className="h-3 w-3" /> : <Maximize className="h-3 w-3" />}
-              <span>{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
+              <span>
+                {isFullscreen
+                  ? isVi
+                    ? 'Thu Nhỏ'
+                    : 'Exit Full'
+                  : isVi
+                    ? 'Toàn Màn Hình'
+                    : 'Fullscreen'}
+              </span>
             </button>
           )}
 
@@ -858,7 +943,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             className="inline-flex items-center gap-1.5 border border-[#0A0A0A] bg-white px-3 py-1.5 text-[11px] font-medium text-[#0A0A0A] transition-colors hover:bg-[#0A0A0A] hover:text-white whitespace-nowrap cursor-pointer"
           >
             <Printer className="h-3 w-3" />
-            <span>{activeProduct ? `Print ${activeProduct.sku}` : 'Print PDF'}</span>
+            <span>
+              {activeProduct
+                ? isVi
+                  ? `In ${activeProduct.sku}`
+                  : `Print ${activeProduct.sku}`
+                : isVi
+                  ? 'In PDF'
+                  : 'Print PDF'}
+            </span>
           </button>
 
           {isWorkbench && !isToolbarDocked && (
@@ -866,7 +959,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               type="button"
               onClick={() => setTopControlsPinned((v) => !v)}
               aria-pressed={topControlsPinned}
-              title={topControlsPinned ? 'Unpin toolbar (auto-fade)' : 'Pin toolbar visible'}
+              title={
+                topControlsPinned
+                  ? isVi
+                    ? 'Bỏ ghim thanh công cụ (tự ẩn)'
+                    : 'Unpin toolbar (auto-fade)'
+                  : isVi
+                    ? 'Ghim thanh công cụ luôn hiển thị'
+                    : 'Pin toolbar visible'
+              }
               className={`inline-flex items-center gap-1 border px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 topControlsPinned
                   ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
@@ -874,7 +975,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               }`}
             >
               {topControlsPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
-              <span className="hidden xl:inline">{topControlsPinned ? 'Unpin' : 'Pin'}</span>
+              <span className="hidden xl:inline">
+                {topControlsPinned ? (isVi ? 'Bỏ Ghim' : 'Unpin') : isVi ? 'Ghim' : 'Pin'}
+              </span>
             </button>
           )}
         </div>
@@ -928,13 +1031,21 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
       <section
         aria-label={
           isPaperback
-            ? 'Print Edition catalogue preview'
+            ? isVi
+              ? 'Xem trước Ấn bản In'
+              : 'Print Edition catalogue preview'
             : isBuyer
-              ? 'Web Edition digital catalogue'
-              : 'Studio page-curl catalogue'
+              ? isVi
+                ? 'Catalogue điện tử Ấn bản Web'
+                : 'Web Edition digital catalogue'
+              : isVi
+                ? 'Sách lật Studio'
+                : 'Studio page-curl catalogue'
         }
-        className={`relative mx-auto flex w-full max-w-[1620px] flex-1 min-h-0 flex-col justify-between px-2 sm:px-3 lg:px-5 ${
-          isToolbarDocked ? 'py-3 lg:py-4' : 'pt-1 pb-1.5'
+        className={`relative mx-auto flex w-full flex-1 min-h-0 flex-col justify-between ${
+          isFullscreen ? 'max-w-[1840px] px-1.5 sm:px-2.5 lg:px-3' : 'max-w-[1620px] px-2 sm:px-3 lg:px-5'
+        } ${
+          isToolbarDocked ? 'py-3 lg:py-4' : isFullscreen ? 'pt-0.5 pb-0.5' : 'pt-1 pb-1.5'
         }`}
       >
         {/* ====================================================================
@@ -954,8 +1065,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 <button
                   type="button"
                   onClick={revealTopControls}
-                  title="Hover or click to open menu"
-                  aria-label="Open top catalogue menu"
+                  title={isVi ? 'Di chuột hoặc nhấn để mở thanh điều khiển' : 'Hover or click to open menu'}
+                  aria-label={isVi ? 'Mở menu điều khiển phía trên' : 'Open top catalogue menu'}
                   className={`flex h-6 w-6 items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 shadow-sm cursor-pointer ${
                     isPaperback
                       ? 'border-[#D4CFC3] bg-[#FAF8F3]/90 text-[#4A4740] hover:border-[#22201C] hover:text-[#22201C]'
@@ -973,8 +1084,12 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyLinkClick}
-                    title="Copy direct share link to this exact style / spread"
-                    aria-label="Copy share link"
+                    title={
+                      isVi
+                        ? 'Sao chép liên kết trực tiếp đến trang này'
+                        : 'Copy direct share link to this exact style / spread'
+                    }
+                    aria-label={isVi ? 'Sao chép liên kết chia sẻ' : 'Copy share link'}
                     className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                       linkCopied
                         ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
@@ -982,7 +1097,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                     }`}
                   >
                     {linkCopied ? <Check className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
-                    <span className="hidden xl:inline">{linkCopied ? 'Copied' : 'Share'}</span>
+                    <span className="hidden xl:inline">
+                      {linkCopied ? (isVi ? 'Đã Chép' : 'Copied') : isVi ? 'Chia Sẻ' : 'Share'}
+                    </span>
                   </button>
                 )}
 
@@ -991,8 +1108,12 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                   onClick={toggleFitMode}
                   title={
                     fitToScreen && zoom === 1
-                      ? 'Fitted to screen — click to inspect at 100% native scale'
-                      : 'Click to auto-fit spread inside screen'
+                      ? isVi
+                        ? 'Đang thu vừa màn hình — nhấn để xem tỷ lệ 100% nguyên bản'
+                        : 'Fitted to screen — click to inspect at 100% native scale'
+                      : isVi
+                        ? 'Nhấn để tự động thu vừa trang đôi vào màn hình'
+                        : 'Click to auto-fit spread inside screen'
                   }
                   className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                     fitToScreen && zoom === 1
@@ -1005,7 +1126,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                   <Scan className="h-3 w-3" />
                   <span className="tabular-nums">
                     {fitToScreen && zoom === 1
-                      ? `Fit ${Math.round(computedFitScale * 100)}%`
+                      ? `${isVi ? 'Vừa' : 'Fit'} ${Math.round(computedFitScale * 100)}%`
                       : `${Math.round(zoom * 100)}%`}
                   </span>
                 </button>
@@ -1013,8 +1134,24 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 <button
                   type="button"
                   onClick={() => void toggleFullscreen()}
-                  title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Fullscreen View (F)'}
-                  aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+                  title={
+                    isFullscreen
+                      ? isVi
+                        ? 'Thu nhỏ (Esc)'
+                        : 'Exit Fullscreen (Esc)'
+                      : isVi
+                        ? 'Toàn Màn Hình (F)'
+                        : 'Fullscreen View (F)'
+                  }
+                  aria-label={
+                    isFullscreen
+                      ? isVi
+                        ? 'Thoát toàn màn hình'
+                        : 'Exit Fullscreen'
+                      : isVi
+                        ? 'Vào chế độ toàn màn hình'
+                        : 'Enter Fullscreen'
+                  }
                   className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                     isFullscreen
                       ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
@@ -1024,7 +1161,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                   }`}
                 >
                   {isFullscreen ? <Minimize className="h-3 w-3" /> : <Maximize className="h-3 w-3" />}
-                  <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+                  <span className="hidden sm:inline">
+                    {isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
+                  </span>
                 </button>
               </div>
             )}
@@ -1099,10 +1238,14 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-3">
               <div>
                 <h2 className="font-sans text-lg font-semibold tracking-tight text-[#0A0A0A]">
-                  All {totalSpreads} Two-Page Landscape Spreads
+                  {isVi
+                    ? `Toàn Bộ ${totalSpreads} Trang Đôi Khổ Ngang`
+                    : `All ${totalSpreads} Two-Page Landscape Spreads`}
                 </h2>
                 <p className="text-xs text-[#525252]">
-                  Select any spread thumbnail (Verso | Spine | Recto) to jump directly in the flipbook.
+                  {isVi
+                    ? 'Chọn bất kỳ trang thu nhỏ nào (Trái | Gáy | Phải) để mở trực tiếp trong sách lật.'
+                    : 'Select any spread thumbnail (Verso | Spine | Recto) to jump directly in the flipbook.'}
                 </p>
               </div>
               <button
@@ -1110,7 +1253,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 onClick={() => setThumbnailView(false)}
                 className="border border-[#0A0A0A] bg-[#0A0A0A] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
               >
-                Return to Flipbook
+                {isVi ? 'Quay Lại Sách Lật' : 'Return to Flipbook'}
               </button>
             </div>
 
@@ -1152,7 +1295,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             DREAM TOMORROW
                           </span>
                         ) : i === 1 ? (
-                          <span className="font-mono text-[8px] text-[#525252]">TOC · MEN</span>
+                          <span className="font-mono text-[8px] text-[#525252]">
+                            {isVi ? 'MỤC LỤC · NAM' : 'TOC · MEN'}
+                          </span>
                         ) : isSwatch ? (
                           swatchHero ? (
                             <img
@@ -1163,7 +1308,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             />
                           ) : (
                             <span className="font-mono text-[8px] text-[#525252]">
-                              {swatchProgram?.fabricCode ?? 'FABRIC'}
+                              {swatchProgram?.fabricCode ?? (isVi ? 'VẢI' : 'FABRIC')}
                             </span>
                           )
                         ) : product ? (
@@ -1180,9 +1325,16 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             </span>
                           )
                         ) : i === totalSpreads - 2 ? (
-                          <span className="font-mono text-[8px] text-[#525252]">WOMEN SIZE</span>
+                          <span className="font-mono text-[8px] text-[#525252]">
+                            {isVi ? 'SIZE NỮ' : 'WOMEN SIZE'}
+                          </span>
                         ) : (
-                          <span className="font-mono text-[8px] text-[#525252]">COLOPHON</span>
+                          <img
+                            src={CLOSING_ATELIER_ILLUSTRATION}
+                            alt={isVi ? 'Trang kết Atelier' : 'Closing Atelier Colophon'}
+                            loading="lazy"
+                            className="h-full w-full scale-[1.12] object-cover"
+                          />
                         )}
                       </div>
 
@@ -1203,7 +1355,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             />
                           )
                         ) : i === 1 ? (
-                          <span className="font-mono text-[8px] text-[#525252]">INDEX · WOMEN</span>
+                          <span className="font-mono text-[8px] text-[#525252]">
+                            {isVi ? 'DANH MỤC · NỮ' : 'INDEX · WOMEN'}
+                          </span>
                         ) : isSwatch ? (
                           colorImage ? (
                             <img
@@ -1214,7 +1368,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             />
                           ) : (
                             <span className="font-mono text-[8px] text-[#737373]">
-                              {swatchProgram?.factoryColors.length ?? 0} COLORWAYS
+                              {swatchProgram?.factoryColors.length ?? 0} {isVi ? 'MÀU' : 'COLORWAYS'}
                             </span>
                           )
                         ) : product ? (
@@ -1227,47 +1381,70 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             <div className="h-1 w-1/2 bg-[#EFEFEF]" />
                           </div>
                         ) : i === totalSpreads - 2 ? (
-                          <span className="font-mono text-[8px] text-[#525252]">MEN SIZE</span>
+                          <span className="font-mono text-[8px] text-[#525252]">
+                            {isVi ? 'SIZE NAM' : 'MEN SIZE'}
+                          </span>
                         ) : (
-                          <span className="font-mono text-[8px] text-[#525252]">THANK YOU</span>
+                          <span className="font-mono text-[8px] text-[#525252]">
+                            {isVi ? 'CẢM ƠN' : 'THANK YOU'}
+                          </span>
                         )}
                       </div>
                     </div>
 
                     <div className="mt-2 flex items-baseline justify-between gap-1">
                       <span className="font-mono text-[10px] font-semibold text-[#0A0A0A] tabular-nums">
-                        Sp. {String(i + 1).padStart(2, '0')}
+                        {isVi ? 'Tr.' : 'Sp.'} {String(i + 1).padStart(2, '0')}
                       </span>
                       <span className="truncate font-mono text-[9.5px] text-[#737373]">
                         {product
                           ? product.sku
                           : i === 0
-                            ? 'COVER'
+                            ? isVi
+                              ? 'BÌA'
+                              : 'COVER'
                             : i === 1
-                              ? 'TOC'
+                              ? isVi
+                                ? 'MỤC LỤC'
+                                : 'TOC'
                               : isSwatch
-                                ? swatchProgram?.fabricCode ?? 'FABRIC'
+                                ? swatchProgram?.fabricCode ?? (isVi ? 'VẢI' : 'FABRIC')
                                 : i === totalSpreads - 2
                                   ? 'SIZE'
-                                  : 'END'}
+                                  : isVi
+                                    ? 'CUỐI'
+                                    : 'END'}
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-[10.5px] text-[#404040]">
                       {product
-                        ? isWorkbench
-                          ? product.title
-                          : displayBuyerProductTitle(product.title)
+                        ? (() => {
+                            const locTitle = getLocalizedGarmentCopy(product, lang).title;
+                            return isWorkbench ? locTitle : displayBuyerProductTitle(locTitle);
+                          })()
                         : i === 0
-                          ? 'Brand & CM/OEM/ODM'
+                          ? isVi
+                            ? 'Thương Hiệu & CM/OEM/ODM'
+                            : 'Brand & CM/OEM/ODM'
                           : i === 1
-                            ? 'Style Directory'
+                            ? isVi
+                              ? 'Danh Mục Thiết Kế'
+                              : 'Style Directory'
                             : isSwatch
-                              ? `${swatchProgram?.factoryColors.length ?? 0} colorways · 1 fabric family`
+                              ? isVi
+                                ? `${swatchProgram?.factoryColors.length ?? 0} màu sắc · 1 dòng vải`
+                                : `${swatchProgram?.factoryColors.length ?? 0} colorways · 1 fabric family`
                               : i === totalSpreads - 2
-                                ? "Women's & Men's Size Charts"
+                                ? isVi
+                                  ? 'Bảng Size Nữ & Nam'
+                                  : "Women's & Men's Size Charts"
                                 : isWorkbench
-                                  ? 'Studio Specs & Thank You'
-                                  : 'Thank You & Contact Us'}
+                                  ? isVi
+                                    ? 'Thông Số Studio & Lời Cảm Ơn'
+                                    : 'Studio Specs & Thank You'
+                                  : isVi
+                                    ? 'Lời Cảm Ơn & Liên Hệ'
+                                    : 'Thank You & Contact Us'}
                     </p>
                   </button>
                 );
@@ -1286,7 +1463,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             {/* Left Side Turn Trigger */}
             <button
               type="button"
-              aria-label="Previous spread"
+              aria-label={isVi ? 'Trang đôi trước' : 'Previous spread'}
               disabled={bookPage <= 0}
               onClick={() => onRequestTurn('prev')}
               className={`mr-1 hidden h-10 w-7 shrink-0 items-center justify-center border transition-all lg:inline-flex ${
@@ -1331,7 +1508,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             {/* Right Side Turn Trigger */}
             <button
               type="button"
-              aria-label="Next spread"
+              aria-label={isVi ? 'Trang đôi tiếp theo' : 'Next spread'}
               disabled={bookPage >= totalSpreads - 1}
               onClick={() => onRequestTurn('next')}
               className={`ml-1 hidden h-10 w-7 shrink-0 items-center justify-center border transition-all lg:inline-flex ${
@@ -1360,6 +1537,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               spreadLabel={getSpreadLabel(bookPage)}
               paperback={isPaperback}
               demoMode={demoMode}
+              compact={isFullscreen}
               onToggleDemoMode={!isPaperback ? onToggleDemoMode : undefined}
               onSelectSpread={(page) => {
                 setThumbnailView(false);

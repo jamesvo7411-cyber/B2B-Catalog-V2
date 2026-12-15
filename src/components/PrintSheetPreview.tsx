@@ -9,7 +9,7 @@ import type {
 import { imageCropStyle } from '../utils/media';
 import { RunningHeader } from './CatalogueNavigation';
 import { SizeRunChips } from './SizeRunChips';
-import { SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
+import { ColophonLeafBody, SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
 import { getFactoryFabricColors, getSwatchDisplayScale } from '../data/factoryFabricColors';
 import { getMeasuredSwatchColor } from '../data/measuredSwatchColors';
 import {
@@ -44,6 +44,19 @@ import {
   buildFabricSwatchPrograms,
   getColorSwatchHex,
 } from '../data/garments';
+import { useLanguage } from '../i18n/LanguageContext';
+import {
+  CATALOGUE_META_VI,
+  PILLARS_VI,
+  translateCategory,
+  translateColorName,
+  translateComposition,
+  translateFabricFamilyName,
+  translateGender,
+  translateSlotBadgeLabel,
+  translateStretchProfile,
+} from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 interface PrintSheetPreviewProps {
   garments: GarmentItem[];
@@ -107,8 +120,18 @@ const PrintPlateBox: React.FC<{
   overlayMode = 'gradient',
   lazyLoad = false,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
   const [useFallback, setUseFallback] = React.useState(false);
   const [imgError, setImgError] = React.useState(false);
+
+  const stageLabelText = isVi
+    ? slot.stage === 'studio-final'
+      ? 'Ảnh Studio'
+      : slot.stage === 'ai-concept'
+        ? 'Ảnh Ý Tưởng'
+        : 'Trống'
+    : STAGE_LABELS[slot.stage];
 
   React.useEffect(() => {
     setUseFallback(false);
@@ -201,7 +224,7 @@ const PrintPlateBox: React.FC<{
       {overlayMode !== 'card' && overlayMode !== 'tag' && (
         <div className="mt-1 flex items-baseline justify-between gap-2 text-[10px]">
           <span className="font-serif italic text-[#24231F] truncate">{slot.caption}</span>
-          <span className="font-mono text-[9px] text-[#55534E] shrink-0">{STAGE_LABELS[slot.stage]}</span>
+          <span className="font-mono text-[9px] text-[#55534E] shrink-0">{stageLabelText}</span>
         </div>
       )}
     </div>
@@ -220,6 +243,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
   onUpdateConfig,
   onTriggerPrint,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+  const activeMeta = isVi ? CATALOGUE_META_VI : meta;
+  const pillars = isVi ? PILLARS_VI : CM_OEM_ODM_PILLARS;
   const isLandscape = config.orientation === 'landscape';
   const showCoverAndIndex = config.includeCover && config.scope !== 'current';
   const showIndex = config.includeIndex && config.scope !== 'current';
@@ -285,13 +312,19 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         <div className="no-print mb-10 flex flex-col justify-between gap-6 border-b border-[#E5E5E5] pb-8 lg:flex-row lg:items-end">
           <div>
             <p className="font-mono text-xs tracking-wider text-[var(--metallic-strong)]">
-              Flat Print-Ready Binding Layout · Zero 3D Transforms
+              {isVi
+                ? 'Bố Cục Dàn Trang Phẳng Chuẩn In · Không Biến Dạng 3D'
+                : 'Flat Print-Ready Binding Layout · Zero 3D Transforms'}
             </p>
             <h1 className="mt-2 font-sans text-3xl font-semibold tracking-tight text-[#0A0A0A] sm:text-4xl">
-              High-Resolution Landscape PDF Export
+              {isVi
+                ? 'Xuất PDF Khổ Ngang Độ Phân Giải Cao'
+                : 'High-Resolution Landscape PDF Export'}
             </h1>
             <p className="mt-2 max-w-[68ch] text-sm text-[#525252]">
-              Flat vector spreads ({totalPages} {totalPages === 1 ? 'sheet' : 'sheets'}) structured with asymmetric Verso/Recto binding gutters ({PRINT_PRODUCTION_SPEC.innerGutterMm}mm spine · {PRINT_PRODUCTION_SPEC.outerMarginMm}mm outer · {PRINT_PRODUCTION_SPEC.bleedMm}mm bleed readiness) for clean PDF output without cut-off elements.
+              {isVi
+                ? `Các trang đôi vector phẳng (${totalPages} tờ in) được thiết kế với lề gáy đối xứng Verso/Recto (gáy ${PRINT_PRODUCTION_SPEC.innerGutterMm}mm · lề ngoài ${PRINT_PRODUCTION_SPEC.outerMarginMm}mm · chừa xén ${PRINT_PRODUCTION_SPEC.bleedMm}mm) đảm bảo bản in sắc nét không mất chi tiết.`
+                : `Flat vector spreads (${totalPages} ${totalPages === 1 ? 'sheet' : 'sheets'}) structured with asymmetric Verso/Recto binding gutters (${PRINT_PRODUCTION_SPEC.innerGutterMm}mm spine · ${PRINT_PRODUCTION_SPEC.outerMarginMm}mm outer · ${PRINT_PRODUCTION_SPEC.bleedMm}mm bleed readiness) for clean PDF output without cut-off elements.`}
             </p>
           </div>
 
@@ -304,7 +337,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   isLandscape ? 'bg-[#0A0A0A] text-white' : 'text-[#525252] hover:text-[#0A0A0A]'
                 }`}
               >
-                A4 Landscape
+                {isVi ? 'A4 Khổ Ngang' : 'A4 Landscape'}
               </button>
               <button
                 type="button"
@@ -313,7 +346,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   !isLandscape ? 'bg-[#0A0A0A] text-white' : 'text-[#525252] hover:text-[#0A0A0A]'
                 }`}
               >
-                A4 Portrait
+                {isVi ? 'A4 Khổ Dọc' : 'A4 Portrait'}
               </button>
             </div>
 
@@ -326,7 +359,8 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   : 'border-[#E5E5E5] text-[#737373]'
               }`}
             >
-              Crop &amp; Spine Marks: {config.showCropMarks ? 'On' : 'Off'}
+              {isVi ? 'Dấu Cắt & Gáy:' : 'Crop & Spine Marks:'}{' '}
+              {config.showCropMarks ? (isVi ? 'Bật' : 'On') : isVi ? 'Tắt' : 'Off'}
             </button>
 
             <button
@@ -339,7 +373,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               }`}
             >
               <Ruler className="h-3 w-3" />
-              <span>Safe Zones: {config.showSafeZones ? 'On' : 'Off'}</span>
+              <span>
+                {isVi ? 'Vùng An Toàn:' : 'Safe Zones:'}{' '}
+                {config.showSafeZones ? (isVi ? 'Bật' : 'On') : isVi ? 'Tắt' : 'Off'}
+              </span>
             </button>
 
             <button
@@ -351,7 +388,8 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   : 'border-[#E5E5E5] text-[#737373]'
               }`}
             >
-              Slot Labels: {config.showBlankGuides ? 'On' : 'Off'}
+              {isVi ? 'Nhãn Khung Ảnh:' : 'Slot Labels:'}{' '}
+              {config.showBlankGuides ? (isVi ? 'Bật' : 'On') : isVi ? 'Tắt' : 'Off'}
             </button>
 
             <button
@@ -360,7 +398,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               className="inline-flex items-center gap-2 bg-[#0A0A0A] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262626] whitespace-nowrap cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print / Save High-Res PDF</span>
+              <span>{isVi ? 'In / Lưu PDF Độ Phân Giải Cao' : 'Print / Save High-Res PDF'}</span>
             </button>
           </div>
         </div>
@@ -386,16 +424,16 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                 )}
                 <RunningHeader
                   sectionId="introduction"
-                  categoryLabel="OVERVIEW"
+                  categoryLabel={isVi ? 'TỔNG QUAN' : 'OVERVIEW'}
                   pageLabel={`P.${String(pageCursor).padStart(2, '0')}A`}
-                  rightContext="CM · OEM · ODM PORTFOLIO"
+                  rightContext={isVi ? 'HỒ SƠ NĂNG LỰC CM · OEM · ODM' : 'CM · OEM · ODM PORTFOLIO'}
                 />
 
                 <div className="my-auto space-y-4 py-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--metallic-strong)]">
-                        B2B Apparel &amp; Textile Portfolio
+                        {isVi ? 'Hồ Sơ Thời Trang & Chất Liệu B2B' : 'B2B Apparel & Textile Portfolio'}
                       </p>
                       <h2 className="mt-1 font-serif text-4xl font-normal tracking-tight text-[#0A0A0A]">
                         Dream Tomorrow
@@ -407,43 +445,48 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       className="h-10 w-auto object-contain"
                     />
                   </div>
-                  <p className="font-mono text-[10.5px] text-[var(--metallic-strong)]">{meta.edition}</p>
+                  <p className="font-mono text-[10.5px] text-[var(--metallic-strong)]">{activeMeta.edition}</p>
                   <div className="h-px w-16 metallic-rule" />
                   <p className="max-w-[54ch] text-xs leading-relaxed text-[#525252]">
-                    {meta.subtitle}
+                    {activeMeta.subtitle}
                   </p>
 
                   <div className="grid grid-cols-3 gap-3 border-t border-[#E5E5E5] pt-3.5 text-[9.5px]">
-                    {CM_OEM_ODM_PILLARS.map((p) => (
-                      <div key={p.code} className="flex flex-col">
-                        <div className="aspect-[4/3] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
-                          <img
-                            src={p.illustration}
-                            alt={`${p.code} — ${p.title}`}
-                            referrerPolicy="no-referrer"
-                            className={`h-full w-full object-cover ${p.cropScaleClass}`}
-                          />
+                    {pillars.map((p, idx) => {
+                      const basePillar = CM_OEM_ODM_PILLARS[idx];
+                      return (
+                        <div key={p.code} className="flex flex-col">
+                          <div className="aspect-[4/3] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
+                            <img
+                              src={basePillar.illustration}
+                              alt={`${p.code} — ${p.title}`}
+                              referrerPolicy="no-referrer"
+                              className={`h-full w-full object-cover ${basePillar.cropScaleClass}`}
+                            />
+                          </div>
+                          <p className="mt-2 font-mono text-[9.5px] font-semibold text-[#0A0A0A]">
+                            {p.index} · {p.code} — {p.title}
+                          </p>
+                          <p className="mt-1 leading-relaxed text-[#525252]">{p.detail}</p>
+                          <p className="mt-1.5 border-t border-[#EFEFEF] pt-1 text-[8.5px] text-[#404040]">
+                            <span className="font-mono uppercase text-[#737373]">
+                              {isVi ? 'Đối tác: ' : 'Client: '}
+                            </span>
+                            {p.buyerSupplies}
+                          </p>
+                          <p className="text-[8.5px] text-[#0A0A0A]">
+                            <span className="font-mono uppercase text-[#737373]">DT: </span>
+                            {p.dtDelivers}
+                          </p>
                         </div>
-                        <p className="mt-2 font-mono text-[9.5px] font-semibold text-[#0A0A0A]">
-                          {p.index} · {p.code} — {p.title}
-                        </p>
-                        <p className="mt-1 leading-relaxed text-[#525252]">{p.detail}</p>
-                        <p className="mt-1.5 border-t border-[#EFEFEF] pt-1 text-[8.5px] text-[#404040]">
-                          <span className="font-mono uppercase text-[#737373]">Client: </span>
-                          {p.buyerSupplies}
-                        </p>
-                        <p className="text-[8.5px] text-[#0A0A0A]">
-                          <span className="font-mono uppercase text-[#737373]">DT: </span>
-                          {p.dtDelivers}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between border-t border-[#E5E5E5] pt-3 font-mono text-[10px] text-[#737373]">
                   <span>{String(pageCursor).padStart(2, '0')}A</span>
-                  <span>{meta.contactEmail}</span>
+                  <span>{activeMeta.contactEmail}</span>
                 </div>
               </div>
 
@@ -457,9 +500,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                 )}
                 <RunningHeader
                   sectionId="introduction"
-                  categoryLabel="COVER PLATE"
+                  categoryLabel={isVi ? 'BÌA TẬP SAN' : 'COVER PLATE'}
                   pageLabel={`P.${String(pageCursor).padStart(2, '0')}B`}
-                  rightContext={`${garments.length} STYLES · ${fabricPrograms.length || 15} FABRICS`}
+                  rightContext={`${garments.length} ${isVi ? 'MẪU' : 'STYLES'} · ${fabricPrograms.length || 15} ${isVi ? 'DÒNG VẢI' : 'FABRICS'}`}
                 />
 
                 <div className="my-auto py-4">
@@ -472,7 +515,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     />
                   </div>
                   <p className="mt-2 text-center font-serif text-xs italic text-[#404040]">
-                    Fig. 00 — Knitwear &amp; Woven Manufacturing Monograph
+                    {isVi
+                      ? 'Fig. 00 — Tập San Sản Xuất Hàng Dệt Kim & Vải Tây'
+                      : 'Fig. 00 — Knitwear & Woven Manufacturing Monograph'}
                   </p>
                 </div>
 
@@ -514,16 +559,16 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="mb-3">
                     <RunningHeader
                       sectionId="introduction"
-                      categoryLabel="TABLE OF CONTENTS"
+                      categoryLabel={isVi ? 'MỤC LỤC' : 'TABLE OF CONTENTS'}
                       pageLabel={`P.${String(pageCursor).padStart(2, '0')}A`}
-                      rightContext={`MEN'S LINE · ${menItems.length}`}
+                      rightContext={`${isVi ? 'DÒNG NAM' : "MEN'S LINE"} · ${menItems.length}`}
                     />
                   </div>
 
                   <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-[#525252]">
                     {CATEGORIES.map((c) => (
                       <span key={c.name}>
-                        {c.numeral}. {c.name} ({c.count})
+                        {c.numeral}. {translateCategory(c.name, lang)} ({c.count})
                       </span>
                     ))}
                   </div>
@@ -531,6 +576,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="divide-y divide-[#EFEFEF] border-t border-b border-[#E5E5E5]">
                     {menItems.map((item) => {
                       const itemPage = pageOffset + garments.findIndex((g) => g.id === item.id) + 1;
+                      const locTitle = getLocalizedGarmentCopy(item, lang).title;
                       return (
                         <div
                           key={item.id}
@@ -540,7 +586,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                             {String(item.index).padStart(2, '0')}
                           </span>
                           <span className="truncate font-medium text-[#171715]">
-                            {config.showBlankGuides ? item.title : displayBuyerProductTitle(item.title)}
+                            {config.showBlankGuides ? locTitle : displayBuyerProductTitle(locTitle)}
                           </span>
                           <span className="shrink-0 font-mono text-[8px] font-normal text-[#9A968E] tabular-nums">
                             {item.sku}
@@ -556,7 +602,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
 
                 <div className="mt-3 flex items-center justify-between border-t border-[#E5E5E5] pt-2.5 font-mono text-[10px] text-[#737373]">
                   <span>{String(pageCursor).padStart(2, '0')}A</span>
-                  <span>DREAM TOMORROW B2B INDEX</span>
+                  <span>{isVi ? 'MỤC LỤC B2B DREAM TOMORROW' : 'DREAM TOMORROW B2B INDEX'}</span>
                 </div>
               </div>
 
@@ -572,15 +618,16 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="mb-3">
                     <RunningHeader
                       sectionId="introduction"
-                      categoryLabel="WOMEN'S DIRECTORY"
+                      categoryLabel={isVi ? 'DANH MỤC NỮ' : "WOMEN'S DIRECTORY"}
                       pageLabel={`P.${String(pageCursor).padStart(2, '0')}B`}
-                      rightContext={`NỮ · ${womenItems.length}`}
+                      rightContext={`${isVi ? 'DÒNG NỮ' : "WOMEN'S LINE"} · ${womenItems.length}`}
                     />
                   </div>
 
                   <div className="divide-y divide-[#EFEFEF] border-t border-b border-[#E5E5E5]">
                     {womenItems.map((item) => {
                       const itemPage = pageOffset + garments.findIndex((g) => g.id === item.id) + 1;
+                      const locTitle = getLocalizedGarmentCopy(item, lang).title;
                       return (
                         <div
                           key={item.id}
@@ -590,7 +637,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                             {String(item.index).padStart(2, '0')}
                           </span>
                           <span className="truncate font-medium text-[#171715]">
-                            {config.showBlankGuides ? item.title : displayBuyerProductTitle(item.title)}
+                            {config.showBlankGuides ? locTitle : displayBuyerProductTitle(locTitle)}
                           </span>
                           <span className="shrink-0 font-mono text-[8px] font-normal text-[#9A968E] tabular-nums">
                             {item.sku}
@@ -606,7 +653,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   {fabricPrograms.length > 0 && (
                     <div className="mt-3 border-t border-[#E5E5E5] pt-2.5">
                       <p className="mb-1.5 font-mono text-[8px] font-semibold uppercase tracking-wider text-[#55534E]">
-                        Fabric Programs ({fabricPrograms.length})
+                        {isVi ? `Danh Mục Vải (${fabricPrograms.length})` : `Fabric Programs (${fabricPrograms.length})`}
                       </p>
                       <div className="grid grid-cols-3 gap-x-3 gap-y-1 text-[8px]">
                         {fabricPrograms.map((prog) => {
@@ -633,7 +680,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-[#E5E5E5] pt-2.5 font-mono text-[10px] text-[#737373] tabular-nums">
-                  <span>{fabricPrograms.length || 15} FABRIC PROGRAMS</span>
+                  <span>
+                    {fabricPrograms.length || 15} {isVi ? 'DÒNG VẢI CHỦ ĐẠO' : 'FABRIC PROGRAMS'}
+                  </span>
                   <span>
                     {String(pageCursor).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
                   </span>
@@ -651,12 +700,15 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         pageCursor += 1;
         const pagePadded = String(pageCursor).padStart(2, '0');
         const sectionId = item.gender === 'Women' ? 'women' : 'men';
+        const locCopy = getLocalizedGarmentCopy(item, lang);
         const fabricSheetNum = fabricPrintPageByCode.get(item.specs.fabricRollRef);
         const fabricPageLabel =
           fabricSheetNum !== undefined
             ? `P.${String(fabricSheetNum).padStart(2, '0')}`
             : undefined;
-        const fabricFamilyName = getFabricFamilyName(item.specs.fabricRollRef);
+        const fabricFamilyName = isVi
+          ? translateFabricFamilyName(item.specs.fabricRollRef, 'vi')
+          : getFabricFamilyName(item.specs.fabricRollRef);
         const colorRefMap = new Map<string, string>();
         getFactoryFabricColors(item.specs.fabricRollRef).forEach((entry) => {
           const refText = entry.reference.trim() || entry.shadeCode.trim();
@@ -675,30 +727,36 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         const studioDetailSlots = [
           {
             key: 'pocket' as const,
-            label: 'Detail 01',
-            hint: item.detailHints?.pocket ?? 'Pocket & trim closeup',
+            label: translateSlotBadgeLabel('Detail 01', lang),
+            hint:
+              locCopy.detailHints?.pocket ??
+              (isVi ? 'Cận cảnh túi & phụ liệu' : 'Pocket & trim closeup'),
           },
           {
             key: 'seam' as const,
-            label: 'Detail 02',
-            hint: item.detailHints?.seam ?? 'Collar & seam closeup',
+            label: translateSlotBadgeLabel('Detail 02', lang),
+            hint:
+              locCopy.detailHints?.seam ??
+              (isVi ? 'Cận cảnh cổ áo & đường may' : 'Collar & seam closeup'),
           },
           {
             key: 'custom' as const,
-            label: 'Detail 03',
-            hint: item.detailHints?.custom ?? 'Fit & construction detail',
+            label: translateSlotBadgeLabel('Detail 03', lang),
+            hint:
+              locCopy.detailHints?.custom ??
+              (isVi ? 'Chi tiết phom dáng & hoàn thiện' : 'Fit & construction detail'),
           },
         ];
         const visibleComposition =
           !hasIncompleteFabricComposition(item.dataFlags) &&
           getBuyerVisibleValue(item.specs.composition)
-            ? displayFabricComposition(item.specs.composition)
+            ? displayFabricComposition(translateComposition(item.specs.composition, lang))
             : '';
         const heroTopLockup = (
           <div className="space-y-2">
             <RunningHeader
               sectionId={sectionId}
-              categoryLabel={item.category}
+              categoryLabel={translateCategory(item.category, lang)}
               pageLabel={`P.${pagePadded}A`}
               rightContext="DREAM TOMORROW"
               overImage={hasHero}
@@ -714,7 +772,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-serif text-[21px] font-normal leading-[1.03] tracking-tight text-[#0A0A0A]">
-                {config.showBlankGuides ? item.title : displayBuyerProductTitle(item.title)}
+                {config.showBlankGuides ? locCopy.title : displayBuyerProductTitle(locCopy.title)}
               </h2>
               <span className="shrink-0 font-mono text-[9.5px] font-semibold tracking-[0.14em] text-[#2B2926] tabular-nums">
                 {item.sku}
@@ -751,7 +809,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="flex h-full flex-1 flex-col">
                     <PrintPlateBox
                       slot={item.media.hero}
-                      label="Primary image"
+                      label={translateSlotBadgeLabel('Primary image', lang)}
                       aspectClass="h-full w-full flex-1"
                       fullHeight
                       showBlankGuides={config.showBlankGuides}
@@ -771,7 +829,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     {heroTopLockup}
                     <div className="my-auto py-6 text-center">
                       <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#77756F]">
-                        Studio Hero Photography Pending
+                        {isVi ? 'Đang cập nhật ảnh studio' : 'Studio Hero Photography Pending'}
                       </p>
                       <p className="mt-1 font-serif text-base italic text-[#55534E]">
                         {item.sku} · {item.specs.fabricRollRef}
@@ -806,7 +864,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     : studioDetailSlots.filter(({ key }) =>
                         Boolean(item.media[key].url || item.media[key].fallbackUrl)
                       );
-                  const printHighlightBullets = filterDesignHighlightBullets(item.keyFeatures);
+                  const printHighlightBullets = filterDesignHighlightBullets(locCopy.keyFeatures);
                   const visibleColorways = config.showBlankGuides
                     ? item.colorways
                     : item.colorways.filter(
@@ -871,8 +929,12 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="truncate font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#111111]">
-                            Fabric {item.specs.fabricRollRef}
-                            {fabricPageLabel ? ` · Library ${fabricPageLabel}` : ''}
+                            {isVi ? 'Vải' : 'Fabric'} {item.specs.fabricRollRef}
+                            {fabricPageLabel
+                              ? isVi
+                                ? ` · Thư viện ${fabricPageLabel}`
+                                : ` · Library ${fabricPageLabel}`
+                              : ''}
                           </span>
                           {millMetrics && (
                             <span className="shrink-0 font-mono text-[8.5px] text-[#55534E] tabular-nums">
@@ -891,7 +953,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                               : 'text-[13.5px] leading-[1.4]'
                           }`}
                         >
-                          {item.specs.stretchFeelNote}
+                          {locCopy.stretchFeelNote}
                         </p>
                       </div>
                     );
@@ -903,8 +965,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                         <div className="h-full min-h-0 w-full overflow-hidden">
                           {renderPrintTile(
                             'swatch',
-                            'Fabric Drape',
-                            `Swatch ${item.specs.fabricRollRef}`
+                            translateSlotBadgeLabel('Fabric Drape', lang),
+                            isVi
+                              ? `Mẫu vải ${item.specs.fabricRollRef}`
+                              : `Swatch ${item.specs.fabricRollRef}`
                           )}
                         </div>
                       ) : (
@@ -1038,8 +1102,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                             <div className="aspect-square max-h-[240px] w-full overflow-hidden">
                               {renderPrintTile(
                                 'swatch',
-                                'Fabric Drape',
-                                `Swatch ${item.specs.fabricRollRef}`
+                                translateSlotBadgeLabel('Fabric Drape', lang),
+                                isVi
+                                  ? `Mẫu vải ${item.specs.fabricRollRef}`
+                                  : `Swatch ${item.specs.fabricRollRef}`
                               )}
                             </div>
                           </div>
@@ -1048,18 +1114,18 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                             <div className="grid shrink-0 grid-cols-2 gap-2 border border-[#E5E3DC] bg-white p-3">
                               <div>
                                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                                  Seam &amp; Silhouette
+                                  {isVi ? 'Đường May & Phom Dáng' : 'Seam & Silhouette'}
                                 </p>
                                 <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
-                                  {item.specs.seamFinish}
+                                  {locCopy.seamFinish}
                                 </p>
                               </div>
                               <div className="border-l border-[#EAE8E2] pl-2.5">
                                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                                  Pocket &amp; Trim Finish
+                                  {isVi ? 'Túi & Phụ Liệu' : 'Pocket & Trim Finish'}
                                 </p>
                                 <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
-                                  {item.specs.pocketConstruction}
+                                  {locCopy.pocketConstruction}
                                 </p>
                               </div>
                             </div>
@@ -1084,8 +1150,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                               <div className="h-[148px] shrink-0 overflow-hidden">
                                 {renderPrintTile(
                                   'swatch',
-                                  'Fabric Drape',
-                                  `Swatch ${item.specs.fabricRollRef}`
+                                  translateSlotBadgeLabel('Fabric Drape', lang),
+                                  isVi
+                                    ? `Mẫu vải ${item.specs.fabricRollRef}`
+                                    : `Swatch ${item.specs.fabricRollRef}`
                                 )}
                               </div>
                             )}
@@ -1111,7 +1179,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     if (visibleColorways.length === 0) {
                       return (
                         <p className="font-mono text-[9px] text-[#55534E]">
-                          Colorways pending sample sign-off
+                          {isVi
+                            ? 'Bảng màu đang chờ duyệt mẫu'
+                            : 'Colorways pending sample sign-off'}
                         </p>
                       );
                     }
@@ -1137,7 +1207,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                                       }
                                 }
                               />
-                              <span className="min-w-0 truncate font-medium">{color}</span>
+                              <span className="min-w-0 truncate font-medium">
+                                {translateColorName(color, lang)}
+                              </span>
                               {refCode && !color.toLowerCase().includes(refCode.toLowerCase()) && (
                                 <span className="shrink-0 font-mono text-[7.5px] font-normal text-[#55534E]">
                                   {refCode}
@@ -1155,7 +1227,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       <div className="mb-2.5 shrink-0">
                         <RunningHeader
                           sectionId={sectionId}
-                          categoryLabel="Details & Material"
+                          categoryLabel={isVi ? 'Chi Tiết & Chất Liệu' : 'Details & Material'}
                           pageLabel={`P.${pagePadded}B`}
                           rightContext={item.sku}
                         />
@@ -1170,18 +1242,18 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                             <div className="grid grid-cols-2 gap-3 border-t border-[#E8E6E0] pt-3">
                               <div>
                                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                                  Seam &amp; Silhouette
+                                  {isVi ? 'Đường May & Phom Dáng' : 'Seam & Silhouette'}
                                 </p>
                                 <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
-                                  {item.specs.seamFinish}
+                                  {locCopy.seamFinish}
                                 </p>
                               </div>
                               <div className="border-l border-[#EAE8E2] pl-2.5">
                                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                                  Pocket &amp; Trim Finish
+                                  {isVi ? 'Túi & Phụ Liệu' : 'Pocket & Trim Finish'}
                                 </p>
                                 <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
-                                  {item.specs.pocketConstruction}
+                                  {locCopy.pocketConstruction}
                                 </p>
                               </div>
                             </div>
@@ -1192,7 +1264,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       <div className="flex shrink-0 flex-col bg-white pt-3">
                         <div className="shrink-0">
                           <p className="font-serif text-[14.5px] italic leading-[1.34] text-[#0A0A0A]">
-                            {item.summary}
+                            {locCopy.summary}
                           </p>
                           {printHighlightBullets.length > 0 && (
                             <ul className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[10.5px] leading-[1.34] text-[#24231F]">
@@ -1224,16 +1296,17 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                               <div className="mb-1.5 flex items-center justify-between gap-2">
                                 <div className="flex items-baseline gap-2">
                                   <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
-                                    Colorways
+                                    {isVi ? 'Bảng Màu' : 'Colorways'}
                                   </p>
                                   <span className="font-mono text-[8.5px] text-[#55534E] tabular-nums">
                                     {visibleColorways.length}{' '}
-                                    {visibleColorways.length === 1 ? 'shade' : 'shades'}
+                                    {isVi ? 'màu' : visibleColorways.length === 1 ? 'shade' : 'shades'}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <span className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.11em] text-[#4E4C47]">
-                                    Sizes · {item.gender}
+                                    {isVi ? 'Size · ' : 'Sizes · '}
+                                    {translateGender(item.gender, lang)}
                                   </span>
                                   <SizeRunChips sizeRun={item.specs.sizeRun} size="xs" nowrap />
                                 </div>
@@ -1245,11 +1318,11 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                               <div className="min-w-0">
                                 <div className="mb-1 flex items-baseline justify-between gap-2">
                                   <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
-                                    Colorways
+                                    {isVi ? 'Bảng Màu' : 'Colorways'}
                                   </p>
                                   <span className="font-mono text-[8.5px] text-[#55534E] tabular-nums">
                                     {visibleColorways.length}{' '}
-                                    {visibleColorways.length === 1 ? 'shade' : 'shades'}
+                                    {isVi ? 'màu' : visibleColorways.length === 1 ? 'shade' : 'shades'}
                                   </span>
                                 </div>
                                 {renderPrintColorGrid()}
@@ -1258,10 +1331,10 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                               <div className="shrink-0 border-l border-[#E8E6E0] pl-3.5">
                                 <div className="mb-1 flex items-baseline justify-between gap-2">
                                   <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
-                                    Size Run
+                                    {isVi ? 'Dải Size' : 'Size Run'}
                                   </p>
                                   <span className="font-mono text-[8px] text-[#55534E]">
-                                    {item.gender}
+                                    {translateGender(item.gender, lang)}
                                   </span>
                                 </div>
                                 <SizeRunChips sizeRun={item.specs.sizeRun} size="xs" nowrap />
@@ -1293,6 +1366,14 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
             prog.composition,
             prog.stretchFeelNote
           );
+          const localizedStretch = translateStretchProfile(
+            stretchProfile.label,
+            stretchProfile.axisNote,
+            lang
+          );
+          const fabricFamilyName = isVi
+            ? translateFabricFamilyName(prog.fabricCode, 'vi')
+            : getFabricFamilyName(prog.fabricCode);
           const isLegacyFloating = isLegacyFloatingSwatchProgram(prog.fabricCode);
           const chipGridCols = 'grid-cols-2';
 
@@ -1304,7 +1385,11 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     {prog.swatchImageUrl ? (
                       <img
                         src={prog.swatchImageUrl}
-                        alt={`${prog.fabricCode} unretouched swatch`}
+                        alt={
+                          isVi
+                            ? `Mẫu vải thực tế ${prog.fabricCode}`
+                            : `${prog.fabricCode} unretouched swatch`
+                        }
                         loading={!isPrintOnlyPortal && !captureOnly ? 'lazy' : 'eager'}
                         decoding="async"
                         className="h-full w-full object-cover"
@@ -1332,23 +1417,27 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="flex min-w-0 items-baseline justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate whitespace-nowrap text-[7.5px] uppercase tracking-wider text-[#66635C]">
-                        {getFabricFamilyName(prog.fabricCode)}
+                        {fabricFamilyName}
                       </p>
                       <p className="truncate whitespace-nowrap font-serif text-[16px] font-normal leading-tight text-[#0A0A0A]">
                         {prog.fabricCode}
                       </p>
                     </div>
                     <span className="shrink-0 whitespace-nowrap text-[7.5px] uppercase tracking-[0.08em] text-[#55534E]">
-                      {stretchProfile.label}
+                      {localizedStretch.label}
                     </span>
                   </div>
-                  <p className="text-[8.5px] text-[#262626]">{prog.composition}</p>
+                  <p className="text-[8.5px] text-[#262626]">
+                    {translateComposition(prog.composition, lang)}
+                  </p>
                   <p className="text-[#525252] tabular-nums">
-                    GSM: {prog.weightGsm} · Width: {prog.fabricWidth}
-                    {prog.genders.length > 0 ? ` · ${prog.genders.join(' / ')}` : ''}
+                    GSM: {prog.weightGsm} · {isVi ? 'Khổ' : 'Width'}: {prog.fabricWidth}
+                    {prog.genders.length > 0
+                      ? ` · ${prog.genders.map((g) => translateGender(g, lang)).join(' / ')}`
+                      : ''}
                   </p>
                   <p className="text-[8px] text-[#55534E]">
-                    Used By:{' '}
+                    {isVi ? 'Mẫu sử dụng:' : 'Used By:'}{' '}
                     {prog.linkedSkus
                       .map((sku, idx) => {
                         const styleIdx = prog.linkedIndices[idx];
@@ -1371,7 +1460,8 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     measured?.avgHex ?? getColorSwatchHex(fc.colorName) ?? '#D6D4CC';
                   const yarnDark = measured?.yarnDarkHex ?? avgHex;
                   const yarnLight = measured?.yarnLightHex ?? avgHex;
-                  const tcx = formatPantoneOrPending(fc);
+                  const rawTcx = formatPantoneOrPending(fc);
+                  const tcx = isVi && rawTcx === 'TCX pending' ? 'Đang cập nhật TCX' : rawTcx;
                   return (
                     <div
                       key={`${fc.colorName}-${idx}`}
@@ -1394,7 +1484,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           style={{ backgroundColor: yarnLight }}
                         />
                         <span className="min-w-0 truncate whitespace-nowrap font-serif text-[10.5px] leading-tight text-[#171614]">
-                          {fc.colorName}
+                          {translateColorName(fc.colorName, lang)}
                         </span>
                       </div>
                       <span className="shrink-0 font-mono text-[7px] text-[#45423C] tabular-nums">
@@ -1406,7 +1496,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               </div>
               {isLegacyFloating && (
                 <p className="font-mono text-[7px] text-[#6B6861]">
-                  *Legacy studio cloth render (flat scan pending); hex sampled from center fold crop.
+                  {isVi
+                    ? '*Ảnh mẫu vải chụp từ đợt trước (đang cập nhật bản scan phẳng); mã hex lấy mẫu trực tiếp từ nếp vải trung tâm.'
+                    : '*Legacy studio cloth render (flat scan pending); hex sampled from center fold crop.'}
                 </p>
               )}
             </div>
@@ -1432,16 +1524,20 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="mb-2">
                     <RunningHeader
                       sectionId="fabrics"
-                      categoryLabel={`FABRIC LIBRARY ${chunkIdx + 1}/${fabricChunks.length}`}
+                      categoryLabel={`${isVi ? 'THƯ VIỆN VẢI' : 'FABRIC LIBRARY'} ${chunkIdx + 1}/${fabricChunks.length}`}
                       pageLabel={`P.${String(pageCursor).padStart(2, '0')}A`}
-                      rightContext="UNRETOUCHED SCANS"
+                      rightContext={isVi ? 'MẪU VẢI THỰC TẾ' : 'UNRETOUCHED SCANS'}
                     />
                   </div>
                   <div className="divide-y divide-[#E2DFD7]">{leftProgs.map(renderRollRow)}</div>
                 </div>
                 <div className="mt-2 flex items-center justify-between border-t border-[#DCDAD2] pt-2 font-mono text-[8.5px] text-[#6B6861]">
                   <span>{String(pageCursor).padStart(2, '0')}A</span>
-                  <span>MEASURED HEX &amp; YARN TONES · 1:1*</span>
+                  <span>
+                    {isVi
+                      ? 'MÃ HEX & SẮC SỢI ĐO THỰC TẾ · 1:1*'
+                      : 'MEASURED HEX & YARN TONES · 1:1*'}
+                  </span>
                 </div>
               </div>
 
@@ -1456,15 +1552,17 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   <div className="mb-2">
                     <RunningHeader
                       sectionId="fabrics"
-                      categoryLabel="TCX & MILL WIDTHS"
+                      categoryLabel={isVi ? 'MÃ TCX & KHỔ VẢI' : 'TCX & MILL WIDTHS'}
                       pageLabel={`P.${String(pageCursor).padStart(2, '0')}B`}
-                      rightContext="RECTO"
+                      rightContext={isVi ? 'TRANG PHẢI' : 'RECTO'}
                     />
                   </div>
                   <div className="divide-y divide-[#E2DFD7]">{rightProgs.map(renderRollRow)}</div>
                 </div>
                 <div className="mt-2 flex items-center justify-between border-t border-[#DCDAD2] pt-2 font-mono text-[8.5px] text-[#6B6861] tabular-nums">
-                  <span>*UNRETOUCHED MILL SCANS</span>
+                  <span>
+                    {isVi ? '*ẢNH CHỤP VẢI MỘC KHÔNG CHỈNH SỬA' : '*UNRETOUCHED MILL SCANS'}
+                  </span>
                   <span>
                     {String(pageCursor).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
                   </span>
@@ -1486,15 +1584,15 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               <div className={versoSafeCls}>
                 <RunningHeader
                   sectionId="technical"
-                  categoryLabel="WOMEN'S SIZE CHART"
+                  categoryLabel={isVi ? 'BẢNG SIZE NỮ' : "WOMEN'S SIZE CHART"}
                   pageLabel={`P.${sizeChartPagePadded}A`}
-                  rightContext="TOPS & BOTTOMS FIT"
+                  rightContext={isVi ? 'THÔNG SỐ ÁO & QUẦN' : 'TOPS & BOTTOMS FIT'}
                 />
                 <div className="my-3 flex flex-1 flex-col">
                   <SizeChartLeafBody gender="Women" />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
-                  <span>CASUALWEAR FIT GUIDE</span>
+                  <span>{isVi ? 'HƯỚNG DẪN CHỌN SIZE' : 'CASUALWEAR FIT GUIDE'}</span>
                   <span>P.{sizeChartPagePadded}A</span>
                 </div>
               </div>
@@ -1502,15 +1600,15 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               <div className={rectoSafeCls}>
                 <RunningHeader
                   sectionId="technical"
-                  categoryLabel="MEN'S SIZE CHART"
+                  categoryLabel={isVi ? 'BẢNG SIZE NAM' : "MEN'S SIZE CHART"}
                   pageLabel={`P.${sizeChartPagePadded}B`}
-                  rightContext="TOPS & BOTTOMS FIT"
+                  rightContext={isVi ? 'THÔNG SỐ ÁO & QUẦN' : 'TOPS & BOTTOMS FIT'}
                 />
                 <div className="my-3 flex flex-1 flex-col">
                   <SizeChartLeafBody gender="Men" />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
-                  <span>{meta.season}</span>
+                  <span>{activeMeta.season}</span>
                   <span className="text-[#24231F]">
                     {sizeChartPagePadded} / {String(totalPages).padStart(2, '0')}
                   </span>
@@ -1532,21 +1630,12 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               <div className={versoSafeCls}>
                 <RunningHeader
                   sectionId="technical"
-                  categoryLabel="CAPABILITY & COLOPHON"
+                  categoryLabel={isVi ? 'NĂNG LỰC & THÔNG TIN' : 'CAPABILITY & COLOPHON'}
                   pageLabel={`P.${closingPagePadded}A`}
-                  rightContext={meta.edition}
+                  rightContext="CM · OEM · ODM"
                 />
-                <div className="my-4 flex flex-1 flex-col items-center justify-center text-center">
-                  <img src={BRAND_LOGO_PATH} alt="DT" className="h-14 w-auto object-contain" />
-                  <p className="mt-5 font-serif text-3xl tracking-tight text-[#24231F]">
-                    Dream Tomorrow
-                  </p>
-                  <p className="mt-2 font-mono text-[10px] tracking-wide text-[#77756F]">
-                    CM · OEM · ODM
-                  </p>
-                  <p className="mt-4 max-w-[38ch] text-xs leading-relaxed text-[#55534E]">
-                    Full-package apparel manufacturing across 15 verified knit &amp; suiting fabric families, tailored for casualwear essentials, retail capsules, and corporate programs.
-                  </p>
+                <div className="my-2 flex flex-1 flex-col">
+                  <ColophonLeafBody meta={activeMeta} isPrintSheet />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
                   <span>DREAM TOMORROW · DT</span>
@@ -1557,15 +1646,15 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
               <div className={rectoSafeCls}>
                 <RunningHeader
                   sectionId="technical"
-                  categoryLabel="CLOSING FOLIO & CONTACT"
+                  categoryLabel={isVi ? 'TRANG KẾT & LIÊN HỆ' : 'CLOSING FOLIO & CONTACT'}
                   pageLabel={`P.${closingPagePadded}B`}
                   rightContext="D.T APPAREL"
                 />
                 <div className="my-2 flex flex-1 flex-col">
-                  <ThankYouLeafBody meta={meta} canInteract={false} />
+                  <ThankYouLeafBody meta={activeMeta} canInteract={false} />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
-                  <span>{meta.season}</span>
+                  <span>{activeMeta.season}</span>
                   <span className="text-[#24231F]">
                     {closingPagePadded} / {String(totalPages).padStart(2, '0')}
                   </span>

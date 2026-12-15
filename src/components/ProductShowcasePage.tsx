@@ -19,6 +19,14 @@ import {
   displayFabricComposition,
   hasIncompleteFabricComposition,
 } from '../utils/productDisplay';
+import { useLanguage } from '../i18n/LanguageContext';
+import {
+  translateCategory,
+  translateComposition,
+  translateFabricFamilyName,
+  translateSlotBadgeLabel,
+} from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 interface ProductShowcasePageProps {
   garment: GarmentItem;
@@ -53,6 +61,10 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
   onSelectFabricCode,
   onInspectMedia,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+  const locCopy = getLocalizedGarmentCopy(garment, lang);
+  const displayTitle = displayBuyerProductTitle(locCopy.title);
   const orderedGarments = navMap?.orderedGarments ?? garments;
   const currentPos = Math.max(
     0,
@@ -71,7 +83,9 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
   const fabricSpreadIdx = navMap?.fabricPageByCode.get(garment.specs.fabricRollRef);
   const fabricPageLabel =
     fabricSpreadIdx !== undefined ? formatSpreadPageCode(fabricSpreadIdx) : undefined;
-  const fabricFamilyName = getFabricFamilyName(garment.specs.fabricRollRef);
+  const fabricFamilyName = isVi
+    ? translateFabricFamilyName(garment.specs.fabricRollRef, 'vi')
+    : getFabricFamilyName(garment.specs.fabricRollRef);
   const isShortlisted = shortlist.includes(garment.id);
 
   const paddedNumber = String(garment.index).padStart(2, '0');
@@ -126,14 +140,14 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
   const visibleComposition =
     !hasIncompleteFabricComposition(garment.dataFlags) &&
     getBuyerVisibleValue(garment.specs.composition)
-      ? displayFabricComposition(garment.specs.composition)
+      ? displayFabricComposition(translateComposition(garment.specs.composition, lang))
       : '';
 
   const heroTopLockup = (
     <div className="space-y-2.5">
       <RunningHeader
         sectionId={sectionId}
-        categoryLabel={garment.category}
+        categoryLabel={translateCategory(garment.category, lang)}
         pageLabel={`P.${spreadPadded}A`}
         rightContext={garment.sku}
         overImage={hasHeroAsset}
@@ -163,7 +177,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
             }`}
           >
             {isShortlisted ? <Check className="h-2.5 w-2.5" /> : <Bookmark className="h-2.5 w-2.5" />}
-            <span>{isShortlisted ? 'Saved' : 'Save style'}</span>
+            <span>{isShortlisted ? (isVi ? 'Đã lưu' : 'Saved') : isVi ? 'Lưu mẫu' : 'Save style'}</span>
           </button>
         )}
       </div>
@@ -174,7 +188,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="font-serif text-[26px] font-normal leading-[1.04] tracking-tight text-[#0A0A0A] sm:text-[30px]">
-          {displayBuyerProductTitle(garment.title)}
+          {displayTitle}
         </h1>
         <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#3E3C37] tabular-nums">
           {garment.sku}
@@ -208,35 +222,40 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
             <button
               type="button"
               onClick={() => onSelectGarment(prevGarment.index)}
-              aria-label="Previous product"
+              aria-label={isVi ? 'Mẫu trước' : 'Previous product'}
               className="inline-flex h-8 w-8 items-center justify-center border border-[#DCDAD3] bg-white text-[#111111] transition-colors hover:border-[#111111] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <label className="sr-only" htmlFor="showcase-product-select">Choose product</label>
+            <label className="sr-only" htmlFor="showcase-product-select">
+              {isVi ? 'Chọn mẫu thiết kế' : 'Choose product'}
+            </label>
             <select
               id="showcase-product-select"
               value={garment.index}
               onChange={(event) => onSelectGarment(Number(event.target.value))}
               className="max-w-[min(60vw,360px)] border border-[#DCDAD3] bg-white px-3 py-1.5 font-mono text-[11px] text-[#111111] focus:border-[#111111] focus:outline-none cursor-pointer"
             >
-              {orderedGarments.map((item) => (
-                <option key={item.id} value={item.index}>
-                  {String(item.index).padStart(2, '0')} · {item.sku} — {displayBuyerProductTitle(item.title)}
-                </option>
-              ))}
+              {orderedGarments.map((item) => {
+                const itemTitle = displayBuyerProductTitle(getLocalizedGarmentCopy(item, lang).title);
+                return (
+                  <option key={item.id} value={item.index}>
+                    {String(item.index).padStart(2, '0')} · {item.sku} — {itemTitle}
+                  </option>
+                );
+              })}
             </select>
             <button
               type="button"
               onClick={() => onSelectGarment(nextGarment.index)}
-              aria-label="Next product"
+              aria-label={isVi ? 'Mẫu tiếp theo' : 'Next product'}
               className="inline-flex h-8 w-8 items-center justify-center border border-[#DCDAD3] bg-white text-[#111111] transition-colors hover:border-[#111111] cursor-pointer"
             >
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
           <span className="font-mono text-[10px] text-[#66645F] tabular-nums">
-            P.{spreadPadded} · Style {String(currentPos + 1).padStart(2, '0')} / {String(orderedGarments.length).padStart(2, '0')}
+            P.{spreadPadded} · {isVi ? 'Mẫu' : 'Style'} {String(currentPos + 1).padStart(2, '0')} / {String(orderedGarments.length).padStart(2, '0')}
           </span>
         </div>
 
@@ -247,7 +266,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                 slotKey="hero"
                 slot={garment.media.hero}
                 aspectClass="h-full w-full flex-1 bg-[#F5F4F0]"
-                titleLabel="Primary image"
+                titleLabel={translateSlotBadgeLabel('Primary image', lang)}
                 editMode={false}
                 compact
                 fullHeight
@@ -257,14 +276,14 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                 imageOverlay={heroBottomCard}
                 overlayMode="card"
                 onImageUnavailable={markSlotUnavailable}
-                onInspect={(slot, label) => onInspectMedia(slot, label, garment.title)}
+                onInspect={(slot, label) => onInspectMedia(slot, label, displayTitle)}
               />
             ) : (
               <div className="flex h-full w-full flex-1 flex-col justify-between bg-[#FAF9F5] p-5 sm:p-6">
                 {heroTopLockup}
                 <div className="my-auto py-8 text-center">
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#77756F]">
-                    {displayBuyerProductTitle(garment.title)}
+                    {displayTitle}
                   </p>
                   <p className="mt-1 font-serif text-lg italic text-[#55534E]">
                     {garment.sku} · {garment.specs.fabricRollRef}
@@ -278,7 +297,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
           <div className="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-8 lg:p-9">
             <RunningHeader
               sectionId={sectionId}
-              categoryLabel="Details & Material"
+              categoryLabel={isVi ? 'Chi Tiết & Chất Liệu' : 'Details & Material'}
               pageLabel={`P.${spreadPadded}B`}
               rightContext={garment.sku}
               onSectionClick={
@@ -302,13 +321,13 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                             slotKey={key}
                             slot={slot}
                             aspectClass={detailLayout.aspectClass}
-                            titleLabel={`${garment.sku} ${label}`}
+                            titleLabel={`${garment.sku} ${translateSlotBadgeLabel(label, lang)}`}
                             editMode={false}
                             compact
                             editable={false}
                             showBlankGuides={false}
                             onImageUnavailable={markSlotUnavailable}
-                            onInspect={(s, lbl) => onInspectMedia(s, lbl, garment.title)}
+                            onInspect={(s, lbl) => onInspectMedia(s, lbl, displayTitle)}
                           />
                         </div>
                       ) : null;
@@ -322,7 +341,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                         slotKey="swatch"
                         slot={garment.media.swatch}
                         aspectClass="h-full w-full"
-                        titleLabel={`${garment.sku} Fabric Drape`}
+                        titleLabel={`${garment.sku} ${translateSlotBadgeLabel('Fabric Drape', lang)}`}
                         editMode={false}
                         compact
                         fullHeight
@@ -333,7 +352,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                         editable={false}
                         showBlankGuides={false}
                         onImageUnavailable={markSlotUnavailable}
-                        onInspect={(s, lbl) => onInspectMedia(s, lbl, garment.title)}
+                        onInspect={(s, lbl) => onInspectMedia(s, lbl, displayTitle)}
                       />
                     </div>
                     <div className="min-w-0">
@@ -343,8 +362,12 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                           onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
                           className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
                         >
-                          Fabric {garment.specs.fabricRollRef}
-                          {fabricPageLabel ? ` · Library ${fabricPageLabel} →` : ''}
+                          {isVi ? 'Vải' : 'Fabric'} {garment.specs.fabricRollRef}
+                          {fabricPageLabel
+                            ? isVi
+                              ? ` · Thư viện ${fabricPageLabel} →`
+                              : ` · Library ${fabricPageLabel} →`
+                            : ''}
                         </button>
                         <span className="font-mono text-[9.5px] text-[#55534E] tabular-nums">
                           {[
@@ -359,7 +382,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                         {fabricFamilyName}
                       </p>
                       <p className="mt-1 line-clamp-2 font-serif text-sm text-[#1F1E1B]">
-                        {garment.specs.stretchFeelNote}
+                        {locCopy.stretchFeelNote}
                       </p>
                     </div>
                   </div>
@@ -370,11 +393,11 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
             <section className="flex flex-1 flex-col justify-between gap-4">
               <div>
                 <p className="font-serif text-lg italic leading-snug text-[#1F1E1B]">
-                  {garment.summary}
+                  {locCopy.summary}
                 </p>
-                {garment.keyFeatures.length > 0 && (
+                {locCopy.keyFeatures.length > 0 && (
                   <ul className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2">
-                    {garment.keyFeatures.map((feat, idx) => (
+                    {locCopy.keyFeatures.map((feat, idx) => (
                       <li
                         key={idx}
                         className="flex items-baseline gap-2 text-xs leading-snug text-[#292824]"
@@ -393,10 +416,11 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-baseline gap-2">
                     <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#55534E]">
-                      Colorways
+                      {isVi ? 'Bảng Màu' : 'Colorways'}
                     </h3>
                     <span className="font-mono text-[10px] text-[#77756F] tabular-nums">
-                      {buyerColorways.length} {buyerColorways.length === 1 ? 'shade' : 'shades'}
+                      {buyerColorways.length}{' '}
+                      {isVi ? 'màu' : buyerColorways.length === 1 ? 'shade' : 'shades'}
                     </span>
                   </div>
                   <SizeRunChips sizeRun={garment.specs.sizeRun} size="md" />
@@ -409,7 +433,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                 />
                 {fabricSiblings.length > 0 && (
                   <p className="mt-3 border-t border-[#EFECE6] pt-2.5 text-xs text-[#66645F]">
-                    <span>Related styles: </span>
+                    <span>{isVi ? 'Mẫu cùng chất liệu: ' : 'Related styles: '}</span>
                     {fabricSiblings.map((sibling, index) => {
                       const siblingSpread = navMap?.garmentPageById.get(sibling.id);
                       const siblingPageLabel =

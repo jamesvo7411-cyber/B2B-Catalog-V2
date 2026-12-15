@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Printer, X, ZoomIn, ZoomOut, Film, Check } from 'lucide-react';
+import { Printer, X, ZoomIn, ZoomOut, Film, Check, Pencil } from 'lucide-react';
 import type {
   GarmentItem,
   MediaSlot,
@@ -8,6 +8,8 @@ import type {
 } from '../types/catalogue';
 import { STAGE_LABELS } from '../data/garments';
 import { parseVideoUrl } from '../utils/media';
+import { useLanguage } from '../i18n/LanguageContext';
+import { translateCategory } from '../i18n/catalogueVi';
 
 /* ==========================================================================
    1. MACRO LIGHTBOX MODAL (Inspect close-up pocket / seam / swatch plates)
@@ -17,15 +19,26 @@ export const MacroLightboxModal: React.FC<{
   onClose: () => void;
 }> = ({ item, onClose }) => {
   const [zoomed, setZoomed] = useState(false);
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
 
   if (!item) return null;
+
+  const stageLabel =
+    isVi
+      ? item.slot.stage === 'studio-final'
+        ? 'Ảnh Studio Hoàn Thiện'
+        : item.slot.stage === 'ai-concept'
+          ? 'Ảnh Phối Cảnh'
+          : 'Khung Trống'
+      : STAGE_LABELS[item.slot.stage];
 
   return (
     <div
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-0 sm:bg-black/80 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`Macro inspection: ${item.titleLabel}`}
+      aria-label={isVi ? `Phóng to chi tiết: ${item.titleLabel}` : `Macro inspection: ${item.titleLabel}`}
       onClick={onClose}
     >
       <div
@@ -35,7 +48,7 @@ export const MacroLightboxModal: React.FC<{
         <div className="flex items-center justify-between gap-2 border-b border-[#E5E5E5] px-3 py-3 sm:px-6 sm:py-4">
           <div className="min-w-0 pr-4">
             <p className="truncate font-mono text-[9px] text-[#737373] sm:text-[11px]">
-              {item.garmentTitle} · {STAGE_LABELS[item.slot.stage]}
+              {item.garmentTitle} · {stageLabel}
             </p>
             <h3 className="truncate font-serif text-base italic text-[#0A0A0A] sm:text-xl">
               {item.slot.caption}
@@ -48,12 +61,12 @@ export const MacroLightboxModal: React.FC<{
               className="inline-flex shrink-0 items-center gap-1 border border-[#E5E5E5] px-2 py-1.5 text-[10px] font-medium text-[#0A0A0A] hover:border-[#0A0A0A] sm:gap-1.5 sm:px-3 sm:text-xs"
             >
               {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
-              <span>{zoomed ? '100% Fit' : '200% Macro'}</span>
+              <span>{zoomed ? (isVi ? 'Thu 100%' : '100% Fit') : (isVi ? 'Phóng 200%' : '200% Macro')}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close inspection view"
+              aria-label={isVi ? 'Đóng cửa sổ phóng to' : 'Close inspection view'}
               className="shrink-0 p-2 text-[#525252] hover:text-[#0A0A0A]"
             >
               <X className="h-5 w-5" />
@@ -99,6 +112,8 @@ export const VideoStudyModal: React.FC<{
 }> = ({ garment, onClose, onSaveVideo }) => {
   const [urlInput, setUrlInput] = useState(garment?.videoUrl ?? '');
   const [titleInput, setTitleInput] = useState(garment?.videoTitle ?? '');
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
 
   React.useEffect(() => {
     if (garment) {
@@ -113,7 +128,11 @@ export const VideoStudyModal: React.FC<{
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveVideo(garment.id, urlInput.trim(), titleInput.trim() || `${garment.sku} Motion Study`);
+    onSaveVideo(
+      garment.id,
+      urlInput.trim(),
+      titleInput.trim() || `${garment.sku} ${isVi ? 'Video Chuyển Động' : 'Motion Study'}`
+    );
   };
 
   return (
@@ -121,7 +140,7 @@ export const VideoStudyModal: React.FC<{
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`Motion study for ${garment.sku}`}
+      aria-label={isVi ? `Video chuyển động ${garment.sku}` : `Motion study for ${garment.sku}`}
       onClick={onClose}
     >
       <div
@@ -131,16 +150,16 @@ export const VideoStudyModal: React.FC<{
         <div className="flex items-center justify-between border-b border-[#E5E5E5] px-6 py-4">
           <div>
             <p className="font-mono text-[11px] text-[var(--metallic-strong)] tabular-nums">
-              {garment.sku} · Online Interactive Element
+              {garment.sku} · {isVi ? 'Video Tương Tác Trực Tuyến' : 'Online Interactive Element'}
             </p>
             <h3 className="font-sans text-xl font-semibold tracking-tight text-[#0A0A0A]">
-              {titleInput || `${garment.sku} Drape & Movement Study`}
+              {titleInput || `${garment.sku} ${isVi ? 'Độ Rủ & Chuyển Động Chất Liệu' : 'Drape & Movement Study'}`}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close video modal"
+            aria-label={isVi ? 'Đóng video' : 'Close video modal'}
             className="p-2 text-[#525252] hover:text-[#0A0A0A] cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -167,10 +186,12 @@ export const VideoStudyModal: React.FC<{
             <div className="plate-blueprint-bg flex h-full w-full flex-col items-center justify-center px-8 text-center">
               <Film className="h-6 w-6 text-[var(--metallic-strong)]" />
               <p className="mt-3 font-sans text-base font-semibold text-[#0A0A0A]">
-                16:9 Embedded Motion Frame
+                {isVi ? 'Khung Video Tỷ Lệ 16:9' : '16:9 Embedded Motion Frame'}
               </p>
               <p className="mt-1.5 max-w-[44ch] text-xs leading-relaxed text-[#737373]">
-                Attach a YouTube, Vimeo, or direct MP4 link below to embed a fabric drape, seam flex, or runway study directly into this B2B garment spread.
+                {isVi
+                  ? 'Gắn đường dẫn YouTube, Vimeo hoặc tệp MP4 trực tiếp bên dưới để trình chiếu độ rủ vải và phom dáng ngay trong trang sản phẩm.'
+                  : 'Attach a YouTube, Vimeo, or direct MP4 link below to embed a fabric drape, seam flex, or runway study directly into this B2B garment spread.'}
               </p>
             </div>
           )}
@@ -183,20 +204,22 @@ export const VideoStudyModal: React.FC<{
               type="text"
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
-              placeholder="Video study title"
+              placeholder={isVi ? 'Tiêu đề video' : 'Video study title'}
               className="border border-[#E5E5E5] px-3 py-2 text-xs text-[#0A0A0A] focus:border-[#0A0A0A] focus:outline-none"
             />
             <input
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="Paste YouTube, Vimeo, or MP4 URL..."
+              placeholder={isVi ? 'Dán liên kết YouTube, Vimeo hoặc MP4...' : 'Paste YouTube, Vimeo, or MP4 URL...'}
               className="sm:col-span-2 border border-[#E5E5E5] px-3 py-2 font-mono text-xs text-[#0A0A0A] placeholder:text-[#A3A3A3] focus:border-[#0A0A0A] focus:outline-none"
             />
           </div>
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-[#737373]">
-              In printed PDFs, attached video URLs render as clickable motion reference links.
+              {isVi
+                ? 'Trên bản PDF xuất ra, đường dẫn video sẽ hiển thị dưới dạng liên kết tham chiếu.'
+                : 'In printed PDFs, attached video URLs render as clickable motion reference links.'}
             </span>
             <div className="flex items-center gap-2">
               {garment.videoUrl && (
@@ -208,7 +231,7 @@ export const VideoStudyModal: React.FC<{
                   }}
                   className="border border-[#E5E5E5] px-3 py-1.5 text-xs text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A] cursor-pointer"
                 >
-                  Clear
+                  {isVi ? 'Xóa' : 'Clear'}
                 </button>
               )}
               <button
@@ -216,7 +239,7 @@ export const VideoStudyModal: React.FC<{
                 className="inline-flex items-center gap-1.5 bg-[#0A0A0A] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#262626] cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5" />
-                <span>Save Embed</span>
+                <span>{isVi ? 'Lưu Liên Kết' : 'Save Embed'}</span>
               </button>
             </div>
           </div>
@@ -238,6 +261,8 @@ export const ExportPdfModal: React.FC<{
   shortlistCount: number;
   currentGarmentSku: string;
   isExporting?: boolean;
+  canRevealStudio?: boolean;
+  onRevealStudio?: () => void;
   onUpdateConfig: (next: Partial<PrintConfig>) => void;
   onClose: () => void;
   onPreviewSheets: () => void;
@@ -252,35 +277,66 @@ export const ExportPdfModal: React.FC<{
   shortlistCount,
   currentGarmentSku,
   isExporting = false,
+  canRevealStudio = false,
+  onRevealStudio,
   onUpdateConfig,
   onClose,
   onPreviewSheets,
   onExecutePrint,
   onSystemPrint,
 }) => {
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+
   if (!open) return null;
+
+  const displayCategoryName =
+    categoryName === 'All'
+      ? translateCategory('All', lang)
+      : translateCategory(categoryName as never, lang);
 
   const scopes: { id: PrintScope; label: string; detail: string; disabled?: boolean }[] = [
     {
       id: 'all',
-      label: `Complete Catalogue (${totalCount} styles)`,
-      detail: `Cover, index, and all ${totalCount} craftsmanship spreads`,
+      label: isVi
+        ? `Trọn Bộ Catalogue (${totalCount} thiết kế)`
+        : `Complete Catalogue (${totalCount} styles)`,
+      detail: isVi
+        ? `Trang bìa, mục lục và toàn bộ ${totalCount} trang sản phẩm`
+        : `Cover, index, and all ${totalCount} craftsmanship spreads`,
     },
     {
       id: 'category',
-      label: `Active Chapter: ${categoryName} (${categoryCount} items)`,
-      detail: 'Export only the currently filtered category',
+      label: isVi
+        ? `Theo Nhóm Hàng: ${displayCategoryName} (${categoryCount} mẫu)`
+        : `Active Chapter: ${displayCategoryName} (${categoryCount} items)`,
+      detail: isVi
+        ? 'Chỉ xuất nhóm sản phẩm đang lọc'
+        : 'Export only the currently filtered category',
     },
     {
       id: 'shortlist',
-      label: `Sample Shortlist (${shortlistCount} items)`,
-      detail: shortlistCount > 0 ? 'Bespoke buyer selection sheet' : 'Shortlist items first to enable',
+      label: isVi
+        ? `Danh Sách Đã Chọn (${shortlistCount} mẫu)`
+        : `Sample Shortlist (${shortlistCount} items)`,
+      detail:
+        shortlistCount > 0
+          ? isVi
+            ? 'Bảng tổng hợp các mẫu đối tác đã đánh dấu'
+            : 'Bespoke buyer selection sheet'
+          : isVi
+            ? 'Đánh dấu ít nhất 1 sản phẩm để xuất riêng'
+            : 'Shortlist items first to enable',
       disabled: shortlistCount === 0,
     },
     {
       id: 'current',
-      label: `Single Garment Sheet (${currentGarmentSku})`,
-      detail: 'One-page craftsmanship specification sheet',
+      label: isVi
+        ? `Trang Đơn Sản Phẩm (${currentGarmentSku})`
+        : `Single Garment Sheet (${currentGarmentSku})`,
+      detail: isVi
+        ? 'Một trang hồ sơ kỹ thuật hoàn chỉnh cho mã này'
+        : 'One-page craftsmanship specification sheet',
     },
   ];
 
@@ -289,7 +345,7 @@ export const ExportPdfModal: React.FC<{
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-6"
       role="dialog"
       aria-modal="true"
-      aria-label="Export High-Resolution PDF"
+      aria-label={isVi ? 'Xuất File PDF Độ Phân Giải Cao' : 'Export High-Resolution PDF'}
       onClick={onClose}
     >
       <div
@@ -298,17 +354,29 @@ export const ExportPdfModal: React.FC<{
       >
         <div className="flex items-center justify-between border-b border-[#E5E5E5] px-6 py-5">
           <div>
-            <p className="font-mono text-[11px] text-[var(--metallic-strong)]">
-              Vector &amp; Raster PDF Engine
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="font-mono text-[11px] text-[var(--metallic-strong)]">
+                {isVi ? 'Bộ Kết Xuất PDF Vector & Ảnh Nét Cao' : 'Vector & Raster PDF Engine'}
+              </p>
+              {canRevealStudio && onRevealStudio && (
+                <button
+                  type="button"
+                  onClick={onRevealStudio}
+                  aria-label="Edit studio"
+                  className="p-0.5 text-[#DFDDD5] transition-colors hover:text-[#737373] focus-visible:text-[#0A0A0A] focus-visible:outline-none cursor-default"
+                >
+                  <Pencil className="h-2.5 w-2.5" />
+                </button>
+              )}
+            </div>
             <h3 className="mt-0.5 font-sans text-xl font-semibold tracking-tight text-[#0A0A0A]">
-              Export High-Resolution PDF
+              {isVi ? 'Xuất Ấn Phẩm PDF Độ Phân Giải Cao' : 'Export High-Resolution PDF'}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close export dialog"
+            aria-label={isVi ? 'Đóng hộp thoại xuất PDF' : 'Close export dialog'}
             className="p-2 text-[#525252] hover:text-[#0A0A0A] cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -318,7 +386,9 @@ export const ExportPdfModal: React.FC<{
         <div className="space-y-6 px-6 py-6">
           {/* Export Scope */}
           <div>
-            <p className="mb-2.5 text-xs font-semibold text-[#0A0A0A]">Export Scope</p>
+            <p className="mb-2.5 text-xs font-semibold text-[#0A0A0A]">
+              {isVi ? 'Phạm Vi Xuất Bản' : 'Export Scope'}
+            </p>
             <div className="space-y-2">
               {scopes.map((s) => (
                 <button
@@ -351,7 +421,9 @@ export const ExportPdfModal: React.FC<{
           {/* Orientation & Print Options */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="mb-2 text-xs font-semibold text-[#0A0A0A]">Page Orientation</p>
+              <p className="mb-2 text-xs font-semibold text-[#0A0A0A]">
+                {isVi ? 'Khổ Trang In' : 'Page Orientation'}
+              </p>
               <div className="flex border border-[#E5E5E5]">
                 <button
                   type="button"
@@ -362,7 +434,7 @@ export const ExportPdfModal: React.FC<{
                       : 'text-[#525252] hover:text-[#0A0A0A]'
                   }`}
                 >
-                  Landscape
+                  {isVi ? 'Khổ Ngang' : 'Landscape'}
                 </button>
                 <button
                   type="button"
@@ -373,13 +445,15 @@ export const ExportPdfModal: React.FC<{
                       : 'text-[#525252] hover:text-[#0A0A0A]'
                   }`}
                 >
-                  Portrait
+                  {isVi ? 'Khổ Dọc' : 'Portrait'}
                 </button>
               </div>
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-semibold text-[#0A0A0A]">Sheet Options</p>
+              <p className="mb-2 text-xs font-semibold text-[#0A0A0A]">
+                {isVi ? 'Tùy Chọn Trang In' : 'Sheet Options'}
+              </p>
               <div className="space-y-1.5 text-xs text-[#404040]">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -388,7 +462,7 @@ export const ExportPdfModal: React.FC<{
                     onChange={(e) => onUpdateConfig({ showCropMarks: e.target.checked })}
                     className="accent-[#0A0A0A]"
                   />
-                  <span>Print crop &amp; spine marks</span>
+                  <span>{isVi ? 'Hiển thị dấu xén & gáy sách' : 'Print crop & spine marks'}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -397,7 +471,7 @@ export const ExportPdfModal: React.FC<{
                     onChange={(e) => onUpdateConfig({ showSafeZones: e.target.checked })}
                     className="accent-[#0A0A0A]"
                   />
-                  <span>Show binding safe zones</span>
+                  <span>{isVi ? 'Hiển thị vùng an toàn gáy' : 'Show binding safe zones'}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -406,7 +480,7 @@ export const ExportPdfModal: React.FC<{
                     onChange={(e) => onUpdateConfig({ includeCover: e.target.checked })}
                     className="accent-[#0A0A0A]"
                   />
-                  <span>Include cover &amp; TOC</span>
+                  <span>{isVi ? 'Bao gồm bìa & mục lục' : 'Include cover & TOC'}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -415,14 +489,24 @@ export const ExportPdfModal: React.FC<{
                     onChange={(e) => onUpdateConfig({ includeFabrics: e.target.checked })}
                     className="accent-[#0A0A0A]"
                   />
-                  <span>Include fabric swatches</span>
+                  <span>{isVi ? 'Bao gồm bảng mẫu vải' : 'Include fabric swatches'}</span>
                 </label>
               </div>
             </div>
           </div>
 
           <p className="border-t border-[#F0F0F0] pt-4 text-[11px] leading-relaxed text-[#737373]">
-            Click <strong>Download PDF File</strong> to save an A4 PDF directly to your device, or use <strong>System Print</strong> when running in a standalone browser tab.
+            {isVi ? (
+              <>
+                Nhấn <strong>Tải File PDF</strong> để lưu bản A4 trực tiếp về thiết bị, hoặc chọn{' '}
+                <strong>In Trực Tiếp</strong> khi mở trên trình duyệt độc lập.
+              </>
+            ) : (
+              <>
+                Click <strong>Download PDF File</strong> to save an A4 PDF directly to your device,
+                or use <strong>System Print</strong> when running in a standalone browser tab.
+              </>
+            )}
           </p>
         </div>
 
@@ -433,7 +517,7 @@ export const ExportPdfModal: React.FC<{
               onClick={onPreviewSheets}
               className="text-xs font-medium text-[#525252] underline-offset-4 hover:text-[#0A0A0A] hover:underline cursor-pointer"
             >
-              Preview Print Sheets
+              {isVi ? 'Xem Trước Bản In' : 'Preview Print Sheets'}
             </button>
             {onSystemPrint && (
               <button
@@ -441,7 +525,7 @@ export const ExportPdfModal: React.FC<{
                 onClick={onSystemPrint}
                 className="text-xs font-medium text-[#525252] underline-offset-4 hover:text-[#0A0A0A] hover:underline cursor-pointer"
               >
-                System Print
+                {isVi ? 'In Hệ Thống' : 'System Print'}
               </button>
             )}
           </div>
@@ -452,7 +536,15 @@ export const ExportPdfModal: React.FC<{
             className="inline-flex items-center gap-2 bg-[#0A0A0A] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262626] disabled:opacity-50 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span>{isExporting ? 'Generating PDF…' : 'Download PDF File'}</span>
+            <span>
+              {isExporting
+                ? isVi
+                  ? 'Đang tạo PDF…'
+                  : 'Generating PDF…'
+                : isVi
+                  ? 'Tải File PDF'
+                  : 'Download PDF File'}
+            </span>
           </button>
         </div>
       </div>

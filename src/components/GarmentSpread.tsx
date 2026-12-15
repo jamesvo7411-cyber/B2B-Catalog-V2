@@ -34,6 +34,15 @@ import {
 } from '../utils/detailGalleryLayout';
 import { getSwatchDisplayScale } from '../data/factoryFabricColors';
 import { useMobileDisplayMode } from '../utils/mobileMedia';
+import { useLanguage } from '../i18n/LanguageContext';
+import {
+  translateCategory,
+  translateComposition,
+  translateFabricFamilyName,
+  translateGender,
+  translateSlotBadgeLabel,
+} from '../i18n/catalogueVi';
+import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 export type SpreadLeafSide = 'full' | 'verso' | 'recto';
 
@@ -94,6 +103,9 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   onOpenFabricColorPicker,
 }) => {
   const isMobileDisplay = useMobileDisplayMode();
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+  const locCopy = getLocalizedGarmentCopy(garment, lang);
   const canInteract = !paperbackMode && !isPreviewLayer;
   const paddedNumber = String(garment.index).padStart(2, '0');
   const paddedTotal = String(allGarments.length).padStart(2, '0');
@@ -107,11 +119,13 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   const fabricSpreadIdx = navMap?.fabricPageByCode.get(garment.specs.fabricRollRef);
   const fabricPageLabel =
     fabricSpreadIdx !== undefined ? formatSpreadPageCode(fabricSpreadIdx) : undefined;
-  const fabricFamilyName = getFabricFamilyName(garment.specs.fabricRollRef);
+  const fabricFamilyName = isVi
+    ? translateFabricFamilyName(garment.specs.fabricRollRef, 'vi')
+    : getFabricFamilyName(garment.specs.fabricRollRef);
   const mediaKeys: MediaSlotKey[] = ['hero', 'pocket', 'seam', 'swatch', 'custom'];
   const populatedCount = mediaKeys.filter((key) => Boolean(garment.media[key]?.url)).length;
   const sourceNote = conciseSourceNote(garment.dataFlags);
-  const highlightBullets = filterDesignHighlightBullets(garment.keyFeatures);
+  const highlightBullets = filterDesignHighlightBullets(locCopy.keyFeatures);
   const [unavailableSlots, setUnavailableSlots] = useState<Partial<Record<MediaSlotKey, boolean>>>({});
 
   useEffect(() => {
@@ -188,7 +202,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         topOverlay={topOverlay}
         imageOverlay={imageOverlay}
         overlayMode={overlayMode}
-        customActionLabel={isSwatchSlot && isWorkbench ? 'Switch color' : undefined}
+        customActionLabel={isSwatchSlot && isWorkbench ? (isVi ? 'Đổi màu' : 'Switch color') : undefined}
         onCustomClick={swatchHandler}
         onImageUnavailable={markSlotUnavailable}
         onReplaceFile={
@@ -204,7 +218,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         onInspect={
           isPreviewLayer || paperbackMode
             ? undefined
-            : (s, label) => onInspectMedia(s, label, garment.title)
+            : (s, label) => onInspectMedia(s, label, locCopy.title)
         }
         onOpenEditor={isPreviewLayer || !canEditSlot ? undefined : (key) => onOpenEditor(key)}
       />
@@ -232,7 +246,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
       >
         {renderMedia(
           slotKey,
-          `${garment.sku} ${label}`,
+          `${garment.sku} ${translateSlotBadgeLabel(label, lang)}`,
           aspectClass,
           true,
           undefined,
@@ -287,7 +301,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         <div className={canInteract ? 'pointer-events-auto' : 'pointer-events-none'}>
           <RunningHeader
             sectionId={sectionId}
-            categoryLabel={garment.category}
+            categoryLabel={translateCategory(garment.category, lang)}
             pageLabel={versoPage}
             rightContext="DREAM TOMORROW"
             overImage
@@ -323,24 +337,31 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
             }`}
           >
             {isShortlisted ? <Check className="h-3 w-3" /> : <Bookmark className="h-3 w-3" />}
-            <span>{isShortlisted ? 'Saved' : 'Save style'}</span>
+            <span>
+              {isShortlisted
+                ? isVi ? 'Đã lưu' : 'Saved'
+                : isVi ? 'Lưu mẫu' : 'Save style'}
+            </span>
           </button>
         ) : null}
       </div>
     </div>
   );
 
-  const visibleComposition =
+  const rawVisibleComposition =
     !hasIncompleteFabricComposition(garment.dataFlags) &&
     getBuyerVisibleValue(garment.specs.composition)
       ? displayFabricComposition(garment.specs.composition)
       : '';
+  const visibleComposition = rawVisibleComposition
+    ? translateComposition(rawVisibleComposition, lang)
+    : '';
 
   const heroBottomCard = (
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="font-serif text-[23px] font-normal leading-[1.05] tracking-tight text-[#0A0A0A] sm:text-[26px]">
-          {!isWorkbench ? displayBuyerProductTitle(garment.title) : garment.title}
+          {!isWorkbench ? displayBuyerProductTitle(locCopy.title) : locCopy.title}
         </h1>
         <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#2B2926] tabular-nums">
           {garment.sku}
@@ -360,7 +381,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
             className="inline-flex shrink-0 items-center gap-1 font-mono text-[9.5px] font-semibold text-[#111111] underline decoration-[#8A877F] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
           >
             <Film className="h-2.5 w-2.5" />
-            <span>{garment.videoTitle || 'Motion study'}</span>
+            <span>{garment.videoTitle || (isVi ? 'Video phom dáng' : 'Motion study')}</span>
           </button>
         )}
       </div>
@@ -389,7 +410,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         >
           {renderMedia(
             'hero',
-            'Primary image',
+            translateSlotBadgeLabel('Primary image', lang),
             'h-full w-full flex-1',
             true,
             heroBottomCard,
@@ -408,7 +429,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           {heroTopLockup}
           <div className="my-auto px-6 py-10 text-center">
             <p className="font-serif text-3xl font-normal tracking-tight text-[#3E3C37]">
-              {displayBuyerProductTitle(garment.title)}
+              {displayBuyerProductTitle(locCopy.title)}
             </p>
             <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#77756F]">
               {garment.sku} · {garment.specs.fabricRollRef}
@@ -425,7 +446,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         <header className="relative z-10 mb-3">
           <RunningHeader
             sectionId={sectionId}
-            categoryLabel={garment.category}
+            categoryLabel={translateCategory(garment.category, lang)}
             pageLabel={versoPage}
             rightContext={garment.sku}
             onSectionClick={
@@ -444,7 +465,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         <main className="relative z-10 flex min-h-0 flex-1 flex-col gap-2.5">
           {renderMedia(
             'hero',
-            'Primary image',
+            translateSlotBadgeLabel('Primary image', lang),
             isLeafFrame ? 'min-h-0 w-full flex-1' : 'min-h-[420px] md:min-h-0 w-full flex-1',
             false,
             heroBottomCard,
@@ -472,7 +493,11 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                     className="inline-flex items-center gap-1.5 text-[10px] text-[#55534E] transition-colors hover:text-[#111] cursor-pointer"
                   >
                     {isShortlisted ? <Check className="h-3 w-3" /> : <Bookmark className="h-3 w-3" />}
-                    <span>{isShortlisted ? 'Saved' : 'Save style'}</span>
+                    <span>
+                      {isShortlisted
+                        ? isVi ? 'Đã lưu' : 'Saved'
+                        : isVi ? 'Lưu mẫu' : 'Save style'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -480,7 +505,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                     className="inline-flex items-center gap-1.5 text-[10px] text-[#55534E] transition-colors hover:text-[#111] cursor-pointer"
                   >
                     <SlidersHorizontal className="h-3 w-3" />
-                    <span>Edit</span>
+                    <span>{isVi ? 'Chỉnh sửa' : 'Edit'}</span>
                   </button>
                 </div>
               )}
@@ -497,7 +522,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-[#111] cursor-pointer"
                 >
                   <Film className="h-3 w-3" />
-                  <span>{garment.videoTitle || 'View video'}</span>
+                  <span>{garment.videoTitle || (isVi ? 'Xem video' : 'View video')}</span>
                 </button>
               )}
               {garment.productUrl && (
@@ -508,19 +533,21 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-[#111]"
                 >
                   <ExternalLink className="h-3 w-3" />
-                  <span>Product source</span>
+                  <span>{isVi ? 'Liên kết sản phẩm' : 'Product source'}</span>
                 </a>
               )}
             </div>
             <span className="font-mono text-[9px] font-semibold text-[#111111]">
-              {populatedCount}/5 images
+              {populatedCount}/5 {isVi ? 'ảnh' : 'images'}
             </span>
           </div>
         </main>
 
         <footer className="relative z-10 mt-3 flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[9px] font-semibold text-[#111111] tabular-nums">
           <span>{versoPage}</span>
-          <span>STYLE {paddedNumber} · {garment.productGroupVi.toUpperCase()}</span>
+          <span>
+            {isVi ? 'MẪU' : 'STYLE'} {paddedNumber} · {garment.productGroupVi.toUpperCase()}
+          </span>
         </footer>
       </>
     )
@@ -529,7 +556,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   const sharedHighlightsSection = (
     <section className="shrink-0">
       <p className="font-serif text-[15.5px] italic leading-[1.35] text-[#0A0A0A]">
-        {garment.summary}
+        {locCopy.summary}
       </p>
       {highlightBullets.length > 0 && (
         <ul className="mt-2 grid grid-cols-2 gap-x-5 gap-y-1.5">
@@ -572,13 +599,21 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
               onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
               className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
             >
-              Fabric {garment.specs.fabricRollRef}
-              {fabricPageLabel ? ` · Library ${fabricPageLabel} →` : ''}
+              {isVi ? 'Vải' : 'Fabric'} {garment.specs.fabricRollRef}
+              {fabricPageLabel
+                ? isVi
+                  ? ` · Thư viện ${fabricPageLabel} →`
+                  : ` · Library ${fabricPageLabel} →`
+                : ''}
             </button>
           ) : (
             <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111]">
-              Fabric {garment.specs.fabricRollRef}
-              {showFabricLink && fabricPageLabel ? ` · Library ${fabricPageLabel}` : ''}
+              {isVi ? 'Vải' : 'Fabric'} {garment.specs.fabricRollRef}
+              {showFabricLink && fabricPageLabel
+                ? isVi
+                  ? ` · Thư viện ${fabricPageLabel}`
+                  : ` · Library ${fabricPageLabel}`
+                : ''}
             </span>
           )}
           {millMetrics && (
@@ -596,7 +631,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
             compactCard ? 'line-clamp-2 text-[12.5px] leading-[1.32]' : 'text-[14px] leading-[1.42]'
           }`}
         >
-          {garment.specs.stretchFeelNote}
+          {locCopy.stretchFeelNote}
         </p>
       </div>
     );
@@ -722,18 +757,18 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
             <div className="grid shrink-0 grid-cols-2 gap-2 border border-[#E5E3DC] bg-white p-3">
               <div>
                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                  Seam &amp; Silhouette
+                  {isVi ? 'Đường May & Phom Dáng' : 'Seam & Silhouette'}
                 </p>
                 <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
-                  {garment.specs.seamFinish}
+                  {locCopy.seamFinish}
                 </p>
               </div>
               <div className="border-l border-[#EAE8E2] pl-2.5">
                 <p className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                  Pocket &amp; Trim
+                  {isVi ? 'Túi & Chi Tiết Hoàn Thiện' : 'Pocket & Trim'}
                 </p>
                 <p className="mt-1 text-[10.5px] leading-[1.35] text-[#1A1917]">
-                  {garment.specs.pocketConstruction}
+                  {locCopy.pocketConstruction}
                 </p>
               </div>
             </div>
@@ -774,6 +809,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
   const mergedColorAndSizeSection = (showPending = false) => {
     const colorCount = showPending ? garment.colorways.length : buyerColorwayCount;
     const fullWidthPalette = shouldUseFullWidthColorways(colorCount);
+    const shadeUnitLabel = isVi ? 'màu' : colorCount === 1 ? 'shade' : 'shades';
 
     if (fullWidthPalette) {
       return (
@@ -781,15 +817,17 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex items-baseline gap-2">
               <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
-                {showPending ? 'Colorways · Shade Refs' : 'Colorways'}
+                {showPending
+                  ? isVi ? 'Bảng Màu · Mã Vải' : 'Colorways · Shade Refs'
+                  : isVi ? 'Bảng Màu' : 'Colorways'}
               </h3>
               <span className="font-mono text-[9px] text-[#55534E] tabular-nums">
-                {colorCount} {colorCount === 1 ? 'shade' : 'shades'}
+                {colorCount} {shadeUnitLabel}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.11em] text-[#4E4C47]">
-                Sizes · {garment.gender}
+                {isVi ? 'Size' : 'Sizes'} · {translateGender(garment.gender, lang)}
               </span>
               <SizeRunChips sizeRun={garment.specs.sizeRun} size="xs" nowrap />
             </div>
@@ -812,10 +850,12 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <div className="min-w-0">
             <div className="mb-1 flex items-baseline justify-between gap-2">
               <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
-                {showPending ? 'Colorways · Shade Refs' : 'Colorways'}
+                {showPending
+                  ? isVi ? 'Bảng Màu · Mã Vải' : 'Colorways · Shade Refs'
+                  : isVi ? 'Bảng Màu' : 'Colorways'}
               </h3>
               <span className="font-mono text-[9px] text-[#55534E] tabular-nums">
-                {colorCount} {colorCount === 1 ? 'shade' : 'shades'}
+                {colorCount} {shadeUnitLabel}
               </span>
             </div>
             <ColorSwatchList
@@ -831,10 +871,10 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <div className="shrink-0 border-l border-[#E8E6E0] pl-3.5">
             <div className="mb-1 flex items-baseline justify-between gap-2">
               <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
-                Size Run
+                {isVi ? 'Dải Size' : 'Size Run'}
               </h3>
               <span className="font-mono text-[8.5px] text-[#55534E]">
-                {garment.gender}
+                {translateGender(garment.gender, lang)}
               </span>
             </div>
             <SizeRunChips sizeRun={garment.specs.sizeRun} size="xs" nowrap />
@@ -852,16 +892,20 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           onClick={() => onSelectFabricCode(garment.specs.fabricRollRef)}
           className="truncate text-left uppercase tracking-[0.06em] text-[#1D1C1A] underline decoration-[#9A968E] underline-offset-2 hover:text-[#0A0A0A] hover:decoration-[#0A0A0A] cursor-pointer"
         >
-          FABRIC {garment.specs.fabricRollRef}
+          {isVi ? 'VẢI' : 'FABRIC'} {garment.specs.fabricRollRef}
           {fabricPageLabel
-            ? ` — See Fabric Library ${fabricPageLabel} →`
+            ? isVi
+              ? ` — Xem Thư Viện Vải ${fabricPageLabel} →`
+              : ` — See Fabric Library ${fabricPageLabel} →`
             : ` · ${fabricFamilyName}`}
         </button>
       ) : (
         <span className="truncate uppercase tracking-[0.06em] text-[#1D1C1A]">
-          FABRIC {garment.specs.fabricRollRef}
+          {isVi ? 'VẢI' : 'FABRIC'} {garment.specs.fabricRollRef}
           {fabricPageLabel
-            ? ` — See Fabric Library ${fabricPageLabel} →`
+            ? isVi
+              ? ` — Xem Thư Viện Vải ${fabricPageLabel} →`
+              : ` — See Fabric Library ${fabricPageLabel} →`
             : ` · ${fabricFamilyName}`}
         </span>
       )}
@@ -887,7 +931,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
       <header className="relative z-10 mb-3 shrink-0">
         <RunningHeader
           sectionId={sectionId}
-          categoryLabel="Details & Material"
+          categoryLabel={isVi ? 'Chi Tiết & Chất Liệu' : 'Details & Material'}
           pageLabel={rectoPage}
           rightContext={garment.sku}
           onSectionClick={
@@ -907,18 +951,18 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
             <div className="grid grid-cols-2 gap-3 border-t border-[#E8E6E0] pt-3">
               <div>
                 <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                  Seam &amp; Silhouette
+                  {isVi ? 'Đường May & Phom Dáng' : 'Seam & Silhouette'}
                 </p>
                 <p className="mt-1 text-[11px] leading-[1.38] text-[#1A1917]">
-                  {garment.specs.seamFinish}
+                  {locCopy.seamFinish}
                 </p>
               </div>
               <div className="border-l border-[#EAE8E2] pl-3">
                 <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                  Pocket &amp; Trim Finish
+                  {isVi ? 'Túi & Chi Tiết Hoàn Thiện' : 'Pocket & Trim Finish'}
                 </p>
                 <p className="mt-1 text-[11px] leading-[1.38] text-[#1A1917]">
-                  {garment.specs.pocketConstruction}
+                  {locCopy.pocketConstruction}
                 </p>
               </div>
             </div>
@@ -940,9 +984,9 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
         <header className="relative z-10 mb-2.5">
           <RunningHeader
             sectionId={sectionId}
-            categoryLabel={garment.category}
+            categoryLabel={translateCategory(garment.category, lang)}
             pageLabel={rectoPage}
-            rightContext={`${garment.sku} · FABRIC ${garment.specs.fabricRollRef}`}
+            rightContext={`${garment.sku} · ${isVi ? 'VẢI' : 'FABRIC'} ${garment.specs.fabricRollRef}`}
             onSectionClick={
               canInteract && sectionStartSpread !== undefined && onJumpToSpread
                 ? () => onJumpToSpread(sectionStartSpread)
@@ -960,7 +1004,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <section className="flex min-h-0 flex-1 flex-col gap-2">
             <div className="flex shrink-0 items-baseline justify-between gap-3">
               <h2 className="font-serif text-[20px] tracking-tight text-[#111111]">
-                Details &amp; Material
+                {isVi ? 'Chi Tiết & Chất Liệu' : 'Details & Material'}
               </h2>
               {!isPreviewLayer && onOpenFabricColorPicker && (
                 <button
@@ -968,7 +1012,9 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                   onClick={() => onOpenFabricColorPicker(garment)}
                   className="font-mono text-[9.5px] font-semibold text-[#111111] underline decoration-[#B8B5AD] underline-offset-2 hover:decoration-[#111111] cursor-pointer"
                 >
-                  Switch swatch ({garment.specs.fabricRollRef})
+                  {isVi
+                    ? `Đổi mẫu vải (${garment.specs.fabricRollRef})`
+                    : `Switch swatch (${garment.specs.fabricRollRef})`}
                 </button>
               )}
             </div>
@@ -978,7 +1024,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
               <div className="col-span-7 row-span-2 min-h-0 min-w-0">
                 {renderMedia(
                   'pocket',
-                  'Detail 01',
+                  translateSlotBadgeLabel('Detail 01', lang),
                   'h-full w-full',
                   true,
                   undefined,
@@ -991,7 +1037,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
               <div className="col-span-5 min-h-0 min-w-0">
                 {renderMedia(
                   'seam',
-                  'Detail 02',
+                  translateSlotBadgeLabel('Detail 02', lang),
                   'h-full w-full',
                   true,
                   undefined,
@@ -1004,7 +1050,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
               <div className="col-span-5 min-h-0 min-w-0">
                 {renderMedia(
                   'custom',
-                  'Detail 03',
+                  translateSlotBadgeLabel('Detail 03', lang),
                   'h-full w-full',
                   true,
                   undefined,
@@ -1022,7 +1068,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                 {garment.media.swatch.url ? (
                   renderMedia(
                     'swatch',
-                    'Fabric Drape',
+                    translateSlotBadgeLabel('Fabric Drape', lang),
                     'h-full w-full',
                     true,
                     <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
@@ -1091,7 +1137,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <div className="flex items-center gap-4">
             <button type="button" onClick={onPrev} className="inline-flex items-center gap-1.5 text-[#55534E] hover:text-[#111]">
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Previous</span>
+              <span>{isVi ? 'Trang trước' : 'Previous'}</span>
             </button>
             <label className="flex items-center gap-1.5 font-mono text-xs text-[#24231F]">
               <span className="sr-only">Jump to style code</span>
@@ -1102,14 +1148,16 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
               >
                 {allGarments.map((item) => (
                   <option key={item.id} value={item.index}>
-                    {String(item.index).padStart(2, '0')} · {item.sku} ({item.gender})
+                    {String(item.index).padStart(2, '0')} · {item.sku} ({translateGender(item.gender, lang)})
                   </option>
                 ))}
               </select>
-              <span className="text-[#77756F]">of {paddedTotal}</span>
+              <span className="text-[#77756F]">
+                {isVi ? `/ ${paddedTotal}` : `of ${paddedTotal}`}
+              </span>
             </label>
             <button type="button" onClick={onNext} className="inline-flex items-center gap-1.5 text-[#55534E] hover:text-[#111]">
-              <span>Next</span>
+              <span>{isVi ? 'Trang sau' : 'Next'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -1117,7 +1165,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <div className="flex flex-wrap items-center gap-4">
             {isWorkbench && (
               <span className="font-mono text-[10px] text-[#77756F]">
-                {populatedCount}/5 images
+                {populatedCount}/5 {isVi ? 'ảnh' : 'images'}
               </span>
             )}
             <button
@@ -1126,17 +1174,21 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
               className="inline-flex items-center gap-1.5 text-xs text-[#55534E] hover:text-[#111]"
             >
               {isShortlisted ? <Check className="h-3 w-3" /> : <Bookmark className="h-3 w-3" />}
-              <span>{isShortlisted ? 'Saved' : 'Save style'}</span>
+              <span>
+                {isShortlisted
+                  ? isVi ? 'Đã lưu' : 'Saved'
+                  : isVi ? 'Lưu mẫu' : 'Save style'}
+              </span>
             </button>
             {isWorkbench && (
               <button type="button" onClick={() => onOpenEditor()} className="inline-flex items-center gap-1.5 text-xs text-[#55534E] hover:text-[#111]">
                 <SlidersHorizontal className="h-3 w-3" />
-                <span>Edit</span>
+                <span>{isVi ? 'Chỉnh sửa' : 'Edit'}</span>
               </button>
             )}
             <button type="button" onClick={onExportCurrentPdf} className="inline-flex items-center gap-1.5 text-xs text-[#55534E] hover:text-[#111]">
               <Printer className="h-3 w-3" />
-              <span>Export PDF</span>
+              <span>{isVi ? 'Xuất PDF' : 'Export PDF'}</span>
             </button>
           </div>
         </div>

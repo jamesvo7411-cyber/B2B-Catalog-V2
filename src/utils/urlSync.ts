@@ -1,5 +1,6 @@
 import type { CatalogueSection, GarmentItem } from '../types/catalogue';
 import type { CatalogueNavigationMap } from './catalogueOrder';
+import type { Language } from '../i18n/LanguageContext';
 
 export type AppViewMode = 'workbench' | 'buyer' | 'paperback';
 
@@ -8,6 +9,7 @@ export interface ParsedCatalogueUrl {
   section?: CatalogueSection;
   buyerViewStyle?: 'book' | 'card';
   demoMode?: boolean;
+  lang?: Language;
   bookPage?: number;
   mobileSide?: 'verso' | 'recto';
 }
@@ -62,6 +64,13 @@ export function parseCatalogueUrl(
   const layoutRaw = params.get('layout')?.trim().toLowerCase();
   if (layoutRaw === 'card' || layoutRaw === 'book') {
     result.buyerViewStyle = layoutRaw;
+  }
+
+  const langRaw = params.get('lang')?.trim().toLowerCase();
+  if (langRaw === 'vi' || langRaw === 'vn') {
+    result.lang = 'vi';
+  } else if (langRaw === 'en') {
+    result.lang = 'en';
   }
 
   const demoVal = parseDemoFlagFromLocation();
@@ -139,12 +148,17 @@ export function buildCatalogueShareUrl(opts: {
   navMap: CatalogueNavigationMap;
   mobileSide?: 'verso' | 'recto';
   isMobile?: boolean;
+  lang?: Language;
 }): string {
   if (typeof window === 'undefined') return '';
   const params = new URLSearchParams();
 
   if (opts.viewMode !== 'buyer') {
     params.set('mode', MODE_TO_PARAM[opts.viewMode]);
+  }
+
+  if (opts.lang === 'vi') {
+    params.set('lang', 'vi');
   }
 
   if (opts.section === 'flipbook') {
