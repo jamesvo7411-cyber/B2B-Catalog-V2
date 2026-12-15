@@ -526,7 +526,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
             {/* Top Brand Masthead Overlay Overlapping Upper Corners */}
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 px-4 pt-3.5">
-              <div className="flex items-center gap-2.5 bg-[#FAF9F5]/82 px-2 py-1 backdrop-blur-[2px]">
+              <div className={`flex items-center gap-2.5 px-2 py-1 ${isMobileDisplay ? 'bg-[#FAF9F5]/94' : 'bg-[#FAF9F5]/82 backdrop-blur-[2px]'}`}>
                 <img
                   src={BRAND_LOGO_PATH}
                   alt="DT"
@@ -543,7 +543,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                 </div>
               </div>
 
-              <div className="bg-[#FAF9F5]/82 px-2 py-1 text-right font-mono leading-none backdrop-blur-[2px]">
+              <div className={`px-2 py-1 text-right font-mono leading-none ${isMobileDisplay ? 'bg-[#FAF9F5]/94' : 'bg-[#FAF9F5]/82 backdrop-blur-[2px]'}`}>
                 <span className="block text-[8.5px] font-semibold uppercase tracking-[0.18em] text-[#141413]">
                   {isVi ? 'BỘ SƯU TẬP 01' : 'SERIES 01'}
                 </span>
@@ -576,7 +576,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                 aria-hidden="true"
                 className="pointer-events-none absolute top-[44%] right-3.5 z-10 flex -translate-y-1/2 select-none flex-col items-end text-right"
               >
-                <div className="border-r-2 border-[var(--metallic-strong)] bg-[#FAF9F5]/80 py-1 pl-2 pr-2 backdrop-blur-[1px]">
+                <div className={`border-r-2 border-[var(--metallic-strong)] py-1 pl-2 pr-2 ${isMobileDisplay ? 'bg-[#FAF9F5]/94' : 'bg-[#FAF9F5]/80 backdrop-blur-[1px]'}`}>
                   <span className="block font-serif text-xl italic leading-none text-[#141413]">
                     DT
                   </span>
@@ -592,7 +592,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
             {/* Bottom Editorial Typography Display Lockup Overlapping Lower Corners */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 px-4 pb-3.5">
-              <div className="bg-[#FAF9F5]/84 px-2.5 py-1 backdrop-blur-[2px]">
+              <div className={`px-2.5 py-1 ${isMobileDisplay ? 'bg-[#FAF9F5]/94' : 'bg-[#FAF9F5]/84 backdrop-blur-[2px]'}`}>
                 <p className="font-serif text-[27px] italic leading-[0.95] tracking-tight text-[#141413]">
                   Dream Tomorrow
                 </p>
@@ -600,7 +600,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   {isVi ? 'DI SẢN DỆT KIM & VẢI TÂY' : 'KNITWEAR & WOVEN ARCHIVE'}
                 </p>
               </div>
-              <div className="bg-[#FAF9F5]/84 px-2 py-1 text-right font-mono leading-tight backdrop-blur-[2px]">
+              <div className={`px-2 py-1 text-right font-mono leading-tight ${isMobileDisplay ? 'bg-[#FAF9F5]/94' : 'bg-[#FAF9F5]/84 backdrop-blur-[2px]'}`}>
                 <span className="block text-[8.5px] font-semibold uppercase tracking-[0.16em] text-[#141413] tabular-nums">
                   {isVi
                     ? `${orderedGarments.length} MẪU · ${swatchPrograms.length} VẢI`
@@ -614,7 +614,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
             {isWorkbench && !isPreviewLayer && (
               <div className="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                <span className="border border-[#0A0A0A]/20 bg-[#0A0A0A]/80 px-3 py-1 font-mono text-[9.5px] tracking-wide text-white backdrop-blur-xs">
+                <span className={`border border-[#0A0A0A]/20 px-3 py-1 font-mono text-[9.5px] tracking-wide text-white ${isMobileDisplay ? 'bg-[#0A0A0A]/90' : 'bg-[#0A0A0A]/80 backdrop-blur-xs'}`}>
                   {coverCustomImage
                     ? (isVi ? 'Ảnh bìa phiên đang bật · Kéo thả hoặc nhấn để đổi' : 'Session cover active · Drop or click to replace')
                     : (isVi ? 'Kéo thả hoặc nhấn để thay ảnh bìa' : 'Drop or click to swap cover artwork')}

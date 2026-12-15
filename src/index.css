@@ -136,6 +136,11 @@
   );
 }
 
+.cv-auto-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+
 /* Smooth reduced-motion support */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

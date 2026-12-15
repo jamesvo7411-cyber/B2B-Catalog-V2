@@ -374,7 +374,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
             }}
             style={displayedImageStyle}
             className={`h-full w-full object-cover select-none ${
-              cropMode ? 'transition-none' : 'transition-transform duration-300 ease-out'
+              cropMode || isMobileDisplay ? 'transition-none' : 'transition-transform duration-300 ease-out'
             }`}
           />
         ) : slotKey === 'swatch' ? (

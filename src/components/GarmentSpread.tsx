@@ -330,10 +330,12 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <button
             type="button"
             onClick={() => onToggleShortlist(garment.id)}
-            className={`pointer-events-auto inline-flex items-center gap-1.5 border px-2.5 py-1 text-[9.5px] font-medium backdrop-blur-xs transition-colors cursor-pointer ${
+            className={`pointer-events-auto inline-flex items-center gap-1.5 border px-2.5 py-1 text-[9.5px] font-medium transition-colors cursor-pointer ${
+              isMobileDisplay ? '' : 'backdrop-blur-xs '
+            }${
               isShortlisted
                 ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
-                : 'border-[#111111]/20 bg-[#F7F6F2]/85 text-[#111111] hover:border-[#0A0A0A]'
+                : 'border-[#111111]/20 bg-[#F7F6F2]/92 text-[#111111] hover:border-[#0A0A0A]'
             }`}
           >
             {isShortlisted ? <Check className="h-3 w-3" /> : <Bookmark className="h-3 w-3" />}
@@ -1071,7 +1073,11 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                     translateSlotBadgeLabel('Fabric Drape', lang),
                     'h-full w-full',
                     true,
-                    <div className="inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/94 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs backdrop-blur-xs">
+                    <div
+                      className={`inline-flex max-w-full items-center border border-[#111111]/15 bg-[#FAF9F5]/95 px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.06em] text-[#111111] shadow-xs ${
+                        isMobileDisplay ? '' : 'backdrop-blur-xs'
+                      }`}
+                    >
                       {canInteract ? (
                         <button
                           type="button"

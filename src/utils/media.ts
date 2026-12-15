@@ -111,6 +111,15 @@ export function imageCropStyle(
   minScale = 1
 ): CSSProperties {
   const normalized = normalizeImageCrop(crop, minScale);
+  const needsTransform =
+    normalized.scale > 1.001 ||
+    Math.abs(normalized.x) > 0.01 ||
+    Math.abs(normalized.y) > 0.01;
+  if (!needsTransform) {
+    return {
+      objectPosition: `${normalized.posX}% ${normalized.posY}%`,
+    };
+  }
   return {
     transform: `translate(${normalized.x}%, ${normalized.y}%) scale(${normalized.scale})`,
     transformOrigin: 'center center',

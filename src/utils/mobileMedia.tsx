@@ -47,5 +47,8 @@ export function resolveMobileDisplayUrl(
   if (rel.startsWith('src/assets/images/')) {
     return publicAssetUrl(`mobile-media/atelier/${rel.slice('src/assets/images/'.length)}`);
   }
+  if (rel.startsWith('assets/aistudio/') && /\.(jpe?g)$/i.test(rel)) {
+    return publicAssetUrl(`mobile-media/aistudio/${rel.slice('assets/aistudio/'.length)}`);
+  }
   return originalUrl;
 }

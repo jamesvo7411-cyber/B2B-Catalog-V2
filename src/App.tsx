@@ -1272,7 +1272,7 @@ export default function App() {
       >
         {/* TOP BAR CONTRACT: Strictly 1 row, 3 zones separated by gap-8 */}
         <header
-          className={`shrink-0 border-b border-[#E5E5E5] bg-white/95 backdrop-blur-xs ${
+          className={`shrink-0 border-b border-[#E5E5E5] bg-white md:bg-white/95 md:backdrop-blur-xs ${
             section === 'fabrics' ? 'sticky top-0 z-30' : 'md:sticky md:top-0 md:z-30'
           }`}
         >
