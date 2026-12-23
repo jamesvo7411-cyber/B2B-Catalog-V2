@@ -475,7 +475,9 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
     return garment ? [{ garment, sku: program.linkedSkus[idx] ?? garment.sku }] : [];
   });
 
-  const gridColsClass = shadeCount <= 2 ? 'grid-cols-1' : 'grid-cols-2';
+  const isThreeCol = shadeCount === 9;
+  const gridColsClass = shadeCount <= 2 ? 'grid-cols-1' : isThreeCol ? 'grid-cols-3' : 'grid-cols-2';
+  const hasOddLastCard = !isThreeCol && shadeCount >= 3 && shadeCount % 2 === 1;
   const compactTile = shadeCount >= 7;
   const isDenseLinks = linkedProducts.length > 4;
 
@@ -552,7 +554,9 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 </div>
                 <span
                   title={ladderLabel}
-                  className="block w-full truncate whitespace-nowrap border-t border-[#DCDAD2] bg-[#FAFAF7] px-0.5 py-1 text-center text-[clamp(8px,1.3vw,9px)] font-medium leading-[1.2] uppercase tracking-[0.02em] text-[#1D1C1A]"
+                  className={`block w-full truncate whitespace-nowrap border-t border-[#DCDAD2] bg-[#FAFAF7] px-0.5 py-1 text-center font-medium leading-[1.2] uppercase tracking-[0.02em] text-[#1D1C1A] ${
+                    shadeCount >= 8 ? 'text-[7.5px]' : 'text-[clamp(8px,1.3vw,9px)]'
+                  }`}
                 >
                   {ladderLabel}
                 </span>
@@ -584,12 +588,14 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
           return (
             <article
               key={`${program.fabricCode}-${color.colorName}-${idx}`}
-              className="flex min-h-0 min-w-0 overflow-hidden border border-[#DCDAD2] bg-[#FAFAF7]"
+              className={`flex min-h-0 min-w-0 overflow-hidden border border-[#DCDAD2] bg-[#FAFAF7] ${
+                hasOddLastCard && idx === shadeCount - 1 ? 'col-span-2' : ''
+              }`}
             >
               {/* Unretouched Cropped Swatch Strip */}
               <div
                 className={`shrink-0 overflow-hidden border-r border-[#E4E2DA] bg-[#F1F0EC] ${
-                  compactTile ? 'w-12' : shadeCount <= 2 ? 'w-32' : 'w-16'
+                  isThreeCol ? 'w-10' : compactTile ? 'w-12' : shadeCount <= 2 ? 'w-32' : 'w-16'
                 }`}
               >
                 {showPhoto ? (
@@ -625,32 +631,38 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex min-w-0 items-baseline justify-between gap-1.5">
+                  <div className="flex min-w-0 items-baseline justify-between gap-1">
                     <h3
                       title={localizedColorName}
                       className={`min-w-0 flex-1 truncate whitespace-nowrap font-serif font-normal leading-[1.15] text-[#111110] ${
-                        compactTile
-                          ? 'text-[clamp(14px,2.3vw,15.5px)]'
-                          : shadeCount <= 2
-                            ? 'text-[clamp(19px,3.2vw,22px)]'
-                            : 'text-[clamp(16px,2.7vw,18px)]'
+                        isThreeCol
+                          ? 'text-[13px]'
+                          : compactTile
+                            ? 'text-[14px]'
+                            : shadeCount <= 2
+                              ? 'text-[clamp(19px,3.2vw,22px)]'
+                              : 'text-[clamp(16px,2.7vw,18px)]'
                       }`}
                     >
                       {localizedColorName}
                     </h3>
                     {color.shadeCode && (
-                      <span className="shrink-0 whitespace-nowrap text-[clamp(8.5px,1.4vw,9.5px)] font-medium uppercase tracking-[0.04em] text-[#45423C]">
+                      <span className="shrink-0 whitespace-nowrap text-[8px] font-medium uppercase tracking-[0.03em] text-[#45423C]">
                         {color.shadeCode}
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 truncate whitespace-nowrap text-[clamp(8.5px,1.4vw,9.5px)] uppercase tracking-[0.04em] text-[#45423C]">
+                  <p className="mt-0.5 truncate whitespace-nowrap text-[8px] uppercase tracking-[0.03em] text-[#45423C]">
                     {pantoneLabel}
                   </p>
                 </div>
 
                 {/* Measured Avg Hex + 2 Supporting Yarn Tones */}
-                <div className="mt-1 space-y-0.5 border-t border-[#ECEAE2] pt-1 text-[clamp(8.5px,1.4vw,9.5px)] tabular-nums">
+                <div
+                  className={`mt-1 space-y-0.5 border-t border-[#ECEAE2] pt-1 tabular-nums ${
+                    isThreeCol ? 'text-[8px] tracking-[-0.01em]' : 'text-[clamp(8.5px,1.4vw,9.5px)]'
+                  }`}
+                >
                   <div className="flex min-w-0 items-center gap-1.5 font-medium text-[#171614]">
                     <span
                       aria-hidden="true"

@@ -1,6 +1,7 @@
 import React from 'react';
-import { getFactoryColorImageKey } from '../data/factoryFabricColors';
+import { getFactoryColorImageKey, getSwatchDisplayScale } from '../data/factoryFabricColors';
 import { getColorSwatchHex } from '../data/garments';
+import { getMeasuredSwatchColor } from '../data/measuredSwatchColors';
 import type { FactoryFabricColor } from '../types/catalogue';
 import { getBuyerFacingColorNote, getDisplayColorName } from '../utils/fabricDisplay';
 import { getBuyerVisibleValue } from '../utils/productDisplay';
@@ -30,7 +31,11 @@ export const FabricColorwayTile: React.FC<FabricColorwayTileProps> = React.memo(
   onError,
 }) => {
   const imageKey = getFactoryColorImageKey(color.fabricCode, color.colorName);
-  const colorHex = getColorSwatchHex(color.colorName) ?? '#B8B6B0';
+  const measured =
+    getSwatchDisplayScale(color.fabricCode, imageUrl || color.swatchImageUrl) === 1
+      ? getMeasuredSwatchColor(color.fabricCode, color.colorName)
+      : undefined;
+  const colorHex = measured?.avgHex ?? getColorSwatchHex(color.colorName) ?? '#B8B6B0';
   const sourceNote = getBuyerFacingColorNote(color);
   const effectiveAspectClass = fillHeight ? 'min-h-[68px] flex-1 w-full' : aspectClass;
 

@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowUpRight, Search, Sparkles, Upload } from 'lucide-re
 import type { FactoryFabricColor, FabricSwatchProgram, GarmentItem } from '../types/catalogue';
 import { buildFabricSwatchPrograms, getColorSwatchHex, ORDER_MINIMUMS } from '../data/garments';
 import { getFactoryColorImageKey, getSwatchDisplayScale } from '../data/factoryFabricColors';
+import { getMeasuredSwatchColor } from '../data/measuredSwatchColors';
 import {
   formatSpreadPageCode,
   getFabricFamilyName,
@@ -621,7 +622,14 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                           <span
                             aria-hidden="true"
                             className="h-4 w-6 shrink-0 border border-black/10"
-                            style={{ backgroundColor: getColorSwatchHex(color.colorName) ?? '#F3F2EF' }}
+                            style={{
+                              backgroundColor:
+                                (getSwatchDisplayScale(color.fabricCode, color.swatchImageUrl) === 1
+                                  ? getMeasuredSwatchColor(color.fabricCode, color.colorName)?.avgHex
+                                  : undefined) ??
+                                getColorSwatchHex(color.colorName) ??
+                                '#F3F2EF',
+                            }}
                           />
                           <p className="min-w-0 text-[10px] leading-snug text-[#55534E]">
                             <span className="block text-[9px] uppercase tracking-wide text-[#88857D]">

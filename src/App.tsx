@@ -1089,11 +1089,13 @@ export default function App() {
   };
 
   const navigateSection = (target: CatalogueSection) => {
+    setTurnRequest(null);
     setSection(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectFabricCode = (fabricCode: string) => {
+    setTurnRequest(null);
     if (viewMode === 'buyer') setBuyerViewStyle('book');
     setSection('flipbook');
     setBookPage(navMap.fabricPageByCode.get(fabricCode) ?? navMap.fabricOffset);
@@ -1667,6 +1669,7 @@ export default function App() {
               onReplaceFabricColorImage={handleReplaceFabricColorImage}
               onImageUploadError={showToast}
               onSelectStyleIndex={(idx) => {
+                setTurnRequest(null);
                 const match = orderedGarments.find((g) => g.index === idx);
                 setBookPage(
                   match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
@@ -1688,6 +1691,7 @@ export default function App() {
               onToggleShortlist={handleToggleShortlist}
               allowEdit={viewMode === 'workbench'}
               onSelectGarment={(index) => {
+                setTurnRequest(null);
                 const match = orderedGarments.find((g) => g.index === index);
                 setBookPage(
                   match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset

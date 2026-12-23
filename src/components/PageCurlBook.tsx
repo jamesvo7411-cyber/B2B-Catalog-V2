@@ -148,7 +148,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
   const curlRef = useRef<CurlSession | null>(null);
   const pointerDownStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const isFileDraggingRef = useRef(false);
-  const lastTurnNonceRef = useRef<number | null>(null);
+  const lastTurnNonceRef = useRef<number | null>(turnRequest?.nonce ?? null);
 
   useEffect(() => {
     curlRef.current = curl;

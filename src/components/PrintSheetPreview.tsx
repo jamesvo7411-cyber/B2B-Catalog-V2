@@ -8,6 +8,7 @@ import type {
 } from '../types/catalogue';
 import { imageCropStyle } from '../utils/media';
 import { RunningHeader } from './CatalogueNavigation';
+import { SwatchChip } from './ColorSwatchList';
 import { SizeRunChips } from './SizeRunChips';
 import { ColophonLeafBody, SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
 import { getFactoryFabricColors, getSwatchDisplayScale } from '../data/factoryFabricColors';
@@ -709,8 +710,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
         const fabricFamilyName = isVi
           ? translateFabricFamilyName(item.specs.fabricRollRef, 'vi')
           : getFabricFamilyName(item.specs.fabricRollRef);
+        const fabricColors = getFactoryFabricColors(item.specs.fabricRollRef);
         const colorRefMap = new Map<string, string>();
-        getFactoryFabricColors(item.specs.fabricRollRef).forEach((entry) => {
+        fabricColors.forEach((entry) => {
           const refText = entry.reference.trim() || entry.shadeCode.trim();
           if (refText) {
             colorRefMap.set(entry.colorName.trim().toLowerCase(), refText);
@@ -1190,31 +1192,44 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                         {visibleColorways.map((color, index) => {
                           const hex = getColorSwatchHex(color);
                           const refCode = colorRefMap.get(color.trim().toLowerCase());
+                          const cleanedColor = color.replace(/\(.*?\)/g, '').trim().toLowerCase();
+                          const matchedFactory = fabricColors.find(
+                            (fc) =>
+                              fc.colorName.toLowerCase() === cleanedColor ||
+                              color.toLowerCase().includes(fc.colorName.toLowerCase())
+                          );
+                          const measured = matchedFactory
+                            ? getMeasuredSwatchColor(item.specs.fabricRollRef, matchedFactory.colorName)
+                            : undefined;
                           return (
                             <div
                               key={`${color}-${index}`}
                               className="flex min-w-0 items-center gap-1.5 text-[9.5px] leading-none text-[#111111]"
                             >
-                              <span
-                                aria-hidden="true"
-                                className="h-2.5 w-3.5 shrink-0 border border-black/15"
-                                style={
-                                  hex
-                                    ? { backgroundColor: hex }
-                                    : {
-                                        backgroundImage:
-                                          'repeating-linear-gradient(45deg, #F0F0F0, #F0F0F0 3px, #FFFFFF 3px, #FFFFFF 6px)',
-                                      }
-                                }
+                              <SwatchChip
+                                fabricCode={item.specs.fabricRollRef}
+                                swatchImageUrl={matchedFactory?.swatchImageUrl}
+                                measured={measured}
+                                fallbackHex={hex}
+                                showPendingHatch={config.showBlankGuides}
+                                className="h-3 w-4.5"
                               />
                               <span className="min-w-0 truncate font-medium">
                                 {translateColorName(color, lang)}
                               </span>
-                              {refCode && !color.toLowerCase().includes(refCode.toLowerCase()) && (
-                                <span className="shrink-0 font-mono text-[7.5px] font-normal text-[#55534E]">
-                                  {refCode}
-                                </span>
-                              )}
+                              {refCode &&
+                                !color
+                                  .toLowerCase()
+                                  .replace(/[^a-z0-9]+/g, '')
+                                  .includes(refCode.toLowerCase().replace(/[^a-z0-9]+/g, '')) && (
+                                  <span
+                                    className={`font-mono text-[7.5px] font-normal text-[#55534E] ${
+                                      refCode.length > 5 ? 'max-w-[44%] truncate' : 'shrink-0'
+                                    }`}
+                                  >
+                                    {refCode}
+                                  </span>
+                                )}
                             </div>
                           );
                         })}
@@ -1455,17 +1470,23 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
 
               <div className={`grid gap-1 ${chipGridCols}`}>
                 {prog.factoryColors.map((fc, idx) => {
+                  const isOddLast =
+                    prog.factoryColors.length >= 3 &&
+                    prog.factoryColors.length % 2 === 1 &&
+                    idx === prog.factoryColors.length - 1;
                   const measured = getMeasuredSwatchColor(prog.fabricCode, fc.colorName);
                   const avgHex =
                     measured?.avgHex ?? getColorSwatchHex(fc.colorName) ?? '#D6D4CC';
                   const yarnDark = measured?.yarnDarkHex ?? avgHex;
                   const yarnLight = measured?.yarnLightHex ?? avgHex;
                   const rawTcx = formatPantoneOrPending(fc);
-                  const tcx = isVi && rawTcx === 'TCX pending' ? 'Đang cập nhật TCX' : rawTcx;
+                  const tcx = isVi && rawTcx === 'TCX pending' ? 'Chờ TCX' : rawTcx;
                   return (
                     <div
                       key={`${fc.colorName}-${idx}`}
-                      className="flex min-w-0 items-center justify-between gap-1.5 border border-[#E5E3DC] bg-[#FAFAF7] px-1.5 py-0.5"
+                      className={`flex min-w-0 items-center justify-between gap-1.5 border border-[#E5E3DC] bg-[#FAFAF7] px-1.5 py-0.5 ${
+                        isOddLast ? 'col-span-2' : ''
+                      }`}
                     >
                       <div className="flex min-w-0 items-center gap-1">
                         <span

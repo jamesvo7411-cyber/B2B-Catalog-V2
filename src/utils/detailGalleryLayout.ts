@@ -45,7 +45,7 @@ export function resolveDetailGalleryVariant(
 
 export function getDenseColorwayColumns(count: number): 2 | 3 | 4 {
   if (count <= 2 || count === 4) return 2;
-  if (count <= 6) return 3;
+  if (count <= 7 || count === 9) return 3;
   return 4;
 }
 
