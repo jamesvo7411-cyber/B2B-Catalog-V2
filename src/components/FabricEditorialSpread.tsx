@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
+import { Search } from 'lucide-react';
 import type {
   FabricSwatchProgram,
   FactoryFabricColor,
@@ -98,6 +99,7 @@ interface FabricEditorialProps {
   isMobileDisplay: boolean;
   canInteract: boolean;
   onGoToPage: (pageIndex: number) => void;
+  onInspectFabric?: (program: FabricSwatchProgram, colorName?: string) => void;
 }
 
 export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
@@ -106,6 +108,8 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
   fabricColorImages,
   isWorkbench,
   isMobileDisplay,
+  canInteract,
+  onInspectFabric,
 }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
@@ -226,7 +230,35 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
       <div className="grid min-h-0 flex-1 grid-cols-[1.58fr_1fr] gap-2.5">
         {/* Large Oversized Macro Swatch */}
         <div className="flex min-h-0 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden border border-[#DCDAD2] bg-[#F1F0EC]">
+          <div
+            role={canInteract && hasHeroImg && onInspectFabric ? 'button' : undefined}
+            tabIndex={canInteract && hasHeroImg && onInspectFabric ? 0 : undefined}
+            aria-label={
+              canInteract && hasHeroImg && onInspectFabric
+                ? isVi
+                  ? `Soi kính lúp thớ vải ${program.fabricCode}`
+                  : `Inspect ${program.fabricCode} weave with magnifier`
+                : undefined
+            }
+            onClick={
+              canInteract && hasHeroImg && onInspectFabric
+                ? () => onInspectFabric(program, heroImage?.colorName)
+                : undefined
+            }
+            onKeyDown={
+              canInteract && hasHeroImg && onInspectFabric
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onInspectFabric(program, heroImage?.colorName);
+                    }
+                  }
+                : undefined
+            }
+            className={`group relative min-h-0 flex-1 overflow-hidden border border-[#DCDAD2] bg-[#F1F0EC] ${
+              canInteract && hasHeroImg && onInspectFabric ? 'cursor-zoom-in' : ''
+            }`}
+          >
             {hasHeroImg ? (
               <img
                 src={rawHeroUrl}
@@ -248,6 +280,15 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
                 aria-label={`${program.fabricCode} woven texture pattern`}
                 className="fabric-weave-fallback h-full w-full"
               />
+            )}
+            {canInteract && hasHeroImg && onInspectFabric && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 border border-white/60 bg-[#171614]/75 px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-[#F7F6F2] opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <Search className="h-2.5 w-2.5" />
+                {isVi ? 'Soi vải' : 'Inspect'}
+              </span>
             )}
           </div>
           <div className="mt-1 flex min-w-0 shrink-0 items-baseline justify-between gap-2 text-[clamp(9px,1.5vw,10px)] uppercase tracking-[0.08em] text-[#3B3935]">
@@ -461,6 +502,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
   isMobileDisplay,
   canInteract,
   onGoToPage,
+  onInspectFabric,
 }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
@@ -522,9 +564,23 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
             const ladderLabel = color.shadeCode?.trim() || getDisplayColorName(color);
 
             return (
-              <div
+              <button
                 key={`ladder-${color.colorName}-${idx}`}
-                className="flex min-w-0 flex-col border-r border-[#DCDAD2] last:border-r-0"
+                type="button"
+                disabled={!canInteract || !onInspectFabric || !showPhoto}
+                onClick={() => onInspectFabric?.(program, color.colorName)}
+                title={
+                  canInteract && onInspectFabric && showPhoto
+                    ? isVi
+                      ? `Soi chi tiết ${getDisplayColorName(color)}`
+                      : `Inspect ${getDisplayColorName(color)}`
+                    : ladderLabel
+                }
+                className={`flex min-w-0 flex-col border-r border-[#DCDAD2] text-left last:border-r-0 ${
+                  canInteract && onInspectFabric && showPhoto
+                    ? 'cursor-zoom-in transition-opacity hover:opacity-85'
+                    : ''
+                }`}
               >
                 <div className="h-7 w-full overflow-hidden bg-[#ECEAE4]">
                   {showPhoto ? (
@@ -560,7 +616,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 >
                   {ladderLabel}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -588,13 +644,39 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
           return (
             <article
               key={`${program.fabricCode}-${color.colorName}-${idx}`}
-              className={`flex min-h-0 min-w-0 overflow-hidden border border-[#DCDAD2] bg-[#FAFAF7] ${
-                hasOddLastCard && idx === shadeCount - 1 ? 'col-span-2' : ''
-              }`}
+              onClick={
+                canInteract && onInspectFabric && showPhoto
+                  ? () => onInspectFabric(program, color.colorName)
+                  : undefined
+              }
+              role={canInteract && onInspectFabric && showPhoto ? 'button' : undefined}
+              tabIndex={canInteract && onInspectFabric && showPhoto ? 0 : undefined}
+              onKeyDown={
+                canInteract && onInspectFabric && showPhoto
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onInspectFabric(program, color.colorName);
+                      }
+                    }
+                  : undefined
+              }
+              aria-label={
+                canInteract && onInspectFabric && showPhoto
+                  ? isVi
+                    ? `Soi chi tiết ${localizedColorName} · ${program.fabricCode}`
+                    : `Inspect ${localizedColorName} · ${program.fabricCode}`
+                  : undefined
+              }
+              className={`group flex min-h-0 min-w-0 overflow-hidden border border-[#DCDAD2] bg-[#FAFAF7] transition-colors ${
+                canInteract && onInspectFabric && showPhoto
+                  ? 'cursor-zoom-in hover:border-[#171614]'
+                  : ''
+              } ${hasOddLastCard && idx === shadeCount - 1 ? 'col-span-2' : ''}`}
             >
               {/* Unretouched Cropped Swatch Strip */}
               <div
-                className={`shrink-0 overflow-hidden border-r border-[#E4E2DA] bg-[#F1F0EC] ${
+                className={`relative shrink-0 overflow-hidden border-r border-[#E4E2DA] bg-[#F1F0EC] ${
                   isThreeCol ? 'w-10' : compactTile ? 'w-12' : shadeCount <= 2 ? 'w-32' : 'w-16'
                 }`}
               >

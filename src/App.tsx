@@ -63,6 +63,10 @@ import {
   MacroLightboxModal,
   VideoStudyModal,
 } from './components/MediaModals';
+import {
+  FabricInspectModal,
+  type FabricInspectTarget,
+} from './components/FabricInspectModal';
 import { useLanguage } from './i18n/LanguageContext';
 import { CATALOGUE_META_VI, translateMetallicThemeLabel } from './i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from './i18n/garmentsVi';
@@ -367,6 +371,7 @@ export default function App() {
     titleLabel: string;
     garmentTitle: string;
   } | null>(null);
+  const [fabricInspectTarget, setFabricInspectTarget] = useState<FabricInspectTarget | null>(null);
   const [videoGarmentId, setVideoGarmentId] = useState<string | null>(null);
   const [fabricPickerGarmentId, setFabricPickerGarmentId] = useState<string | null>(null);
   const [cropPresetModalOpen, setCropPresetModalOpen] = useState<boolean>(false);
@@ -599,6 +604,7 @@ export default function App() {
       section !== 'flipbook' ||
       editorState ||
       lightboxItem ||
+      fabricInspectTarget ||
       videoGarmentId ||
       fabricPickerGarmentId ||
       cropPresetModalOpen ||
@@ -636,7 +642,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [section, viewMode, buyerViewStyle, isMobile, orderedGarments.length, productSpreadOffset, totalBookPages, editorState, lightboxItem, videoGarmentId, fabricPickerGarmentId, cropPresetModalOpen, exportModalOpen]);
+  }, [section, viewMode, buyerViewStyle, isMobile, orderedGarments.length, productSpreadOffset, totalBookPages, editorState, lightboxItem, fabricInspectTarget, videoGarmentId, fabricPickerGarmentId, cropPresetModalOpen, exportModalOpen]);
 
   const currentGarment =
     bookPage >= productSpreadOffset && bookPage < productSpreadOffset + orderedGarments.length
@@ -1629,6 +1635,9 @@ export default function App() {
               onInspectMedia={(slot, titleLabel, garmentTitle) =>
                 setLightboxItem({ slot, titleLabel, garmentTitle })
               }
+              onInspectFabric={(program, colorName) =>
+                setFabricInspectTarget({ program, colorName })
+              }
               onOpenEditor={(garmentIdx, focusSlot) =>
                 setEditorState({ garmentIndex: garmentIdx, focusSlot })
               }
@@ -1668,6 +1677,9 @@ export default function App() {
               onReplaceFabricSwatch={handleReplaceFabricSwatch}
               onReplaceFabricColorImage={handleReplaceFabricColorImage}
               onImageUploadError={showToast}
+              onInspectFabric={(program, colorName) =>
+                setFabricInspectTarget({ program, colorName })
+              }
               onSelectStyleIndex={(idx) => {
                 setTurnRequest(null);
                 const match = orderedGarments.find((g) => g.index === idx);
@@ -1817,6 +1829,12 @@ export default function App() {
       <MacroLightboxModal
         item={lightboxItem}
         onClose={() => setLightboxItem(null)}
+      />
+
+      <FabricInspectModal
+        target={fabricInspectTarget}
+        fabricColorImages={fabricColorImages}
+        onClose={() => setFabricInspectTarget(null)}
       />
 
       <VideoStudyModal

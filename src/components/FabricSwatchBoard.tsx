@@ -39,6 +39,7 @@ interface FabricSwatchBoardProps {
   fabricColorImages?: Record<string, string>;
   onReplaceFabricColorImage?: (imageKey: string, dataUrl: string) => void;
   onImageUploadError?: (message: string) => void;
+  onInspectFabric?: (program: FabricSwatchProgram, colorName?: string) => void;
   interactive?: boolean;
   sliceRange?: [number, number];
   embeddedInFlipbook?: boolean;
@@ -54,6 +55,7 @@ export const FabricColorImageTile: React.FC<{
   tightCrop?: boolean;
   onReplace?: (dataUrl: string) => void;
   onError?: (message: string) => void;
+  onInspect?: () => void;
 }> = React.memo(({
   color,
   imageUrl,
@@ -62,6 +64,7 @@ export const FabricColorImageTile: React.FC<{
   tightCrop = false,
   onReplace,
   onError,
+  onInspect,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -95,11 +98,33 @@ export const FabricColorImageTile: React.FC<{
     }
   };
 
+  const canInspect = Boolean(onInspect && hasImage);
+
   return (
     <div
+      role={canInspect ? 'button' : undefined}
+      tabIndex={canInspect ? 0 : undefined}
+      aria-label={
+        canInspect
+          ? isVi
+            ? `Soi chi tiết thớ vải ${getDisplayColorName(color)}`
+            : `Inspect texture for ${getDisplayColorName(color)}`
+          : undefined
+      }
+      onClick={canInspect ? () => onInspect?.() : undefined}
+      onKeyDown={
+        canInspect
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onInspect?.();
+              }
+            }
+          : undefined
+      }
       className={`group relative ${aspectClass} overflow-hidden border ${
         dragging ? 'border-[#111111] bg-[#F0EFEB]' : 'border-[#E5E3DE] bg-[#F7F6F2]'
-      }`}
+      } ${canInspect ? 'cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#171614]' : ''}`}
       onDragOver={
         canEdit
           ? (event) => {
@@ -159,10 +184,21 @@ export const FabricColorImageTile: React.FC<{
           className="fabric-weave-fallback h-full w-full"
         />
       )}
+      {canInspect && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center border border-white/60 bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100"
+        >
+          <Search className="h-3 w-3" />
+        </span>
+      )}
       {canEdit && (
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={(event) => {
+            event.stopPropagation();
+            inputRef.current?.click();
+          }}
           className="absolute inset-x-2 bottom-2 inline-flex items-center justify-center gap-1.5 border border-white/60 bg-black/75 px-2 py-1.5 text-[10px] font-medium text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Upload className="h-3 w-3" />
@@ -308,6 +344,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
   fabricColorImages = {},
   onReplaceFabricColorImage,
   onImageUploadError,
+  onInspectFabric,
   interactive = true,
   sliceRange,
   embeddedInFlipbook = false,
@@ -601,6 +638,11 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                         onReplace={
                           onReplaceFabricColorImage
                             ? (dataUrl) => onReplaceFabricColorImage(imageKey, dataUrl)
+                            : undefined
+                        }
+                        onInspect={
+                          onInspectFabric
+                            ? () => onInspectFabric(program, color.colorName)
                             : undefined
                         }
                         onError={onImageUploadError}

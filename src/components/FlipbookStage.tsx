@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import type {
   CatalogueMetadata,
+  FabricSwatchProgram,
   GarmentItem,
   ImageCrop,
   MediaSlot,
@@ -84,6 +85,7 @@ interface FlipbookStageProps {
   onImageUploadError?: (message: string) => void;
   onToggleShortlist: (id: string) => void;
   onInspectMedia: (slot: MediaSlot, titleLabel: string, garmentTitle: string) => void;
+  onInspectFabric?: (program: FabricSwatchProgram, colorName?: string) => void;
   onOpenEditor: (garmentIndex: number, focusSlot?: MediaSlotKey) => void;
   onOpenVideo: (garment: GarmentItem) => void;
   onExportCurrentPdf: (garmentIndex: number) => void;
@@ -134,6 +136,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   onImageUploadError,
   onToggleShortlist,
   onInspectMedia,
+  onInspectFabric,
   onOpenEditor,
   onOpenVideo,
   onExportCurrentPdf,
@@ -486,6 +489,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         onImageUploadError={onImageUploadError}
         onToggleShortlist={onToggleShortlist}
         onInspectMedia={onInspectMedia}
+        onInspectFabric={onInspectFabric}
         onOpenEditor={onOpenEditor}
         onOpenVideo={onOpenVideo}
         onExportCurrentPdf={onExportCurrentPdf}
@@ -520,6 +524,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
       onImageUploadError,
       onToggleShortlist,
       onInspectMedia,
+      onInspectFabric,
       onOpenEditor,
       onOpenVideo,
       onExportCurrentPdf,
