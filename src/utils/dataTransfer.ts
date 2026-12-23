@@ -246,7 +246,7 @@ export function importGarmentsFromCsv(
       sizeRun:
         existing?.specs.sizeRun ??
         (gender === 'Men' ? 'S / M / L / XL / XXL' : 'XS / S / M / L / XL'),
-      moq: get(cells, 'moq') || existing?.specs.moq || '120 pcs / color',
+      moq: get(cells, 'moq') || existing?.specs.moq || '300 pcs / style & colour (stock fabric)',
       leadTime:
         get(cells, 'leadTime', 'lead_time') ||
         existing?.specs.leadTime ||

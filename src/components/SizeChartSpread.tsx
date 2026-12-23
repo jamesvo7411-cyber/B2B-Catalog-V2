@@ -5,10 +5,11 @@ import {
   BRAND_LOGO_PATH,
   CLOSING_ATELIER_ILLUSTRATION,
   CLOSING_TAILOR_VIGNETTE,
+  ORDER_MINIMUMS,
 } from '../data/garments';
 import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
 import { useLanguage } from '../i18n/LanguageContext';
-import { SIZE_CHART_VI, THANK_YOU_VI } from '../i18n/catalogueVi';
+import { ORDER_MINIMUMS_VI, SIZE_CHART_VI, THANK_YOU_VI } from '../i18n/catalogueVi';
 
 export interface SizeChartRow {
   size: string;
@@ -137,7 +138,7 @@ export const SizeChartLeafBody: React.FC<{
   const pantsRows = isWomen ? WOMENS_SCRUBS_PANTS : MENS_SCRUBS_PANTS;
 
   return (
-    <div className="flex flex-1 flex-col justify-between">
+    <div className="flex min-h-0 flex-1 flex-col justify-between">
       <div>
         <div className="mb-2 flex items-center justify-between gap-3">
           <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#141413]">
@@ -216,24 +217,25 @@ export const ColophonLeafBody: React.FC<{
         { label: 'BỘ SƯU TẬP', value: '43 Thiết Kế Nam & Nữ' },
         { label: 'KHO VẢI MILL', value: '15 Dòng Vải Kiểm Định' },
         { label: 'NĂNG LỰC', value: 'CM · OEM · ODM' },
-        { label: 'MOQ LINH HOẠT', value: '50–100 Sản Phẩm / Màu' },
+        { label: 'MOQ TỐI THIỂU', value: 'Từ 300 sp (Vải có sẵn)' },
       ]
     : [
         { label: 'LINE BOOK', value: '43 Men’s & Women’s Styles' },
         { label: 'MILL ARCHIVE', value: '15 Verified Fabric Families' },
         { label: 'PRODUCTION', value: 'CM · OEM · ODM' },
-        { label: 'FLEXIBLE MOQ', value: '50–100 Pieces / Colorway' },
+        { label: 'STARTING MOQ', value: 'From 300 pcs (Stock Fabric)' },
       ];
 
+  const orderMinimums = isVi ? ORDER_MINIMUMS_VI : ORDER_MINIMUMS;
   const plateSrc = resolveMobileDisplayUrl(CLOSING_ATELIER_ILLUSTRATION, isMobileDisplay);
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4 py-1">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-2.5 py-0.5">
       {/* Archival Atelier Illustration Plate */}
       <div className="flex min-h-0 flex-1 flex-col">
         <div
-          className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5] ${
-            isPrintSheet ? 'max-h-[345px] min-h-[270px]' : 'min-h-[300px]'
+          className={`relative min-h-0 w-full flex-1 overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5] ${
+            isPrintSheet ? 'max-h-[240px] min-h-[150px]' : 'max-h-[270px] min-h-[150px]'
           }`}
         >
           {!plateError ? (
@@ -247,10 +249,10 @@ export const ColophonLeafBody: React.FC<{
               decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setPlateError(true)}
-              className="h-full w-full scale-[1.14] object-cover object-center"
+              className="absolute inset-0 h-full w-full scale-[1.14] object-cover object-center"
             />
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 py-8 text-center">
               <img src={BRAND_LOGO_PATH} alt="DT" className="h-12 w-auto object-contain opacity-85" />
               <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#77756F]">
                 Dream Tomorrow · Atelier Plate
@@ -288,30 +290,30 @@ export const ColophonLeafBody: React.FC<{
       </div>
 
       {/* Colophon Identity & Technical Specification Ledger */}
-      <div className="shrink-0 border-t border-[#E6E4DE] pt-4">
+      <div className="shrink-0 border-t border-[#E6E4DE] pt-3">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#7A776F]">
               {isVi ? 'Hồ Sơ Năng Lực & Ấn Phẩm' : 'Atelier Colophon & Capability'}
             </p>
-            <h2 className="mt-1 font-serif text-[28px] font-normal leading-tight tracking-tight text-[#141413]">
+            <h2 className="mt-0.5 font-serif text-[26px] font-normal leading-tight tracking-tight text-[#141413]">
               Dream Tomorrow
             </h2>
           </div>
           <img
             src={BRAND_LOGO_PATH}
             alt="DT"
-            className="mt-1 h-9 w-auto shrink-0 object-contain opacity-90"
+            className="mt-0.5 h-8 w-auto shrink-0 object-contain opacity-90"
           />
         </div>
 
-        <p className="mt-2.5 max-w-[52ch] text-[11px] leading-relaxed text-[#4F4D47]">
+        <p className="mt-2 max-w-[52ch] text-[10.5px] leading-relaxed text-[#4F4D47]">
           {isVi
             ? 'Gia công trọn gói trên 15 dòng vải dệt kim và vải tây tuyển chọn, đáp ứng chuẩn mực cho trang phục thường ngày, bộ sưu tập bán lẻ và đồng phục doanh nghiệp.'
             : 'Full-package apparel manufacturing across 15 verified knit & suiting fabric families, tailored for casualwear essentials, retail capsules, and corporate programs.'}
         </p>
 
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-[#ECEAE3] pt-3">
+        <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#ECEAE3] pt-2">
           {specRows.map((row) => (
             <div key={row.label} className="min-w-0">
               <dt className="font-mono text-[8px] uppercase tracking-[0.15em] text-[#838077]">
@@ -324,7 +326,37 @@ export const ColophonLeafBody: React.FC<{
           ))}
         </dl>
 
-        <p className="mt-3 border-t border-[#EFECE6] pt-2.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#77756F]">
+        <div className="mt-2.5 border-t border-[#ECEAE3] pt-2.5">
+          <p className="mb-1.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#838077]">
+            {isVi ? 'Số Lượng Đặt Hàng Tối Thiểu (MOQ)' : 'Order Minimums (MOQ)'}
+          </p>
+          <table className="w-full table-fixed border-collapse text-left text-[10px] leading-[1.45] tracking-[0.005em]">
+            <colgroup>
+              <col className="w-[38%]" />
+              <col className="w-[62%]" />
+            </colgroup>
+            <thead>
+              <tr className="border-b border-[#E3E0D8] font-mono text-[8px] uppercase tracking-[0.12em] text-[#7A776F]">
+                <th className="pt-0.5 pb-1 pr-5 font-medium">{isVi ? 'Trường Hợp' : 'Case'}</th>
+                <th className="pt-0.5 pb-1 font-medium">{isVi ? 'Tối Thiểu' : 'Minimum'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0EDE6]">
+              {orderMinimums.map((row) => (
+                <tr key={row.caseLabel}>
+                  <td className="py-1.5 pr-5 align-top font-medium text-[#141413] break-words">
+                    {row.caseLabel}
+                  </td>
+                  <td className="py-1.5 align-top text-[#4F4D47] tabular-nums break-words">
+                    {row.minimum}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="mt-2 border-t border-[#EFECE6] pt-2 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#77756F]">
           {meta.edition}
         </p>
       </div>
@@ -361,14 +393,14 @@ export const ThankYouLeafBody: React.FC<{
         {
           num: '03',
           title: 'CM / OEM / ODM Runs',
-          detail: 'Flexible 50–100 pc MOQ & custom relabeling',
+          detail: 'From 300 pcs stock · 1,500–3,000 dyed / mill',
         },
       ];
 
   const vignetteSrc = resolveMobileDisplayUrl(CLOSING_TAILOR_VIGNETTE, isMobileDisplay);
 
   return (
-    <div className="flex flex-1 flex-col justify-between py-2">
+    <div className="flex min-h-0 flex-1 flex-col justify-between py-2">
       {/* Top Atelier Signature Bar */}
       <div className="flex items-center justify-between border-b border-[#E7E4DC] pb-3">
         <div className="flex items-center gap-2.5">

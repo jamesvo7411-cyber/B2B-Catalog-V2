@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, Search, Sparkles, Upload } from 'lucide-react';
 import type { FactoryFabricColor, FabricSwatchProgram, GarmentItem } from '../types/catalogue';
-import { buildFabricSwatchPrograms, getColorSwatchHex } from '../data/garments';
+import { buildFabricSwatchPrograms, getColorSwatchHex, ORDER_MINIMUMS } from '../data/garments';
 import { getFactoryColorImageKey, getSwatchDisplayScale } from '../data/factoryFabricColors';
 import {
   formatSpreadPageCode,
@@ -20,6 +20,7 @@ import { RunningHeader } from './CatalogueNavigation';
 import { ColorSwatchList } from './ColorSwatchList';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  ORDER_MINIMUMS_VI,
   translateColorName,
   translateComposition,
   translateFabricFamilyName,
@@ -410,6 +411,18 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                 </span>
               </div>
             </div>
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-[#ECEAE3] pt-4 sm:grid-cols-3">
+            {(isVi ? ORDER_MINIMUMS_VI : ORDER_MINIMUMS).map((row) => (
+              <div key={row.caseLabel} className="min-w-0">
+                <span className="block font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-[#77756F]">
+                  {row.caseLabel}
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug text-[#171715] tabular-nums">
+                  {row.minimum}
+                </span>
+              </div>
+            ))}
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <label className="flex min-w-[260px] flex-1 max-w-xl items-center gap-2 border border-[#D8D6D0] bg-white px-3 py-2.5">

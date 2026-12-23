@@ -71,6 +71,24 @@ export const PILLARS_VI = [
   },
 ] as const;
 
+export const ORDER_MINIMUMS_VI: ReadonlyArray<{
+  caseLabel: string;
+  minimum: string;
+}> = [
+  {
+    caseLabel: 'Vải dệt mới từ nhà máy',
+    minimum: '3.000 yard / màu, khoảng 3.000 sản phẩm (có thể kết hợp mẫu như polo, áo thun)',
+  },
+  {
+    caseLabel: 'Vải nhuộm, casual',
+    minimum: 'Khoảng 1.500–1.600 / màu',
+  },
+  {
+    caseLabel: 'Vải có sẵn, casual',
+    minimum: '300 / mẫu & màu, hoặc 600+ / màu & mẫu',
+  },
+];
+
 export const SECTION_LABELS_VI: Record<SectionId, { label: string; shortLabel: string }> = {
   introduction: { label: 'Giới Thiệu', shortLabel: 'Mở Đầu' },
   fabrics: { label: 'Thư Viện Vải', shortLabel: 'Chất Liệu' },
@@ -404,7 +422,7 @@ export const THANK_YOU_VI = {
     {
       num: '03',
       title: 'Gia Công CM / OEM / ODM',
-      detail: 'Số lượng linh hoạt từ 50–100 sản phẩm & gắn nhãn riêng',
+      detail: 'Từ 300 sp vải có sẵn · 1.500–3.000 nhuộm / dệt mới',
     },
   ],
   deskLabel: 'Bộ Phận Tư Vấn & Đơn Hàng Doanh Nghiệp',

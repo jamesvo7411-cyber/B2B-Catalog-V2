@@ -20,6 +20,7 @@ import {
   CM_OEM_ODM_PILLARS,
   COVER_ATELIER_ILLUSTRATION,
   METALLIC_THEMES,
+  ORDER_MINIMUMS,
   PRINT_PRODUCTION_SPEC,
 } from '../data/garments';
 import { readImageFileAsDataUrl } from '../utils/media';
@@ -39,6 +40,7 @@ import { GarmentSpread, type SpreadLeafSide } from './GarmentSpread';
 import { ColophonLeafBody, SizeChartLeafBody, ThankYouLeafBody } from './SizeChartSpread';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  ORDER_MINIMUMS_VI,
   PILLARS_VI,
   translateCategory,
   translateMetallicThemeLabel,
@@ -153,7 +155,9 @@ const LeafShell: React.FC<{
       </div>
 
       {/* Leaf Main Safe Zone Content */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-start">{children}</div>
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-start overflow-hidden">
+        {children}
+      </div>
 
       {/* Leaf Outer Folio Footer */}
       <div className="relative z-10 mt-2.5 shrink-0 flex items-center justify-between border-t border-[#E5E3DC] pt-2 font-mono text-[10.5px] text-[#55524B] tabular-nums">
@@ -262,14 +266,14 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
         footerLeft="P. 01A"
         footerRight={isVi ? 'PHẠM VI SẢN XUẤT' : 'MANUFACTURING SCOPE'}
       >
-        <div className="flex flex-1 flex-col justify-between py-1">
+        <div className="flex min-h-0 flex-1 flex-col justify-between py-0.5">
           <div>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[var(--metallic-strong)]">
                   {isVi ? 'Hồ Sơ Năng Lực May Mặc & Chất Liệu B2B' : 'B2B Apparel & Textile Portfolio'}
                 </p>
-                <h1 className="mt-1.5 font-serif text-4xl font-normal tracking-tight text-[#0A0A0A] sm:text-[42px] lg:leading-[1.02]">
+                <h1 className="mt-1 font-serif text-4xl font-normal tracking-tight text-[#0A0A0A] sm:text-[40px] lg:leading-[1.02]">
                   Dream Tomorrow
                 </h1>
               </div>
@@ -280,21 +284,21 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
               />
             </div>
 
-            <div className="mt-3.5 flex items-center gap-3">
+            <div className="mt-2.5 flex items-center gap-3">
               <div className="h-px w-14 metallic-rule" />
               <p className="font-mono text-[10px] tracking-wide text-[#525252]">
                 {meta.edition}
               </p>
             </div>
 
-            <p className="mt-3 max-w-[60ch] text-[12px] leading-relaxed text-[#404040]">
+            <p className="mt-2 max-w-[60ch] text-[11.5px] leading-[1.48] text-[#404040]">
               {meta.subtitle}
             </p>
 
             {/* Illustrated CM / OEM / ODM Manufacturing Engagement Models */}
-            <div className="mt-5 border-t border-[#E6E4DE] pt-4">
-              <div className="mb-3 flex items-baseline justify-between gap-2">
-                <h2 className="font-serif text-lg font-normal tracking-tight text-[#141412]">
+            <div className="mt-3.5 border-t border-[#E6E4DE] pt-3">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h2 className="font-serif text-[17px] font-normal tracking-tight text-[#141412]">
                   {isVi ? 'Ba Mô Hình Hợp Tác Sản Xuất' : 'Three Manufacturing Models'}
                 </h2>
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#737373]">
@@ -302,10 +306,10 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-3.5">
                 {pillars.map((p) => (
                   <article key={p.code} className="flex flex-col">
-                    <div className="aspect-[4/3] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
+                    <div className="aspect-[16/10] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
                       <img
                         src={resolveMobileDisplayUrl(p.illustration, isMobileDisplay)}
                         alt={`${p.code} — ${p.title}`}
@@ -315,23 +319,23 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                       />
                     </div>
 
-                    <div className="mt-2.5 flex items-baseline justify-between gap-1 border-b border-[#EFECE6] pb-1.5">
-                      <span className="font-mono text-[10.5px] font-semibold tracking-wide text-[#0A0A0A]">
+                    <div className="mt-2 flex items-baseline justify-between gap-1 border-b border-[#EFECE6] pb-1">
+                      <span className="font-mono text-[10px] font-semibold tracking-wide text-[#0A0A0A]">
                         {p.index} · {p.code}
                       </span>
-                      <span className="truncate font-mono text-[8.5px] text-[var(--metallic-strong)]">
+                      <span className="truncate font-mono text-[8px] text-[var(--metallic-strong)]">
                         {p.subtitle}
                       </span>
                     </div>
 
-                    <h3 className="mt-1.5 font-sans text-[12px] font-semibold tracking-tight text-[#0A0A0A]">
+                    <h3 className="mt-1 font-sans text-[11.5px] font-semibold tracking-tight text-[#0A0A0A]">
                       {p.title}
                     </h3>
-                    <p className="mt-1 text-[10.5px] leading-relaxed text-[#525252]">
+                    <p className="mt-0.5 text-[10px] leading-[1.42] text-[#525252]">
                       {p.detail}
                     </p>
 
-                    <dl className="mt-auto space-y-1 border-t border-[#EFECE6] pt-2 text-[9.5px] leading-snug">
+                    <dl className="mt-auto space-y-0.5 border-t border-[#EFECE6] pt-1.5 text-[9.5px] leading-snug">
                       <div>
                         <dt className="inline font-mono text-[8.5px] uppercase tracking-wider text-[#737373]">
                           {isVi ? 'Đối tác:' : 'Client:'}{' '}
@@ -349,10 +353,46 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                 ))}
               </div>
             </div>
+
+            {/* Order Minimums (MOQ) Ledger */}
+            <div className="mt-3.5 border-t border-[#E6E4DE] pt-2.5">
+              <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                <h2 className="font-serif text-[16px] font-normal tracking-[0.005em] text-[#141412]">
+                  {isVi ? 'Số Lượng Đặt Hàng Tối Thiểu (MOQ)' : 'Order Minimums (MOQ)'}
+                </h2>
+                <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#737373]">
+                  {isVi ? 'THEO NGUỒN VẢI' : 'BY FABRIC SOURCING'}
+                </span>
+              </div>
+              <table className="w-full table-fixed border-collapse text-left text-[10px] leading-[1.45] tracking-[0.005em]">
+                <colgroup>
+                  <col className="w-[38%]" />
+                  <col className="w-[62%]" />
+                </colgroup>
+                <thead>
+                  <tr className="border-b border-[#D8D5CD] font-mono text-[8px] uppercase tracking-[0.12em] text-[#6E6B64]">
+                    <th className="pt-0.5 pb-1 pr-5 font-medium">{isVi ? 'Trường Hợp' : 'Case'}</th>
+                    <th className="pt-0.5 pb-1 font-medium">{isVi ? 'Tối Thiểu' : 'Minimum'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFECE6]">
+                  {(isVi ? ORDER_MINIMUMS_VI : ORDER_MINIMUMS).map((row) => (
+                    <tr key={row.caseLabel}>
+                      <td className="py-1.5 pr-5 align-top font-medium text-[#141413] break-words">
+                        {row.caseLabel}
+                      </td>
+                      <td className="py-1.5 align-top text-[#404040] tabular-nums break-words">
+                        {row.minimum}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {(!paperbackMode || isWorkbench) && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAE8E3] pt-4">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EAE8E3] pt-3">
               {isWorkbench && (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="mr-1 text-[11px] text-[#737373]">

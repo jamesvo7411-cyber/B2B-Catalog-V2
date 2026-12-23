@@ -1588,7 +1588,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   pageLabel={`P.${sizeChartPagePadded}A`}
                   rightContext={isVi ? 'THÔNG SỐ ÁO & QUẦN' : 'TOPS & BOTTOMS FIT'}
                 />
-                <div className="my-3 flex flex-1 flex-col">
+                <div className="my-3 flex min-h-0 flex-1 flex-col">
                   <SizeChartLeafBody gender="Women" />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
@@ -1604,7 +1604,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   pageLabel={`P.${sizeChartPagePadded}B`}
                   rightContext={isVi ? 'THÔNG SỐ ÁO & QUẦN' : 'TOPS & BOTTOMS FIT'}
                 />
-                <div className="my-3 flex flex-1 flex-col">
+                <div className="my-3 flex min-h-0 flex-1 flex-col">
                   <SizeChartLeafBody gender="Men" />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
@@ -1634,7 +1634,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   pageLabel={`P.${closingPagePadded}A`}
                   rightContext="CM · OEM · ODM"
                 />
-                <div className="my-2 flex flex-1 flex-col">
+                <div className="my-2 flex min-h-0 flex-1 flex-col">
                   <ColophonLeafBody meta={activeMeta} isPrintSheet />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">
@@ -1650,7 +1650,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                   pageLabel={`P.${closingPagePadded}B`}
                   rightContext="D.T APPAREL"
                 />
-                <div className="my-2 flex flex-1 flex-col">
+                <div className="my-2 flex min-h-0 flex-1 flex-col">
                   <ThankYouLeafBody meta={activeMeta} canInteract={false} />
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8E6E0] pt-2 font-mono text-[8.5px] text-[#77756F] tabular-nums">

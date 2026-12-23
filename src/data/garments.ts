@@ -126,6 +126,24 @@ export const CM_OEM_ODM_PILLARS = [
   },
 ];
 
+export const ORDER_MINIMUMS: ReadonlyArray<{
+  caseLabel: string;
+  minimum: string;
+}> = [
+  {
+    caseLabel: 'New fabric from the mill',
+    minimum: '3,000 yards per colour, about 3,000 pieces (can mix styles, e.g., polo, t-shirt)',
+  },
+  {
+    caseLabel: 'Dyed fabric, casual',
+    minimum: 'About 1,500–1,600 per colour',
+  },
+  {
+    caseLabel: 'Stock fabric, casual',
+    minimum: '300 per style and colour, or 600+ per colour and style',
+  },
+];
+
 const COLOR_HEX_MAP: Record<string, string> = {
   black: '#111111',
   'black beauty': '#1A1A1C',
