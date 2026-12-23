@@ -92,6 +92,17 @@ function hydrateGarments(
     if (!saved) return defaults;
     const savedCustom = saved.media?.custom;
     const savedSpecs = saved.specs ?? defaults.specs;
+    const isStaleWpoloMd2Copy =
+      defaults.sku === 'WPOLO-MD2' &&
+      /5[- ]button/i.test(
+        [
+          saved.summary ?? '',
+          ...(Array.isArray(saved.keyFeatures) ? saved.keyFeatures : []),
+          ...(Array.isArray(saved.descriptionBullets) ? saved.descriptionBullets : []),
+          savedSpecs.pocketConstruction ?? '',
+        ].join(' ')
+      );
+    const useSavedFactoryCopy = factoryDataIsCurrent && !isStaleWpoloMd2Copy;
     const isLegacyCustomPlaceholder =
       savedCustom &&
       !savedCustom.url &&
@@ -111,7 +122,7 @@ function hydrateGarments(
       chapterNumeral: defaults.chapterNumeral,
       productUrl: defaults.productUrl,
       detailHints: defaults.detailHints,
-      summary: factoryDataIsCurrent ? saved.summary : defaults.summary,
+      summary: useSavedFactoryCopy ? saved.summary : defaults.summary,
       colorCount: factoryDataIsCurrent ? saved.colorCount : defaults.colorCount,
       colorways:
         factoryDataIsCurrent && Array.isArray(saved.colorways)
@@ -119,7 +130,7 @@ function hydrateGarments(
           : [...defaults.colorways],
       dataFlags: factoryDataIsCurrent ? saved.dataFlags ?? defaults.dataFlags : defaults.dataFlags,
       descriptionBullets:
-        factoryDataIsCurrent &&
+        useSavedFactoryCopy &&
         Array.isArray(saved.descriptionBullets) &&
         saved.descriptionBullets.length > 0
           ? saved.descriptionBullets
@@ -127,7 +138,7 @@ function hydrateGarments(
             ? defaults.descriptionBullets
             : buildDefaultDescriptionBullets(defaults.specs),
       keyFeatures:
-        factoryDataIsCurrent && Array.isArray(saved.keyFeatures) && saved.keyFeatures.length > 0
+        useSavedFactoryCopy && Array.isArray(saved.keyFeatures) && saved.keyFeatures.length > 0
           ? saved.keyFeatures
           : defaults.keyFeatures.length > 0
             ? defaults.keyFeatures
@@ -135,7 +146,7 @@ function hydrateGarments(
       specs: {
         ...defaults.specs,
         ...savedSpecs,
-        ...(factoryDataIsCurrent
+        ...(useSavedFactoryCopy
           ? {}
           : {
               fabricRollRef: defaults.specs.fabricRollRef,
@@ -170,6 +181,22 @@ function hydrateGarments(
   });
 }
 
+function isNeutralCrop(crop?: ImageCrop): boolean {
+  if (!crop) return true;
+  const scale = typeof crop.scale === 'number' && Number.isFinite(crop.scale) ? crop.scale : 1;
+  const x = typeof crop.x === 'number' && Number.isFinite(crop.x) ? crop.x : 0;
+  const y = typeof crop.y === 'number' && Number.isFinite(crop.y) ? crop.y : 0;
+  const posX = typeof crop.posX === 'number' && Number.isFinite(crop.posX) ? crop.posX : 50;
+  const posY = typeof crop.posY === 'number' && Number.isFinite(crop.posY) ? crop.posY : 50;
+  return (
+    Math.abs(scale - 1) < 0.005 &&
+    Math.abs(x) < 0.05 &&
+    Math.abs(y) < 0.05 &&
+    Math.abs(posX - 50) < 0.5 &&
+    Math.abs(posY - 50) < 0.5
+  );
+}
+
 function resolveSavedMediaSlot(
   savedSlot: MediaSlot | undefined,
   defaultSlot: MediaSlot
@@ -182,7 +209,7 @@ function resolveSavedMediaSlot(
   return isBundledCatalogueAsset
     ? {
         ...defaultSlot,
-        ...(savedSlot.crop ? { crop: savedSlot.crop } : {}),
+        ...(savedSlot.crop && !isNeutralCrop(savedSlot.crop) ? { crop: savedSlot.crop } : {}),
       }
     : savedSlot;
 }

@@ -4,6 +4,7 @@ import type {
   GarmentCategory,
   GarmentGender,
   GarmentItem,
+  ImageCrop,
   MediaSlotKey,
 } from '../types/catalogue';
 import {
@@ -827,7 +828,7 @@ const RAW_PRODUCTS: RawProductRow[] = [
     genderCode: 'Nữ',
     productGroupVi: 'Áo Thun Polo Nữ',
     sku: 'WPOLO-MD2',
-    title: "Women's 5-Button Polo Shirt",
+    title: "Women's 4-Button Polo Shirt",
     category: 'Polos',
     chapterNumeral: 'III',
     fabricCode: 'MODAL NỮ',
@@ -838,15 +839,15 @@ const RAW_PRODUCTS: RawProductRow[] = [
     colorCount: COLORS_MODAL_NU.length,
     colorways: COLORS_MODAL_NU,
     summary:
-      'Soft feminine polo in 94% Cotton Modal blend tailored with an elongated 16 cm 5-button placket and cinched waist.',
+      'Soft feminine polo in 94% Cotton Modal blend tailored with an elongated 16 cm 4-button placket and cinched waist.',
     keyFeatures: [
       '94% Cotton Modal, 6% Spandex',
-      'Polo collar · 16 cm 5-button placket',
+      'Polo collar · 16 cm 4-button placket',
       'Short sleeves',
       'Regular fit with cinched waist & 5 cm side vents',
     ],
     seamFinish: 'Cinched-waist regular fit, short sleeves & 5 cm side vents',
-    pocketConstruction: '16 cm narrow 5-button front placket',
+    pocketConstruction: '16 cm narrow 4-button front placket',
   },
   {
     rowNum: 29,
@@ -1549,7 +1550,7 @@ const SKU_DETAIL_HINTS: Record<string, SkuDetailHints> = {
     custom: 'Slim-fit profile',
   },
   'WPOLO-MD2': {
-    pocket: '16 cm 5-button placket closeup',
+    pocket: '16 cm 4-button placket closeup',
     seam: 'Cinched waist & 5 cm side vent',
     custom: 'Short-sleeve profile',
   },
@@ -1749,6 +1750,53 @@ export function buildDefaultKeyFeatures(specs: {
 
 export const DEFAULT_COLORWAYS: string[] = ['Black', 'White', 'Grey', 'Navy'];
 
+/**
+ * Editorial default hero framing per SKU so models and garments fill the portrait
+ * leaf deliberately, with the model's crown grazing/overlapping the top hairline.
+ * All values stay within normalizeImageCrop()'s maxPan = 50 * (scale - 1) / scale.
+ */
+export const DEFAULT_HERO_CROPS: Partial<Record<string, ImageCrop>> = {
+  // Wide full-body tops — bring into a bold 3/4 portrait
+  'WPOLO-MD2': { scale: 1.52, x: 0, y: 12.2, posX: 50, posY: 50 },
+  'MPOLO-MD4': { scale: 1.54, x: 0, y: 11.5, posX: 50, posY: 50 },
+  'MPOLO-SL201': { scale: 1.36, x: 0, y: 13.0, posX: 50, posY: 50 },
+  'WVNECK-MD': { scale: 1.54, x: 0, y: 11.5, posX: 50, posY: 50 },
+
+  // Shorts & skirts — keep bottom garment prominent while framing crown at hairline
+  'WBS0003-A82': { scale: 1.30, x: 0, y: 10.5, posX: 50, posY: 50 },
+  'WBS0002-A82': { scale: 1.06, x: 0, y: 1.5, posX: 51, posY: 50 },
+  'MSPK03': { scale: 1.32, x: 0, y: 9.5, posX: 50, posY: 50 },
+  'MSPA28': { scale: 1.05, x: 0, y: 1.5, posX: 52, posY: 50 },
+  'WBSK001-A82': { scale: 1.30, x: 0, y: 11.0, posX: 50, posY: 50 },
+  'WBSK002-A82': { scale: 1.06, x: 0, y: 2.0, posX: 50, posY: 50 },
+  'WSP0001': { scale: 1.08, x: 0, y: 1.5, posX: 50, posY: 50 },
+
+  // Trousers — headless full-length silhouette balanced in frame
+  'MLPA82': { scale: 1.12, x: 0, y: -1.5, posX: 52, posY: 50 },
+
+  // 3/4 portrait tops — subtle prominence and aligned crown overlap at hairline
+  'MPOLO-MD1': { scale: 1.14, x: 0, y: 3.5, posX: 51, posY: 50 },
+  'MPOLO-MD2': { scale: 1.14, x: 0, y: 4.5, posX: 52, posY: 50 },
+  'MPOLO-PQ2': { scale: 1.08, x: 0, y: 3.5, posX: 50, posY: 50 },
+  'MPOLO-PQ4': { scale: 1.08, x: 0, y: 3.5, posX: 53, posY: 50 },
+  'MPOLO-SL203': { scale: 1.14, x: 0, y: 4.5, posX: 50, posY: 50 },
+  'MTSHIRT-CM36': { scale: 1.08, x: 0, y: 3.5, posX: 52, posY: 50 },
+  'MTSHIRT-CM40': { scale: 1.16, x: 0, y: 4.0, posX: 52, posY: 50 },
+  'MTSHIRT-MD1': { scale: 1.12, x: 0, y: 4.5, posX: 51, posY: 50 },
+  'MTSHIRT-MD2': { scale: 1.14, x: 0, y: 4.5, posX: 50, posY: 50 },
+  'MTSHIRT-MD3': { scale: 1.18, x: 0, y: 4.0, posX: 51, posY: 50 },
+  'MVNECK-CM26': { scale: 1.10, x: 0, y: 4.5, posX: 52, posY: 50 },
+  'WPOLO-MD1': { scale: 1.12, x: 0, y: 4.5, posX: 50, posY: 50 },
+  'WPOLO-YD1': { scale: 1.12, x: 0, y: 4.0, posX: 50, posY: 50 },
+  'WPOLO-YD2': { scale: 1.14, x: 0, y: 4.0, posX: 51, posY: 50 },
+  'WTSHIRT-CM262': { scale: 1.06, x: 0, y: 2.8, posX: 52, posY: 50 },
+  'WTSHIRT-CM402': { scale: 1.10, x: 0, y: 4.0, posX: 50, posY: 50 },
+  'WTSHIRT-MD1': { scale: 1.08, x: 0, y: 3.5, posX: 51, posY: 50 },
+  'WTSHIRT-MD2': { scale: 1.06, x: 0, y: 2.8, posX: 52, posY: 50 },
+  'WTSHIRT1-CM30': { scale: 1.18, x: 0, y: 4.0, posX: 50, posY: 50 },
+  'WTSHIRT2': { scale: 1.12, x: 0, y: 4.5, posX: 51, posY: 50 },
+};
+
 export function createInitialGarments(): GarmentItem[] {
   return RAW_PRODUCTS.map((row, idx) => {
     const num = idx + 1;
@@ -1763,6 +1811,7 @@ export function createInitialGarments(): GarmentItem[] {
     const heroFile = studioMapping?.heroFile ?? assetMapping?.heroFile;
 
     if (heroFile) {
+      const defaultHeroCrop = DEFAULT_HERO_CROPS[row.sku];
       media.hero = {
         ...media.hero,
         url: publicAssetUrl(`/catalogue-media/${encodeURIComponent(heroFile)}`),
@@ -1773,6 +1822,7 @@ export function createInitialGarments(): GarmentItem[] {
         stage: 'studio-final',
         caption: `${media.hero.caption} · ${heroFile}`,
         note: `Local image file: ${heroFile}`,
+        ...(defaultHeroCrop ? { crop: { ...defaultHeroCrop } } : {}),
       };
     } else if (expectedHeroFile) {
       media.hero.note = `Expected local image file: ${expectedHeroFile} (not found in the image folder; drop it here when available).`;

@@ -191,7 +191,7 @@ export const PRODUCT_ASSETS: Record<string, ProductAssetMapping> = {
     sourceImage: 'DT-2278-15.jpg',
   },
   'WPOLO-MD2': {
-    title: "Women's 5-Button Polo Shirt",
+    title: "Women's 4-Button Polo Shirt",
     productUrl: 'https://dtuniforms.com/product/the-womens-5-button-polo-shirt-wpolo-md2/?attribute_pa_color=yellow',
     sourceImage: 'DT19-10-8.jpg',
   },

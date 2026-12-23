@@ -417,21 +417,21 @@ export const GARMENTS_VI: Record<string, GarmentViCopy> = {
     },
   },
   'WPOLO-MD2': {
-    title: 'Áo Polo Nữ 5 Cúc Chiết Eo Cotton Modal',
+    title: 'Áo Polo Nữ 4 Cúc Chiết Eo Cotton Modal',
     summary:
-      'Áo polo nữ mềm mại từ 94% Cotton Modal, được nhấn eo nhẹ nhàng cùng hàng trụ 5 cúc mảnh dài 16 cm đầy nữ tính.',
+      'Áo polo nữ mềm mại từ 94% Cotton Modal, được nhấn eo nhẹ nhàng cùng hàng trụ 4 cúc mảnh dài 16 cm đầy nữ tính.',
     stretchFeelNote:
       'Sợi Cotton Modal mát mịn như lụa, thoáng khí và đàn hồi nhẹ nhàng theo từng chuyển động.',
     keyFeatures: [
       '94% Cotton Modal, 6% Spandex',
-      'Cổ polo · Trụ mảnh 5 cúc dài 16 cm',
+      'Cổ polo · Trụ mảnh 4 cúc dài 16 cm',
       'Tay ngắn gọn gàng',
       'Phom vừa chiết eo nhẹ & xẻ tà 5 cm',
     ],
     seamFinish: 'Phom chiết eo tôn dáng, tay ngắn & xẻ tà 5 cm',
-    pocketConstruction: 'Trụ mảnh 5 cúc dài 16 cm thanh thoát',
+    pocketConstruction: 'Trụ mảnh 4 cúc dài 16 cm thanh thoát',
     detailHints: {
-      pocket: 'Cận cảnh trụ 5 cúc dài 16 cm',
+      pocket: 'Cận cảnh trụ 4 cúc dài 16 cm',
       seam: 'Đường chiết eo & xẻ tà 5 cm',
       custom: 'Phom tay ngắn thanh lịch',
     },
