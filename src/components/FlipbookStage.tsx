@@ -426,7 +426,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
 
   // Touch has no mouse-leave, so tapping outside closes the floating menu
   useEffect(() => {
-    if (!isTouch || isMobile || !topControlsVisible || isToolbarDocked) return;
+    if (!isTouch || isMobile || !topControlsVisible) return;
     const onPointerDown = (e: PointerEvent) => {
       if (topControlsRef.current?.contains(e.target as Node)) return;
       cancelHideTopControls();
@@ -435,7 +435,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [cancelHideTopControls, isMobile, isToolbarDocked, isTouch, topControlsVisible]);
+  }, [cancelHideTopControls, isMobile, isTouch, topControlsVisible]);
 
   const fabricOffset = effectiveNavMap.fabricOffset;
 
