@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { SpreadLeafSide } from './GarmentSpread';
 
 interface Pt {
@@ -38,10 +45,90 @@ interface CurlSession {
   mode: 'hover' | 'dragging' | 'animating';
   animStart?: Pt;
   animEnd?: Pt;
-  animStartTime?: number;
+  /** Counted from painted frames, so a slow frame never skips part of the turn */
+  animElapsed?: number;
+  animLastTime?: number;
   animDuration?: number;
   commitOnFinish?: boolean;
 }
+
+const TURN_MS = 400;
+const MAX_FRAME_STEP_MS = 34;
+/** Lets the page that just landed paint before its neighbours start mounting */
+const NEIGHBOUR_WARMUP_DELAY_MS = 120;
+
+function neighbourhood(page: number, totalSpreads: number): number[] {
+  return [page - 1, page, page + 1].filter((p) => p >= 0 && p < totalSpreads);
+}
+
+/** Loads and decodes an image early, then has it paint in the same frame as its page. */
+function primeImage(img: HTMLImageElement) {
+  img.loading = 'eager';
+  img
+    .decode()
+    .then(() => {
+      img.decoding = 'sync';
+    })
+    .catch(() => {
+      // Broken or replaced image: the plate handles its own error state
+    });
+}
+
+type LeafState = 'current' | 'revealed' | 'flap' | 'hidden';
+
+interface BookLeafProps {
+  page: number;
+  side: SpreadLeafSide;
+  state: LeafState;
+  renderSpread: PageCurlBookProps['renderSpread'];
+}
+
+const LEAF_STATE_CLASS: Record<LeafState, string> = {
+  hidden: 'z-0 pointer-events-none will-change-transform',
+  current: 'z-10',
+  revealed: 'z-20 pointer-events-none will-change-transform',
+  flap: 'z-30 pointer-events-none will-change-transform',
+};
+
+/**
+ * One page of the book. Neighbouring pages stay mounted and drawn underneath the current
+ * one, so a turn only moves them: the outer box is the fold's straight edge, and the inner
+ * box holds the page still (or mirrors it, for the flap) inside that edge.
+ */
+const BookLeaf = React.memo(
+  ({ page, side, state, renderSpread }: BookLeafProps) => (
+    <div
+      data-leaf-state={state}
+      aria-hidden={state === 'current' ? undefined : true}
+      inert={state !== 'current'}
+      className={`absolute top-0 h-full w-1/2 overflow-hidden ${
+        side === 'verso' ? 'left-0' : 'left-1/2'
+      } ${LEAF_STATE_CLASS[state]}`}
+    >
+      <div
+        className={`relative isolate h-full w-full bg-white ${
+          state === 'current' ? '' : 'book-leaf-moving will-change-transform'
+        } ${state === 'flap' ? 'shadow-[0_0_18px_rgba(0,0,0,0.22)]' : ''}`}
+      >
+        <div className="h-full w-full overflow-hidden">
+          {renderSpread(page, side, state !== 'current')}
+        </div>
+      </div>
+      {state === 'revealed' && (
+        <div className="absolute inset-y-0 left-0 w-[68px] bg-[linear-gradient(to_right,rgba(0,0,0,0.24),rgba(0,0,0,0.06)_38%,transparent)] will-change-transform" />
+      )}
+      {state === 'flap' && (
+        <div className="absolute inset-y-0 right-0 w-14 bg-[linear-gradient(to_left,rgba(0,0,0,0.16),rgba(255,255,255,0.48)_16%,rgba(0,0,0,0.04)_55%,transparent)] will-change-transform" />
+      )}
+    </div>
+  ),
+  // Hidden pages catch up on prop changes when they are next shown
+  (prev, next) =>
+    prev.page === next.page &&
+    prev.side === next.side &&
+    prev.state === next.state &&
+    (next.state === 'hidden' || prev.renderSpread === next.renderSpread)
+);
 
 function clampToSpine(
   p: Pt,
@@ -77,49 +164,57 @@ function clampToSpine(
   return { x, y };
 }
 
-function clipPolyHalfPlane(
-  poly: Pt[],
-  M: Pt,
-  N: Pt,
-  keepPositive: boolean
-): Pt[] {
-  if (poly.length === 0) return [];
-  const signed = (p: Pt) => (p.x - M.x) * N.x + (p.y - M.y) * N.y;
-  const isInside = (d: number) => (keepPositive ? d >= -1e-5 : d <= 1e-5);
+/** Moves the turning pages to match the pointer, using transforms only (no repainting). */
+function applyFold(
+  leavesEl: HTMLElement,
+  curl: CurlSession | null,
+  { w: W, h: H }: { w: number; h: number }
+) {
+  const halfW = W / 2;
+  const right = curl?.side === 'right';
+  const P = curl ? clampToSpine(curl.pointer, W, H, curl.side, curl.cornerY) : null;
+  const C: Pt = { x: right ? W : 0, y: curl?.cornerY ?? 0 };
+  const dist = P ? Math.hypot(C.x - P.x, C.y - P.y) : 0;
 
-  const out: Pt[] = [];
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    const da = signed(a);
-    const db = signed(b);
-    const aIn = isInside(da);
-    const bIn = isInside(db);
-
-    if (aIn && bIn) {
-      out.push(b);
-    } else if (aIn && !bIn) {
-      const t = da / (da - db || 1e-6);
-      out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
-    } else if (!aIn && bIn) {
-      const t = da / (da - db || 1e-6);
-      out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
-      out.push(b);
+  for (const leaf of leavesEl.children) {
+    if (!(leaf instanceof HTMLElement) || !leaf.dataset.leafState) continue;
+    const page = leaf.firstElementChild as HTMLElement;
+    const state = leaf.dataset.leafState as LeafState;
+    if (!P || (state !== 'revealed' && state !== 'flap')) {
+      leaf.style.cssText = '';
+      page.style.cssText = '';
+      continue;
     }
-  }
-  return out;
-}
+    leaf.style.visibility = dist < 2 ? 'hidden' : '';
+    if (dist < 2) continue;
 
-function polyToCssPct(poly: Pt[], w: number, h: number, offsetX = 0): string {
-  if (poly.length < 3 || w <= 0 || h <= 0) return 'polygon(0 0, 0 0, 0 0)';
-  const coords = poly
-    .map((p) => {
-      const px = (((p.x - offsetX) / w) * 100).toFixed(3);
-      const py = ((p.y / h) * 100).toFixed(3);
-      return `${px}% ${py}%`;
-    })
-    .join(', ');
-  return `polygon(${coords})`;
+    // The fold passes through M; N points from it towards the lifted corner
+    const M: Pt = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
+    const N: Pt = { x: (C.x - P.x) / dist, y: (C.y - P.y) / dist };
+    const angle = Math.atan2(N.y, N.x);
+    const reach = Math.ceil(Math.hypot(W, H));
+    // The revealed page shows on the corner side of the fold, the flap on the other
+    const edgeX = state === 'flap' ? reach : 0;
+
+    let pageMatrix = `translate(${right ? halfW : 0}px, 0px)`;
+    if (state === 'flap') {
+      const a = N.x * N.x - N.y * N.y;
+      const b = 2 * N.x * N.y;
+      const originX = right ? W : halfW;
+      const k = (originX - M.x) * N.x - M.y * N.y;
+      pageMatrix = `matrix(${a}, ${b}, ${-b}, ${a}, ${originX - 2 * N.x * k}, ${-2 * N.y * k})`;
+    }
+
+    leaf.style.left = '0px';
+    leaf.style.width = `${reach}px`;
+    leaf.style.height = `${reach * 2}px`;
+    leaf.style.transformOrigin = '0 0';
+    leaf.style.transform = `translate(${M.x}px, ${M.y}px) rotate(${angle}rad) translate(${-edgeX}px, ${-reach}px)`;
+    page.style.width = `${halfW}px`;
+    page.style.height = `${H}px`;
+    page.style.transformOrigin = '0 0';
+    page.style.transform = `translate(${edgeX}px, ${reach}px) rotate(${-angle}rad) translate(${-M.x}px, ${-M.y}px) ${pageMatrix}`;
+  }
 }
 
 export const PageCurlBook: React.FC<PageCurlBookProps> = ({
@@ -144,21 +239,44 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
   }, [onBookElementChange]);
 
   const [bookSize, setBookSize] = useState<{ w: number; h: number }>({ w: 1190, h: 842 });
-  const [curl, setCurl] = useState<CurlSession | null>(null);
+  // The live pointer lives in the ref; React only re-renders when the turn starts, ends or changes mode
+  const [curl, setCurlState] = useState<Pick<CurlSession, 'side' | 'targetPage' | 'mode'> | null>(
+    null
+  );
   const curlRef = useRef<CurlSession | null>(null);
+  const leavesRef = useRef<HTMLDivElement | null>(null);
+  const setCurl = useCallback((next: CurlSession | null) => {
+    curlRef.current = next;
+    setCurlState((prev) =>
+      next &&
+      prev?.side === next.side &&
+      prev.targetPage === next.targetPage &&
+      prev.mode === next.mode
+        ? prev
+        : next && { side: next.side, targetPage: next.targetPage, mode: next.mode }
+    );
+  }, []);
   const pointerDownStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const isFileDraggingRef = useRef(false);
   const lastTurnNonceRef = useRef<number | null>(turnRequest?.nonce ?? null);
 
+  const [warmPages, setWarmPages] = useState<number[]>([]);
+
+  // Mount the pages on either side of the current one ahead of the next turn
   useEffect(() => {
-    curlRef.current = curl;
-  }, [curl]);
+    const timer = window.setTimeout(() => {
+      startTransition(() => setWarmPages(neighbourhood(bookPage, totalSpreads)));
+    }, NEIGHBOUR_WARMUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [bookPage, totalSpreads]);
 
   useEffect(() => {
-    if (curlEnabled) return;
-    curlRef.current = null;
-    setCurl(null);
-  }, [curlEnabled]);
+    bookRef.current?.querySelectorAll('img').forEach(primeImage);
+  }, [warmPages]);
+
+  useEffect(() => {
+    if (!curlEnabled) setCurl(null);
+  }, [curlEnabled, setCurl]);
 
   // Measure live unscaled book width & height
   useEffect(() => {
@@ -186,14 +304,22 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
     if (!turnRequest || turnRequest.nonce === lastTurnNonceRef.current) return;
     lastTurnNonceRef.current = turnRequest.nonce;
 
+    // A turn requested mid-turn lands the one in progress first, so quick swipes all count
+    const inFlight = curlRef.current;
+    const landing =
+      inFlight?.mode === 'animating' && inFlight.commitOnFinish ? inFlight.targetPage : null;
+    const fromPage = landing ?? bookPage;
+    const atEnd = turnRequest.dir === 'next' ? fromPage >= totalSpreads - 1 : fromPage <= 0;
+    if (landing !== null && atEnd) return;
+
     const targetPage =
       turnRequest.dir === 'next'
-        ? bookPage >= totalSpreads - 1
+        ? atEnd
           ? 0
-          : bookPage + 1
-        : bookPage <= 0
+          : fromPage + 1
+        : atEnd
           ? totalSpreads - 1
-          : bookPage - 1;
+          : fromPage - 1;
 
     if (!curlEnabled) return;
 
@@ -201,6 +327,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
       onCommitPage(targetPage);
       return;
     }
+    if (landing !== null) onCommitPage(landing);
 
     const { w, h } = bookSize;
     const side = turnRequest.dir === 'next' ? 'right' : 'left';
@@ -218,8 +345,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
       mode: 'animating',
       animStart: startPt,
       animEnd: endPt,
-      animStartTime: performance.now(),
-      animDuration: 460,
+      animDuration: TURN_MS,
       commitOnFinish: true,
     });
   }, [turnRequest, bookPage, totalSpreads, isDesktopSpread, bookSize, curlEnabled, onCommitPage]);
@@ -228,17 +354,22 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
   useEffect(() => {
     if (!curl) return;
     let rafId = 0;
+    const moveTo = (next: CurlSession) => {
+      curlRef.current = next;
+      if (leavesRef.current) applyFold(leavesRef.current, next, bookSize);
+    };
 
     const tick = (now: number) => {
       const current = curlRef.current;
       if (!current) return;
 
       if (current.mode === 'animating') {
-        const startTime = current.animStartTime ?? now;
-        const dur = current.animDuration ?? 420;
-        const rawT = Math.min(1, (now - startTime) / dur);
-        // Cubic ease-out
-        const t = 1 - Math.pow(1 - rawT, 3);
+        const dur = current.animDuration ?? TURN_MS;
+        const step = Math.min(MAX_FRAME_STEP_MS, now - (current.animLastTime ?? now));
+        const elapsed = (current.animElapsed ?? 0) + step;
+        const rawT = Math.min(1, elapsed / dur);
+        // Ease in-out: spreads the travel evenly enough that no single frame jumps
+        const t = (1 - Math.cos(rawT * Math.PI)) / 2;
         const s = current.animStart ?? current.pointer;
         const e = current.animEnd ?? current.target;
 
@@ -254,7 +385,6 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
 
         if (rawT >= 1) {
           const commitPage = current.commitOnFinish ? current.targetPage : null;
-          curlRef.current = null;
           setCurl(null);
           if (commitPage !== null) {
             onCommitPage(commitPage);
@@ -262,9 +392,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
           return;
         }
 
-        const updated: CurlSession = { ...current, pointer: nextPt };
-        curlRef.current = updated;
-        setCurl(updated);
+        moveTo({ ...current, pointer: nextPt, animElapsed: elapsed, animLastTime: now });
         rafId = requestAnimationFrame(tick);
         return;
       }
@@ -274,15 +402,13 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
       const dy = current.target.y - current.pointer.y;
       if (Math.hypot(dx, dy) > 0.35) {
         const factor = current.mode === 'dragging' ? 0.38 : 0.24;
-        const updated: CurlSession = {
+        moveTo({
           ...current,
           pointer: {
             x: current.pointer.x + dx * factor,
             y: current.pointer.y + dy * factor,
           },
-        };
-        curlRef.current = updated;
-        setCurl(updated);
+        });
       } else if (
         current.mode === 'hover' &&
         Math.hypot(
@@ -290,7 +416,6 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
           current.target.y - current.cornerY
         ) < 2
       ) {
-        curlRef.current = null;
         setCurl(null);
         return;
       }
@@ -300,7 +425,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [Boolean(curl), bookSize.h, onCommitPage]);
+  }, [Boolean(curl), bookSize, onCommitPage, setCurl]);
 
   const toBookCoords = useCallback(
     (clientX: number, clientY: number): Pt => {
@@ -321,9 +446,8 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
 
     const handleMove = (e: PointerEvent) => {
       const pt = toBookCoords(e.clientX, e.clientY);
-      setCurl((prev) =>
-        prev && prev.mode === 'dragging' ? { ...prev, target: pt } : prev
-      );
+      const current = curlRef.current;
+      if (current?.mode === 'dragging') curlRef.current = { ...current, target: pt };
     };
 
     const handleUp = (e: PointerEvent) => {
@@ -357,8 +481,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
         mode: 'animating',
         animStart: current.pointer,
         animEnd: destCorner,
-        animStartTime: performance.now(),
-        animDuration: shouldCommit ? 360 : 260,
+        animDuration: shouldCommit ? 260 : 220,
         commitOnFinish: shouldCommit,
       });
     };
@@ -371,7 +494,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
     };
-  }, [curl?.mode, bookSize.w, toBookCoords]);
+  }, [curl?.mode, bookSize.w, toBookCoords, setCurl]);
 
   const startHoverCorner = (side: 'right' | 'left', cornerY: number) => {
     if (!isDesktopSpread || isFileDraggingRef.current) return;
@@ -392,7 +515,8 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
       y: cornerY === 0 ? 36 : cornerY - 36,
     };
 
-    setCurl((prev) =>
+    const prev = curlRef.current;
+    setCurl(
       prev && prev.side === side && prev.cornerY === cornerY
         ? { ...prev, target: peekPt, mode: 'hover' }
         : {
@@ -407,15 +531,12 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
   };
 
   const clearHoverCorner = (side: 'right' | 'left', cornerY: number) => {
-    setCurl((prev) => {
-      if (!prev || prev.mode !== 'hover' || prev.side !== side || prev.cornerY !== cornerY) {
-        return prev;
-      }
-      return {
-        ...prev,
-        target: { x: side === 'right' ? bookSize.w : 0, y: cornerY },
-      };
-    });
+    const prev = curlRef.current;
+    if (!prev || prev.mode !== 'hover' || prev.side !== side || prev.cornerY !== cornerY) return;
+    curlRef.current = {
+      ...prev,
+      target: { x: side === 'right' ? bookSize.w : 0, y: cornerY },
+    };
   };
 
   const startDragCorner = (
@@ -451,95 +572,29 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
       side,
       cornerY,
       targetPage,
-      pointer: curl?.mode === 'hover' ? curl.pointer : startPeek,
+      pointer: curlRef.current?.mode === 'hover' ? curlRef.current.pointer : startPeek,
       target: startPeek,
       mode: 'dragging',
     });
   };
 
-  // Compute exact geometric clip-paths, rigid CSS matrix & gradient crease geometry
-  const geom = useMemo(() => {
-    if (!curl || !isDesktopSpread) return null;
-    const W = bookSize.w;
-    const H = bookSize.h;
-    const halfW = W / 2;
+  // Place the pages before paint whenever a render changes which ones are turning
+  useLayoutEffect(() => {
+    if (leavesRef.current) applyFold(leavesRef.current, curlRef.current, bookSize);
+  });
 
-    const P = clampToSpine(curl.pointer, W, H, curl.side, curl.cornerY);
-    const C: Pt = { x: curl.side === 'right' ? W : 0, y: curl.cornerY };
-    const vx = C.x - P.x;
-    const vy = C.y - P.y;
-    const dist = Math.hypot(vx, vy);
-    if (dist < 2) return null;
+  // Sorted so that a turn never reorders the mounted pages
+  const mountedPages = [
+    ...new Set([bookPage, ...(curl ? [curl.targetPage] : []), ...warmPages]),
+  ]
+    .filter((page) => page < totalSpreads)
+    .sort((a, b) => a - b);
 
-    const M: Pt = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
-    const N: Pt = { x: vx / dist, y: vy / dist };
-
-    const pageRect: Pt[] =
-      curl.side === 'right'
-        ? [
-            { x: halfW, y: 0 },
-            { x: W, y: 0 },
-            { x: W, y: H },
-            { x: halfW, y: H },
-          ]
-        : [
-            { x: 0, y: 0 },
-            { x: halfW, y: 0 },
-            { x: halfW, y: H },
-            { x: 0, y: H },
-          ];
-
-    const remainingPoly = clipPolyHalfPlane(pageRect, M, N, false);
-    const peelPoly = clipPolyHalfPlane(pageRect, M, N, true);
-    if (peelPoly.length < 3) return null;
-
-    const flapPoly = peelPoly.map((pt) => {
-      const d = (pt.x - M.x) * N.x + (pt.y - M.y) * N.y;
-      return { x: pt.x - 2 * d * N.x, y: pt.y - 2 * d * N.y };
-    });
-
-    // Rigid 2D transform matrix for the flipped underside leaf
-    const a = N.x * N.x - N.y * N.y;
-    const b = 2 * N.x * N.y;
-    const c = -2 * N.x * N.y;
-    const d = a;
-
-    let tx = 0;
-    let ty = 0;
-    if (curl.side === 'right') {
-      const k = (W - M.x) * N.x - M.y * N.y;
-      tx = W - 2 * N.x * k;
-      ty = -2 * N.y * k;
-    } else {
-      const k = (halfW - M.x) * N.x - M.y * N.y;
-      tx = halfW - 2 * N.x * k;
-      ty = -2 * N.y * k;
-    }
-
-    const foldAngleRad = Math.atan2(N.y, N.x);
-    const foldLength = Math.hypot(W, H) * 2;
-    const curlProgress = Math.min(1, dist / W);
-
-    return {
-      W,
-      H,
-      halfW,
-      M,
-      N,
-      foldAngleDeg: (foldAngleRad * 180) / Math.PI,
-      foldLength,
-      curlProgress,
-      remainingClip: polyToCssPct(
-        remainingPoly,
-        halfW,
-        H,
-        curl.side === 'right' ? halfW : 0
-      ),
-      peelClip: polyToCssPct(peelPoly, W, H, 0),
-      flapClip: polyToCssPct(flapPoly, W, H, 0),
-      flapMatrix: `matrix(${a.toFixed(6)}, ${b.toFixed(6)}, ${c.toFixed(6)}, ${d.toFixed(6)}, ${tx.toFixed(2)}, ${ty.toFixed(2)})`,
-    };
-  }, [curl, isDesktopSpread, bookSize]);
+  const leafState = (page: number, side: 'verso' | 'recto'): LeafState => {
+    if (page === bookPage) return 'current';
+    if (!curl || !isDesktopSpread || page !== curl.targetPage) return 'hidden';
+    return (side === 'recto') === (curl.side === 'right') ? 'revealed' : 'flap';
+  };
 
   const cornerHitZones = isDesktopSpread && curlEnabled
     ? [
@@ -623,55 +678,21 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
           )}
 
           {/* ================================================================
-              PERSISTENT TWO-PAGE SPREAD (ZERO UNMOUNTING ON HOVER/DRAG)
+              PERSISTENT TWO-PAGE SPREAD (NEIGHBOURING PAGES STAY MOUNTED)
               Left Page (Verso) | Center Spine | Right Page (Recto)
               ================================================================ */}
-          <div className="relative grid h-full grid-cols-2 bg-white">
-            {/* LEFT HALF (VERSO) */}
-            <div className="relative overflow-hidden bg-white">
-              {geom && curl && curl.side === 'left' && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0 isolate overflow-hidden bg-white"
-                >
-                  {renderSpread(curl.targetPage, 'verso', true)}
-                </div>
-              )}
-
-              <div
-                className="relative z-10 isolate h-full bg-white"
-                style={
-                  geom && curl && curl.side === 'left'
-                    ? { clipPath: geom.remainingClip }
-                    : undefined
-                }
-              >
-                {renderSpread(bookPage, 'verso', false)}
-              </div>
-            </div>
-
-            {/* RIGHT HALF (RECTO) */}
-            <div className="relative overflow-hidden bg-white">
-              {geom && curl && curl.side === 'right' && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0 isolate overflow-hidden bg-white"
-                >
-                  {renderSpread(curl.targetPage, 'recto', true)}
-                </div>
-              )}
-
-              <div
-                className="relative z-10 isolate h-full bg-white"
-                style={
-                  geom && curl && curl.side === 'right'
-                    ? { clipPath: geom.remainingClip }
-                    : undefined
-                }
-              >
-                {renderSpread(bookPage, 'recto', false)}
-              </div>
-            </div>
+          <div ref={leavesRef} className="absolute inset-0 isolate overflow-hidden bg-white">
+            {mountedPages.flatMap((page) =>
+              (['verso', 'recto'] as const).map((side) => (
+                <BookLeaf
+                  key={`${page}-${side}`}
+                  page={page}
+                  side={side}
+                  state={leafState(page, side)}
+                  renderSpread={renderSpread}
+                />
+              ))
+            )}
 
             {/* Persistent Center Binding Spine Crease */}
             <div
@@ -679,86 +700,6 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
               className="book-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-20 w-1.5 -translate-x-1/2"
             />
           </div>
-
-          {/* ================================================================
-              CAST SHADOW ON REVEALED UNDERNEATH PAGE ALONG FOLD LINE
-              ================================================================ */}
-          {geom && curl && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
-              style={{ clipPath: geom.peelClip }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  left: `${geom.M.x}px`,
-                  top: `${geom.M.y}px`,
-                  width: '68px',
-                  height: `${geom.foldLength}px`,
-                  transformOrigin: '0 50%',
-                  transform: `translate(0, -50%) rotate(${geom.foldAngleDeg}deg)`,
-                  background: `linear-gradient(to right, rgba(0, 0, 0, ${
-                    0.14 + geom.curlProgress * 0.16
-                  }) 0%, rgba(0, 0, 0, 0.06) 38%, transparent 100%)`,
-                }}
-              />
-            </div>
-          )}
-
-          {/* ================================================================
-              LIFTED CURLED FLAP (TRANSFORMED OPPOSITE PAGE BACKSIDE + SHADING)
-              ================================================================ */}
-          {geom && curl && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-30 isolate overflow-hidden"
-              style={{
-                filter: `drop-shadow(${
-                  curl.side === 'right' ? '-6px' : '6px'
-                } 6px 14px rgba(0, 0, 0, ${0.14 + geom.curlProgress * 0.12}))`,
-              }}
-            >
-              <div
-                className="absolute inset-0 isolate overflow-hidden bg-white"
-                style={{ clipPath: geom.flapClip }}
-              >
-                <div
-                  className="bg-white"
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: `${geom.halfW}px`,
-                    height: `${geom.H}px`,
-                    transformOrigin: '0 0',
-                    transform: geom.flapMatrix,
-                  }}
-                >
-                  {renderSpread(
-                    curl.targetPage,
-                    curl.side === 'right' ? 'verso' : 'recto',
-                    true
-                  )}
-                </div>
-
-                {/* Cylindrical Fold Crease Highlight & Paper Curl Gradient */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: `${geom.M.x}px`,
-                    top: `${geom.M.y}px`,
-                    width: '56px',
-                    height: `${geom.foldLength}px`,
-                    transformOrigin: '100% 50%',
-                    transform: `translate(-100%, -50%) rotate(${geom.foldAngleDeg}deg)`,
-                    background:
-                      'linear-gradient(to left, rgba(0,0,0,0.16) 0%, rgba(255,255,255,0.48) 16%, rgba(0,0,0,0.04) 55%, transparent 100%)',
-                  }}
-                />
-              </div>
-            </div>
-          )}
 
           {/* ================================================================
               CORNER-PEEL INTERACTIVE HOT ZONES (MOUSE DRAG & CLICK TO FLIP)

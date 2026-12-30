@@ -3,7 +3,7 @@ import { Crop, Maximize2, Move, Palette, Replace, RotateCcw, Upload } from 'luci
 import type { ImageCrop, MediaSlot, MediaSlotKey } from '../types/catalogue';
 import { STAGE_LABELS } from '../data/garments';
 import { imageCropStyle, normalizeImageCrop, readImageFileAsDataUrl } from '../utils/media';
-import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
+import { useDisplayMediaUrl, useMobileDisplayMode } from '../utils/mobileMedia';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface MediaPlateProps {
@@ -76,6 +76,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
   const [cropMode, setCropMode] = useState(false);
   const [cropDraft, setCropDraft] = useState(() => normalizeImageCrop(slot.crop, minScale));
   const isMobileDisplay = useMobileDisplayMode();
+  const displayMediaUrl = useDisplayMediaUrl();
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
 
@@ -98,7 +99,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
   const rawUrl = useFallback && slot.fallbackUrl ? slot.fallbackUrl : slot.url;
   const activeUrl = useOriginalUrl
     ? rawUrl
-    : resolveMobileDisplayUrl(rawUrl, isMobileDisplay);
+    : displayMediaUrl(rawUrl);
   const hasImage = Boolean(activeUrl && !imgError);
   const isSessionLocal = slot.isSessionDrop || activeUrl.startsWith('data:');
   const canReframe = Boolean(interactive && (allowReframe || (editMode && editable)) && onUpdateCrop && hasImage);

@@ -136,6 +136,12 @@
   );
 }
 
+/* Backdrop blur re-samples the page behind it every frame, so turning pages go without */
+.book-leaf-moving [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Flipbook on phones & tablets: the page itself never scrolls or rubber-bands */
 @media screen {
   .viewport-locked,

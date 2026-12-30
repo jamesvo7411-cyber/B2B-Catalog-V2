@@ -25,7 +25,7 @@ import {
   PRINT_PRODUCTION_SPEC,
 } from '../data/garments';
 import { readImageFileAsDataUrl } from '../utils/media';
-import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
+import { useDisplayMediaUrl, useMobileDisplayMode } from '../utils/mobileMedia';
 import {
   buildCatalogueNavigationMap,
   type CatalogueNavigationMap,
@@ -210,6 +210,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const [coverDragging, setCoverDragging] = useState(false);
   const isMobileDisplay = useMobileDisplayMode();
+  const displayMediaUrl = useDisplayMediaUrl();
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
   const showGuides = Boolean(showSafeZones && isWorkbench);
@@ -314,7 +315,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   <article key={p.code} className="flex flex-col">
                     <div className="aspect-[16/10] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
                       <img
-                        src={resolveMobileDisplayUrl(p.illustration, isMobileDisplay)}
+                        src={displayMediaUrl(p.illustration)}
                         alt={`${p.code} — ${p.title}`}
                         decoding="async"
                         referrerPolicy="no-referrer"
@@ -548,7 +549,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
             )}
 
             <img
-              src={resolveMobileDisplayUrl(activeCoverSrc, isMobileDisplay)}
+              src={displayMediaUrl(activeCoverSrc)}
               alt={
                 coverCustomImage
                   ? 'Dream Tomorrow Custom Cover'
