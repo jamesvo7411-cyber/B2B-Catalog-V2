@@ -1,4 +1,5 @@
 import React from 'react';
+import { BookOpen } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export type PageLayout = 'single' | 'double';
@@ -10,34 +11,19 @@ interface PageLayoutToggleProps {
   large?: boolean;
 }
 
-const iconProps = {
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.75,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-} as const;
-
-/** A lookbook page: garment picture above a caption, so it reads as neither a phone nor a document */
+/** One leaf of the BookOpen icon, so the pair reads as one page / the whole spread */
 const OnePageIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg {...iconProps} className={className}>
-    <path d="M4 2h16v20H4z" />
-    <path
-      d="M10 5.5c.6 1.3 3.4 1.3 4 0l3.2 1.7-1.2 2.6-1.2-.5v4.9H9.2V9.3L8 9.8 6.8 7.2z"
-      fill="currentColor"
-      strokeWidth={0.5}
-    />
-    <path d="M8.5 18h7" />
-  </svg>
-);
-
-/** Two of the same sheets joined at the spine */
-const TwoPageIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg {...iconProps} className={className}>
-    <path d="M1.5 4.5h21v15h-21zM12 4.5v15" />
-    <path d="M4.75 9.5h4M4.75 14h4M15.25 9.5h4M15.25 14h4" />
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M7 7a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3z" />
   </svg>
 );
 
@@ -50,7 +36,7 @@ export const PageLayoutToggle: React.FC<PageLayoutToggleProps> = ({
   const isVi = lang === 'vi';
   const options = [
     { id: 'single' as const, label: isVi ? 'Xem 1 trang' : 'One page', Icon: OnePageIcon },
-    { id: 'double' as const, label: isVi ? 'Xem 2 trang' : 'Two pages', Icon: TwoPageIcon },
+    { id: 'double' as const, label: isVi ? 'Xem 2 trang' : 'Two pages', Icon: BookOpen },
   ];
 
   return (
