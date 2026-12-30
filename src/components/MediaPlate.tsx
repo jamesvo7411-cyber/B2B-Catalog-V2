@@ -1,8 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Crop, Maximize2, Move, Palette, Replace, RotateCcw, Upload } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type { ImageCrop, MediaSlot, MediaSlotKey } from '../types/catalogue';
 import { STAGE_LABELS } from '../data/garments';
-import { imageCropStyle, normalizeImageCrop, readImageFileAsDataUrl } from '../utils/media';
+import {
+  captionWithoutFileName,
+  imageCropStyle,
+  normalizeImageCrop,
+  readImageFileAsDataUrl,
+} from '../utils/media';
 import { useDisplayMediaUrl, useMobileDisplayMode } from '../utils/mobileMedia';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -355,10 +361,13 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
         )}
 
         {hasImage ? (
-          <img
+          <CataloguePhoto
+            // A different photo starts over from the placeholder; another copy of this one does not
+            key={rawUrl}
             ref={imgRef}
             src={activeUrl}
-            alt={`${titleLabel} — ${slot.caption}`}
+            alt={`${titleLabel} — ${captionWithoutFileName(slot.caption)}`}
+            mark={slotKey !== 'swatch'}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"

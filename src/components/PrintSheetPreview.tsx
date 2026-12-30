@@ -6,7 +6,8 @@ import type {
   MediaSlot,
   PrintConfig,
 } from '../types/catalogue';
-import { imageCropStyle } from '../utils/media';
+import { captionWithoutFileName, imageCropStyle } from '../utils/media';
+import { CataloguePhoto } from './CataloguePhoto';
 import { RunningHeader } from './CatalogueNavigation';
 import { SwatchChip } from './ColorSwatchList';
 import { SizeRunChips } from './SizeRunChips';
@@ -158,9 +159,10 @@ const PrintPlateBox: React.FC<{
       >
         {imageSrc ? (
           <>
-            <img
+            <CataloguePhoto
               src={imageSrc}
-              alt={`${label} — ${slot.caption}`}
+              alt={`${label} — ${captionWithoutFileName(slot.caption)}`}
+              mark={overlayMode === 'card'}
               loading={lazyLoad ? 'lazy' : 'eager'}
               decoding="async"
               referrerPolicy="no-referrer"
@@ -317,9 +319,9 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
     <div
       className={
         isPrintOnlyPortal
-          ? 'print-only-root hidden'
+          ? 'print-only-root photos-plain hidden'
           : captureOnly
-            ? 'bg-white'
+            ? 'photos-plain bg-white'
             : 'mx-auto max-w-[1360px] px-6 py-10 lg:px-10 lg:py-14'
       }
     >
@@ -473,7 +475,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       return (
                         <div key={p.code} className="flex flex-col">
                           <div className="aspect-[4/3] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
-                            <img
+                            <CataloguePhoto
                               src={basePillar.illustration}
                               alt={`${p.code} — ${p.title}`}
                               referrerPolicy="no-referrer"
@@ -523,7 +525,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
 
                 <div className="my-auto py-4">
                   <div className="relative mx-auto aspect-[3/4] max-h-[540px] w-full overflow-hidden border border-[#DCDCDC] bg-[#FAF9F5]">
-                    <img
+                    <CataloguePhoto
                       src={coverCustomImage || COVER_ATELIER_ILLUSTRATION}
                       alt="Dream Tomorrow Cover"
                       referrerPolicy="no-referrer"
@@ -1417,7 +1419,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                 <div className="col-span-3">
                   <div className="aspect-square w-full overflow-hidden border border-[#DCDAD2] bg-[#F7F6F2]">
                     {prog.swatchImageUrl ? (
-                      <img
+                      <CataloguePhoto
                         src={prog.swatchImageUrl}
                         alt={
                           isVi

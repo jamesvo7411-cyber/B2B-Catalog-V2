@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Printer, X, ZoomIn, ZoomOut, Film, Check, Pencil } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type {
   GarmentItem,
   MediaSlot,
@@ -7,7 +8,7 @@ import type {
   PrintScope,
 } from '../types/catalogue';
 import { STAGE_LABELS } from '../data/garments';
-import { parseVideoUrl } from '../utils/media';
+import { captionWithoutFileName, isFileNameNote, parseVideoUrl } from '../utils/media';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateCategory } from '../i18n/catalogueVi';
 
@@ -51,7 +52,7 @@ export const MacroLightboxModal: React.FC<{
               {item.garmentTitle} · {stageLabel}
             </p>
             <h3 className="truncate font-serif text-base italic text-[#0A0A0A] sm:text-xl">
-              {item.slot.caption}
+              {captionWithoutFileName(item.slot.caption)}
             </h3>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -78,10 +79,11 @@ export const MacroLightboxModal: React.FC<{
           className="min-h-0 flex-1 overflow-auto bg-[#FAFAFA] p-2 sm:p-6"
           style={{ touchAction: 'pan-x pan-y pinch-zoom' }}
         >
-          <div className="flex min-h-full items-center justify-center">
-            <img
+          <div className="flex min-h-full items-center justify-center sm:has-[>[data-photo=loading]]:min-h-[65vh]">
+            <CataloguePhoto
+              mark
               src={item.slot.url}
-              alt={item.slot.caption}
+              alt={captionWithoutFileName(item.slot.caption)}
               referrerPolicy="no-referrer"
               className={`transition-transform duration-300 ease-out ${
                 zoomed
@@ -94,7 +96,9 @@ export const MacroLightboxModal: React.FC<{
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-[#E5E5E5] px-3 py-2 text-[10px] text-[#737373] sm:px-6 sm:py-3 sm:text-xs">
-          <span className="min-w-0 truncate">{item.slot.note}</span>
+          <span className="min-w-0 truncate">
+            {isFileNameNote(item.slot.note) ? item.titleLabel : item.slot.note}
+          </span>
           <span className="shrink-0 font-mono tabular-nums">{item.slot.aspectLabel}</span>
         </div>
       </div>

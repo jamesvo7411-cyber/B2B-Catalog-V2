@@ -8,6 +8,7 @@ import {
   List,
   Search,
 } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type {
   AssetStage,
   GarmentCategory,
@@ -61,16 +62,17 @@ const IndexHeroImage: React.FC<{ item: GarmentItem }> = ({ item }) => {
   if (src && !imgError) {
     return (
       <>
-        <img
+        <CataloguePhoto
+          mark
           src={src}
           alt={`${item.sku} ${locCopy.title}`}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => (src !== heroUrl ? setUseOriginalUrl(true) : setImgError(true))}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="peer h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/60 via-black/15 to-transparent px-5 pb-5 pt-16">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/60 via-black/15 to-transparent px-5 pb-5 pt-16 transition-opacity duration-500 peer-data-[photo=loading]:opacity-0">
           <span className="font-serif text-2xl italic text-white">{categoryLabel}</span>
           <span className="font-mono text-[10px] tracking-wider text-white/85">
             {String(item.index).padStart(2, '0')}

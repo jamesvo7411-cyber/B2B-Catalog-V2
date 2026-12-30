@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Search } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type {
   FabricSwatchProgram,
   FactoryFabricColor,
@@ -261,7 +262,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
             }`}
           >
             {hasHeroImg ? (
-              <img
+              <CataloguePhoto
                 src={rawHeroUrl}
                 alt={`${program.fabricCode} unretouched macro swatch`}
                 loading="lazy"
@@ -309,7 +310,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-hidden border border-[#DCDAD2] bg-[#F1F0EC]">
               {hasHeroImg ? (
-                <img
+                <CataloguePhoto
                   src={rawHeroUrl}
                   alt={`${program.fabricCode} 1:1 weave grain`}
                   loading="lazy"
@@ -585,7 +586,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
               >
                 <div className="h-7 w-full overflow-hidden bg-[#ECEAE4]">
                   {showPhoto ? (
-                    <img
+                    <CataloguePhoto
                       src={rawUrl}
                       alt={getDisplayColorName(color)}
                       loading="lazy"
@@ -681,7 +682,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 }`}
               >
                 {showPhoto ? (
-                  <img
+                  <CataloguePhoto
                     src={rawUrl}
                     alt={`${program.fabricCode} ${localizedColorName}`}
                     loading="lazy"
@@ -814,7 +815,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                   }`}
                 >
                   {thumbUrl ? (
-                    <img
+                    <CataloguePhoto
                       src={thumbUrl}
                       alt={titleText}
                       loading="lazy"

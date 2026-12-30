@@ -104,6 +104,57 @@
     );
 }
 
+/* Photo frames while their photo downloads (see CataloguePhoto.tsx): the frame's own paper
+   colour with a faint weave, a slow sheen across it, and the DT mark on large plates.
+   Print and PDF sheets carry .photos-plain, so they never capture a photo mid-fade. */
+@media screen {
+  img[data-photo="loading"]:not(.photos-plain *) {
+    opacity: 0;
+  }
+
+  img[data-photo="revealing"]:not(.photos-plain *) {
+    animation: photo-reveal 520ms ease-out backwards;
+  }
+
+  :is(div, button):has(> img:is([data-photo="loading"], [data-photo="revealing"])):not(.photos-plain *) {
+    --photo-mark: linear-gradient(transparent, transparent);
+    background-image:
+      var(--photo-mark),
+      linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.62) 50%, transparent 64%),
+      /* Soft-edged threads: hard 1px lines turn blotchy when the book is scaled to fit */
+      repeating-linear-gradient(45deg, rgba(23, 22, 20, 0.03) 0, transparent 2px 6px, rgba(23, 22, 20, 0.03) 8px),
+      repeating-linear-gradient(-45deg, rgba(23, 22, 20, 0.03) 0, transparent 2px 6px, rgba(23, 22, 20, 0.03) 8px);
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
+    background-position: center, 130% 0, 0 0, 0 0;
+    background-size: clamp(26px, 13%, 68px) auto, 260% 100%, auto, auto;
+    /* Bounded, so photos still waiting far down a long page do not animate forever */
+    animation: photo-sheen 2.6s ease-in-out 250ms 20;
+  }
+
+  :is(div, button):has(> img[data-photo-mark]:is([data-photo="loading"], [data-photo="revealing"])):not(.photos-plain *) {
+    --photo-mark: url("./assets/images/dt_watermark.png");
+  }
+
+  :is(div, button):has(> img[data-photo="revealing"]):not(.photos-plain *) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes photo-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes photo-sheen {
+  from {
+    background-position: center, 130% 0, 0 0, 0 0;
+  }
+  70%, to {
+    background-position: center, -30% 0, 0 0, 0 0;
+  }
+}
+
 /* Book Spine & Physical Gutter Shading (Verso Right Edge | Recto Left Edge) */
 .spine-verso-shadow {
   background: linear-gradient(

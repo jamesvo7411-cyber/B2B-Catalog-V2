@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { Check, ImagePlus, Maximize2, RotateCcw, Upload, X } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type { FactoryFabricColor, GarmentItem, MediaSlot } from '../types/catalogue';
 import { getFactoryColorImageKey, getFactoryFabricColors } from '../data/factoryFabricColors';
 import { getColorSwatchHex } from '../data/garments';
@@ -129,7 +130,7 @@ export const FabricColorPickerModal: React.FC<FabricColorPickerModalProps> = ({
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F5F4F0]">
                       {imageUrl ? (
-                        <img
+                        <CataloguePhoto
                           src={imageUrl}
                           alt={`${displayName} ${fabricCode}`}
                           loading="lazy"

@@ -26,6 +26,7 @@ import {
 } from '../utils/catalogueOrder';
 import { MobileDisplayContext, ScreenMediaContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
+import { CataloguePhoto } from './CataloguePhoto';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { PageTurnArrow } from './PageTurnArrow';
 import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
@@ -1229,7 +1230,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                     </div>
                     <div className="aspect-[16/10] w-full overflow-hidden border border-[#ECEAE3] bg-[#F7F6F2]">
                       {prod?.media.hero.url ? (
-                        <img
+                        <CataloguePhoto
                           src={resolveMobileDisplayUrl(prod.media.hero.url, true)}
                           alt={getLocalizedGarmentCopy(prod, lang).title}
                           loading="lazy"
@@ -1237,7 +1238,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                           className="h-full w-full object-cover object-top"
                         />
                       ) : swatchImg ? (
-                        <img
+                        <CataloguePhoto
                           src={resolveMobileDisplayUrl(swatchImg, true)}
                           alt={swatch?.fabricCode}
                           loading="lazy"

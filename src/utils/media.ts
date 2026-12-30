@@ -37,6 +37,16 @@ export function readImageFileAsDataUrl(file: File, maxDimension = 1600): Promise
   });
 }
 
+/** A figure caption without the photo's file name, for text a reader sees or hears. */
+export function captionWithoutFileName(caption: string): string {
+  return caption.replace(/\s*·\s*[^·]+\.(?:jpe?g|png|webp|avif)$/i, '');
+}
+
+/** Whether a photo's note only records which image file it came from. */
+export function isFileNameNote(note: string): boolean {
+  return /\.(?:jpe?g|png|webp|avif)$/i.test(note.trim());
+}
+
 export interface ParsedVideo {
   type: 'youtube' | 'vimeo' | 'direct' | 'none';
   embedUrl: string;

@@ -17,6 +17,7 @@ import {
 } from '../utils/productDisplay';
 import { readImageFileAsDataUrl } from '../utils/media';
 import { useDisplayMediaUrl } from '../utils/mobileMedia';
+import { CataloguePhoto } from './CataloguePhoto';
 import { RunningHeader } from './CatalogueNavigation';
 import { ColorSwatchList } from './ColorSwatchList';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -158,7 +159,7 @@ export const FabricColorImageTile: React.FC<{
         />
       )}
       {hasImage ? (
-        <img
+        <CataloguePhoto
           src={resolvedUrl}
           alt={`${getDisplayColorName(color)} ${color.fabricCode} fabric texture`}
           loading="lazy"
@@ -297,7 +298,7 @@ const FabricSwatchTile: React.FC<{
 
       {hasImage ? (
         <>
-          <img
+          <CataloguePhoto
             src={program.swatchImageUrl}
             alt={`${program.fabricCode} fabric swatch`}
             loading="lazy"

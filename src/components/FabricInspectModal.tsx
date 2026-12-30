@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type { FabricSwatchProgram, FactoryFabricColor } from '../types/catalogue';
 import {
   getFactoryColorImageKey,
@@ -302,7 +303,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                 }`}
               >
                 {showImage ? (
-                  <img
+                  <CataloguePhoto
                     src={activeUrl}
                     alt={`${program.fabricCode} ${colorName}`}
                     draggable={false}
@@ -494,7 +495,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                       >
                         <div className="h-9 w-full overflow-hidden bg-[#EAE7DF]">
                           {thumbUrl ? (
-                            <img
+                            <CataloguePhoto
                               src={thumbUrl}
                               alt=""
                               loading="lazy"

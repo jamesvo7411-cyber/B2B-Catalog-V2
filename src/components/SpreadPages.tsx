@@ -32,6 +32,7 @@ import {
   type SectionId,
 } from '../utils/catalogueOrder';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
+import { CataloguePhoto } from './CataloguePhoto';
 import { RunningHeader } from './CatalogueNavigation';
 import {
   FabricEditorialRectoBody,
@@ -314,7 +315,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                 {pillars.map((p) => (
                   <article key={p.code} className="flex flex-col">
                     <div className="aspect-[16/10] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
-                      <img
+                      <CataloguePhoto
                         src={displayMediaUrl(p.illustration, 'small')}
                         alt={`${p.code} — ${p.title}`}
                         decoding="async"
@@ -548,7 +549,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
               />
             )}
 
-            <img
+            <CataloguePhoto
               src={displayMediaUrl(activeCoverSrc)}
               alt={
                 coverCustomImage

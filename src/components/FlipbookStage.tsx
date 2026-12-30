@@ -43,6 +43,7 @@ import {
   CatalogueProgressSlider,
   SectionWayfinderBar,
 } from './CatalogueNavigation';
+import { CataloguePhoto } from './CataloguePhoto';
 import { PageTurnArrow } from './PageTurnArrow';
 import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
 import { PageCurlBook } from './PageCurlBook';
@@ -1376,7 +1377,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                           </span>
                         ) : isSwatch ? (
                           swatchHero ? (
-                            <img
+                            <CataloguePhoto
                               src={phoneCopyUrl(swatchHero.imageUrl)}
                               alt={`${swatchProgram?.fabricCode ?? 'Fabric'} swatch`}
                               loading="lazy"
@@ -1389,7 +1390,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                           )
                         ) : product ? (
                           product.media.hero.url ? (
-                            <img
+                            <CataloguePhoto
                               src={phoneCopyUrl(product.media.hero.url)}
                               alt={product.sku}
                               loading="lazy"
@@ -1405,7 +1406,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                             {isVi ? 'SIZE NỮ' : 'WOMEN SIZE'}
                           </span>
                         ) : (
-                          <img
+                          <CataloguePhoto
                             src={phoneCopyUrl(CLOSING_ATELIER_ILLUSTRATION)}
                             alt={isVi ? 'Trang kết Atelier' : 'Closing Atelier Colophon'}
                             loading="lazy"
@@ -1418,7 +1419,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         <div className="spine-recto-shadow pointer-events-none absolute inset-y-0 left-0 w-2" />
                         {i === 0 ? (
                           coverCustomImage ? (
-                            <img
+                            <CataloguePhoto
                               src={coverCustomImage}
                               alt="Cover"
                               className="h-full w-full object-cover"
@@ -1436,7 +1437,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                           </span>
                         ) : isSwatch ? (
                           colorImage ? (
-                            <img
+                            <CataloguePhoto
                               src={phoneCopyUrl(colorImage)}
                               alt={`${swatchProgram?.fabricCode ?? 'Fabric'} colorway`}
                               loading="lazy"

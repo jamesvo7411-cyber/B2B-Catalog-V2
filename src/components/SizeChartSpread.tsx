@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Globe, Mail, Phone } from 'lucide-react';
+import { CataloguePhoto } from './CataloguePhoto';
 import type { CatalogueMetadata } from '../types/catalogue';
 import {
   BRAND_LOGO_PATH,
@@ -239,7 +240,7 @@ export const ColophonLeafBody: React.FC<{
           }`}
         >
           {!plateError ? (
-            <img
+            <CataloguePhoto
               src={plateSrc}
               alt={
                 isVi
@@ -453,7 +454,7 @@ export const ThankYouLeafBody: React.FC<{
         {!vignetteError && (
           <div className="mt-4">
             <div className="relative h-[126px] w-full overflow-hidden border border-[#EAE8E3] bg-[#FAF9F5]">
-              <img
+              <CataloguePhoto
                 src={vignetteSrc}
                 alt={
                   isVi
