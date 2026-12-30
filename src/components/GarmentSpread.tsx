@@ -330,7 +330,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
           <button
             type="button"
             onClick={() => onToggleShortlist(garment.id)}
-            className={`pointer-events-auto inline-flex items-center gap-1.5 border px-2.5 py-1 text-[9.5px] font-medium transition-colors cursor-pointer ${
+            className={`pointer-events-auto relative inline-flex items-center gap-1.5 border px-2.5 py-1 text-[9.5px] font-medium transition-colors cursor-pointer pointer-coarse:after:absolute pointer-coarse:after:-inset-x-4 pointer-coarse:after:-inset-y-7 ${
               isMobileDisplay ? '' : 'backdrop-blur-xs '
             }${
               isShortlisted

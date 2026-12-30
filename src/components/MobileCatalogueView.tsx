@@ -282,14 +282,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   const [scrubPreviewIdx, setScrubPreviewIdx] = useState<number | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
   const isZoomed = zoomScale > 1.02;
-  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(() => Boolean(document.fullscreenElement));
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
   const [slotSize, setSlotSize] = useState<{ w: number; h: number }>({
     w: typeof window !== 'undefined' ? window.innerWidth : 390,
     h: typeof window !== 'undefined' ? window.innerHeight : 680,
   });
 
-  const stageRootRef = useRef<HTMLElement | null>(null);
   const viewportSlotRef = useRef<HTMLDivElement | null>(null);
   const leafMotionRef = useRef<HTMLDivElement | null>(null);
   const leafContainerRef = useRef<HTMLDivElement | null>(null);
@@ -496,7 +495,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       setIsPseudoFullscreen(false);
       return;
     }
-    const target = stageRootRef.current;
+    // The whole document, so pop-ups opened from the book stay visible
+    const target = document.documentElement;
     if (target && typeof target.requestFullscreen === 'function') {
       try {
         await target.requestFullscreen();
@@ -862,6 +862,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   const progressPct =
     mobilePages.length > 1 ? (displayScrubIdx / (mobilePages.length - 1)) * 100 : 0;
 
+  // Bottom corners only: the top ones would cover Save style and the page header links
   const cornerHitZones = !isZoomed
     ? [
         {
@@ -871,22 +872,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           label: isVi ? 'Chạm góc dưới phải để sang trang sau' : 'Tap bottom-right corner to turn next page',
         },
         {
-          side: 'right' as const,
-          pos: 'top-0 right-0',
-          enabled: activeMobileIndex < mobilePages.length - 1,
-          label: isVi ? 'Chạm góc trên phải để sang trang sau' : 'Tap top-right corner to turn next page',
-        },
-        {
           side: 'left' as const,
           pos: 'bottom-0 left-0',
           enabled: activeMobileIndex > 0,
           label: isVi ? 'Chạm góc dưới trái để lật trang trước' : 'Tap bottom-left corner to turn previous page',
-        },
-        {
-          side: 'left' as const,
-          pos: 'top-0 left-0',
-          enabled: activeMobileIndex > 0,
-          label: isVi ? 'Chạm góc trên trái để lật trang trước' : 'Tap top-left corner to turn previous page',
         },
       ]
     : [];
@@ -941,7 +930,6 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     {/* Zooming in switches back to the full-size photos */}
     <ScreenMediaContext.Provider value={isZoomed ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
     <section
-      ref={stageRootRef}
       aria-label={
         isMobilePaperback
           ? isVi

@@ -169,7 +169,8 @@ const PrintPlateBox: React.FC<{
                 }
               }}
               style={scaledStyle}
-              className="h-full w-full object-cover"
+              // Out of flow, so tall photos cannot stretch the sheet past A4
+              className={`h-full w-full object-cover ${fullHeight ? 'absolute inset-0' : ''}`}
             />
             {topOverlay && (
               <div className="pointer-events-none absolute top-3 left-3 right-3 z-20">
