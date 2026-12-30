@@ -1764,12 +1764,12 @@ export const DEFAULT_HERO_CROPS: Partial<Record<string, ImageCrop>> = {
 
   // Shorts & skirts — keep bottom garment prominent while framing crown at hairline
   'WBS0003-A82': { scale: 1.30, x: 0, y: 10.5, posX: 50, posY: 50 },
-  'WBS0002-A82': { scale: 1.06, x: 0, y: 1.5, posX: 51, posY: 50 },
+  'WBS0002-A82': { scale: 1.4, x: 0, y: 13.5, posX: 50, posY: 50 },
   'MSPK03': { scale: 1.32, x: 0, y: 9.5, posX: 50, posY: 50 },
-  'MSPA28': { scale: 1.05, x: 0, y: 1.5, posX: 52, posY: 50 },
+  'MSPA28': { scale: 1.3, x: 0, y: 8, posX: 50, posY: 50 },
   'WBSK001-A82': { scale: 1.30, x: 0, y: 11.0, posX: 50, posY: 50 },
-  'WBSK002-A82': { scale: 1.06, x: 0, y: 2.0, posX: 50, posY: 50 },
-  'WSP0001': { scale: 1.08, x: 0, y: 1.5, posX: 50, posY: 50 },
+  'WBSK002-A82': { scale: 1.33, x: 0, y: 12.4, posX: 50, posY: 50 },
+  'WSP0001': { scale: 1.35, x: 0, y: 12.9, posX: 50, posY: 50 },
 
   // Trousers — headless full-length silhouette balanced in frame
   'MLPA82': { scale: 1.12, x: 0, y: -1.5, posX: 52, posY: 50 },
@@ -1792,9 +1792,42 @@ export const DEFAULT_HERO_CROPS: Partial<Record<string, ImageCrop>> = {
   'WTSHIRT-CM262': { scale: 1.06, x: 0, y: 2.8, posX: 52, posY: 50 },
   'WTSHIRT-CM402': { scale: 1.10, x: 0, y: 4.0, posX: 50, posY: 50 },
   'WTSHIRT-MD1': { scale: 1.08, x: 0, y: 3.5, posX: 51, posY: 50 },
-  'WTSHIRT-MD2': { scale: 1.06, x: 0, y: 2.8, posX: 52, posY: 50 },
+  'WTSHIRT-MD2': { scale: 1.06, x: 0, y: 2.8, posX: 50, posY: 50 },
   'WTSHIRT1-CM30': { scale: 1.18, x: 0, y: 4.0, posX: 50, posY: 50 },
   'WTSHIRT2': { scale: 1.12, x: 0, y: 4.5, posX: 51, posY: 50 },
+};
+
+/** Close-up framing: which part stays visible when a slot is narrower than the photo. */
+export const DEFAULT_DETAIL_CROPS: Partial<
+  Record<string, Partial<Record<'pocket' | 'seam' | 'custom', ImageCrop>>>
+> = {
+  'WBS0002-A82': { pocket: { scale: 1, x: 0, y: 0, posX: 50, posY: 5 } },
+  'WBS0003-A82': { pocket: { scale: 1, x: 0, y: 0, posX: 50, posY: 22 } },
+  'MPOLO-MD2': { pocket: { scale: 1, x: 0, y: 0, posX: 100, posY: 50 } },
+  'MPOLO-MD4': { pocket: { scale: 1, x: 0, y: 0, posX: 80, posY: 50 } },
+  'WPOLO-MD2': { pocket: { scale: 1, x: 0, y: 0, posX: 100, posY: 50 } },
+  'WPOLO-YD1': { pocket: { scale: 1, x: 0, y: 0, posX: 80, posY: 50 } },
+  'WVNECK-MD': { pocket: { scale: 1, x: 0, y: 0, posX: 100, posY: 50 } },
+  'WTSHIRT-CM262': { pocket: { scale: 1, x: 0, y: 0, posX: 60, posY: 50 } },
+  'WTSHIRT-MD1': { pocket: { scale: 1.9, x: 0, y: 2, posX: 60, posY: 50 } },
+  'MTSHIRT-MD3': { pocket: { scale: 1, x: 0, y: 0, posX: 100, posY: 50 } },
+  'MTSHIRT-CM40': { pocket: { scale: 1, x: 0, y: 0, posX: 95, posY: 50 } },
+  'WTSHIRT2': { pocket: { scale: 1, x: 0, y: 0, posX: 100, posY: 50 } },
+  'MTSHIRT-CM36': { seam: { scale: 1, x: 0, y: 0, posX: 70, posY: 50 } },
+};
+
+/** Framing that shipped with earlier photos. Browsers may still hold it, so it must not override the new framing. */
+export const RETIRED_HERO_CROPS: Partial<Record<string, ImageCrop>> = {
+  'WSP0001': { scale: 1.08, x: 0, y: 1.5, posX: 50, posY: 50 },
+  'MSPA28': { scale: 1.05, x: 0, y: 1.5, posX: 52, posY: 50 },
+  'WBSK002-A82': { scale: 1.06, x: 0, y: 2.0, posX: 50, posY: 50 },
+  'WBS0002-A82': { scale: 1.06, x: 0, y: 1.5, posX: 51, posY: 50 },
+  'WTSHIRT-MD2': { scale: 1.06, x: 0, y: 2.8, posX: 52, posY: 50 },
+};
+
+/** Real swatch shown when the draped-fabric render is a different colour from the garment in the photos. */
+const MATCHING_SWATCHES: Partial<Record<string, { file: string; colorName: string }>> = {
+  'WSP0001': { file: '/assets/fabric-swatches/Suiting-Twill/76_FOG_Grey.jpg', colorName: 'Grey' },
 };
 
 export function createInitialGarments(): GarmentItem[] {
@@ -1841,24 +1874,31 @@ export function createInitialGarments(): GarmentItem[] {
     (['pocket', 'seam', 'custom'] as const).forEach((slotKey) => {
       const fileName = detailFiles[slotKey];
       if (!fileName) return;
+      const detailCrop = DEFAULT_DETAIL_CROPS[row.sku]?.[slotKey];
       media[slotKey] = {
         ...media[slotKey],
         url: publicAssetUrl(`/catalogue-media/${encodeURIComponent(fileName)}`),
         stage: 'studio-final',
         caption: `${media[slotKey].caption} · ${fileName}`,
         note: `Studio product detail image: ${fileName}`,
+        ...(detailCrop ? { crop: { ...detailCrop } } : {}),
       };
     });
 
+    const matchingSwatch = MATCHING_SWATCHES[row.sku];
     const conditionedDrapeUrl = publicAssetUrl(
       `/assets/product-drapes/${encodeURIComponent(row.sku)}.jpg`
     );
     media.swatch = {
       ...media.swatch,
-      url: conditionedDrapeUrl,
+      url: matchingSwatch ? publicAssetUrl(matchingSwatch.file) : conditionedDrapeUrl,
       stage: 'studio-final',
-      caption: `${media.swatch.caption} · ${row.fabricCode} drape`,
-      note: `Conditioned ${row.fabricCode} textile drape matched to ${row.sku}`,
+      caption: matchingSwatch
+        ? `${row.fabricCode} · ${matchingSwatch.colorName} fabric image`
+        : `${media.swatch.caption} · ${row.fabricCode} drape`,
+      note: matchingSwatch
+        ? `${matchingSwatch.colorName} ${row.fabricCode} swatch matched to ${row.sku}`
+        : `Conditioned ${row.fabricCode} textile drape matched to ${row.sku}`,
       isFactoryFabricImage: true,
     };
 

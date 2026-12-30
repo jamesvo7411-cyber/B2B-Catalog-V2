@@ -34,6 +34,7 @@ import {
   buildDefaultDescriptionBullets,
   buildDefaultKeyFeatures,
   createInitialGarments,
+  RETIRED_HERO_CROPS,
 } from './data/garments';
 import {
   getFactoryFabricHeroImageKey,
@@ -203,7 +204,11 @@ function hydrateGarments(
       media: {
         ...defaults.media,
         ...saved.media,
-        hero: resolveSavedMediaSlot(saved.media?.hero, defaults.media.hero),
+        hero: resolveSavedMediaSlot(
+          saved.media?.hero,
+          defaults.media.hero,
+          RETIRED_HERO_CROPS[defaults.sku]
+        ),
         pocket: resolveSavedMediaSlot(saved.media?.pocket, defaults.media.pocket),
         seam: resolveSavedMediaSlot(saved.media?.seam, defaults.media.seam),
         swatch: factoryDataIsCurrent
@@ -235,9 +240,16 @@ function isNeutralCrop(crop?: ImageCrop): boolean {
   );
 }
 
+function isSameCrop(a: ImageCrop, b: ImageCrop): boolean {
+  return (['scale', 'x', 'y', 'posX', 'posY'] as const).every(
+    (key) => Math.abs((a[key] ?? 0) - (b[key] ?? 0)) < 0.01
+  );
+}
+
 function resolveSavedMediaSlot(
   savedSlot: MediaSlot | undefined,
-  defaultSlot: MediaSlot
+  defaultSlot: MediaSlot,
+  retiredCrop?: ImageCrop
 ): MediaSlot {
   if (!savedSlot?.url) return defaultSlot;
   const isBundledCatalogueAsset =
@@ -247,7 +259,11 @@ function resolveSavedMediaSlot(
   return isBundledCatalogueAsset
     ? {
         ...defaultSlot,
-        ...(savedSlot.crop && !isNeutralCrop(savedSlot.crop) ? { crop: savedSlot.crop } : {}),
+        ...(savedSlot.crop &&
+        !isNeutralCrop(savedSlot.crop) &&
+        !(retiredCrop && isSameCrop(savedSlot.crop, retiredCrop))
+          ? { crop: savedSlot.crop }
+          : {}),
       }
     : savedSlot;
 }

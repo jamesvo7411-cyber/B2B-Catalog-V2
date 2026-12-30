@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+website-sync/
+__pycache__/

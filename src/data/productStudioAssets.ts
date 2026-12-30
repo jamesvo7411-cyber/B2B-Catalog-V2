@@ -40,9 +40,9 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
   'WBS0003-A82': {
     heroFile: 'WBS0003-A82 Hero.jpg',
     detailFiles: {
-      pocket: 'WBS0003-A82 Closeup1.jpg',
+      pocket: 'WBS0003-A82 Closeup3.jpg',
       seam: 'WBS0003-A82 Closeup2.jpg',
-      custom: 'WBS0003-A82 Closeup3.jpg',
+      custom: 'WBS0003-A82 Closeup1.jpg',
     },
   },
   'MPOLO-MD1': {
@@ -90,6 +90,7 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
     heroFile: 'MPOLO-SL201 Hero.jpg',
     detailFiles: {
       pocket: 'MPOLO-SL201 Closeup1.jpg',
+      seam: 'MPOLO-SL201 Closeup2.jpg',
     },
   },
   'MPOLO-SL203': {
@@ -113,11 +114,16 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
     detailFiles: {
       pocket: 'WPOLO-MD2 Closeup1.jpg',
       seam: 'WPOLO-MD2 Closeup2.jpg',
+      custom: 'WPOLO-MD2 Closeup3.jpg',
     },
   },
   'WPOLO-YD1': {
     heroFile: 'WPOLO-YD1 Hero.jpg',
-    detailFiles: {},
+    detailFiles: {
+      pocket: 'WPOLO-YD1 Closeup1.jpg',
+      seam: 'WPOLO-YD1 Closeup2.jpg',
+      custom: 'WPOLO-YD1 Closeup3.jpg',
+    },
   },
   'WPOLO-YD2': {
     heroFile: 'WPOLO-YD2 Hero.jpg',
@@ -176,16 +182,16 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
   'WVNECK-MD': {
     heroFile: 'WVNECK-MD Hero.jpg',
     detailFiles: {
-      pocket: 'WVNECK-MD Closeup1.jpg',
-      seam: 'WVNECK-MD Closeup2.jpg',
+      pocket: 'WVNECK-MD Closeup2.jpg',
+      seam: 'WVNECK-MD Closeup1.jpg',
       custom: 'WVNECK-MD Closeup3.jpg',
     },
   },
   'WTSHIRT-MD1': {
     heroFile: 'WTSHIRT-MD1 Hero.jpg',
     detailFiles: {
-      pocket: 'WTSHIRT-MD1 Closeup1.jpg',
-      seam: 'WTSHIRT-MD1 Closeup2.jpg',
+      pocket: 'WTSHIRT-MD1 Closeup2.jpg',
+      seam: 'WTSHIRT-MD1 Closeup1.jpg',
     },
   },
   'WTSHIRT-MD2': {
@@ -199,9 +205,9 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
   'WTSHIRT-CM262': {
     heroFile: 'WTSHIRT-CM262 Hero.jpg',
     detailFiles: {
-      pocket: 'WTSHIRT-CM262 Closeup1.jpg',
+      pocket: 'WTSHIRT-CM262 Closeup3.jpg',
       seam: 'WTSHIRT-CM262 Closeup2.jpg',
-      custom: 'WTSHIRT-CM262 Closeup3.jpg',
+      custom: 'WTSHIRT-CM262 Closeup1.jpg',
     },
   },
   'WTSHIRT-CM402': {
@@ -245,6 +251,18 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
   },
   WSP0001: {
     heroFile: 'WSP0001 Hero.jpg',
-    detailFiles: {},
+    detailFiles: {
+      pocket: 'WSP0001 Closeup1.jpg',
+      seam: 'WSP0001 Closeup2.jpg',
+      custom: 'WSP0001 Closeup3.jpg',
+    },
+  },
+  MLPA28: {
+    heroFile: 'MLPA28 Hero.jpg',
+    detailFiles: {
+      pocket: 'MLPA28 Closeup1.jpg',
+      seam: 'MLPA28 Closeup2.jpg',
+      custom: 'MLPA28 Closeup3.jpg',
+    },
   },
 };
