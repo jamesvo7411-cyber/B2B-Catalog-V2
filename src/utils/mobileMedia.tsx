@@ -1,7 +1,10 @@
-import React, { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext } from 'react';
 import { publicAssetUrl } from './publicAssetUrl';
 
 export const MobileDisplayContext = createContext<boolean>(false);
+
+/** Tablet flipbook: desktop layout, with ~1200px photos in place of the full-size originals. */
+export const TabletMediaContext = createContext<boolean>(false);
 
 export function useMobileDisplayMode(): boolean {
   return useContext(MobileDisplayContext);
@@ -51,4 +54,24 @@ export function resolveMobileDisplayUrl(
     return publicAssetUrl(`mobile-media/aistudio/${rel.slice('assets/aistudio/'.length)}`);
   }
   return originalUrl;
+}
+
+/** ~1200px copies built by scripts/build_tablet_media.py. Swatches and drapes are already small. */
+function resolveTabletDisplayUrl(originalUrl: string): string {
+  const phoneUrl = resolveMobileDisplayUrl(originalUrl, true);
+  const hasTabletCopy = /mobile-media\/(catalogue-media|atelier|aistudio)\//.test(phoneUrl);
+  return hasTabletCopy ? phoneUrl.replace('mobile-media/', 'tablet-media/') : originalUrl;
+}
+
+/** Picks the phone, tablet or original file for the surface the image is rendered on. */
+export function useDisplayMediaUrl(): (originalUrl: string) => string {
+  const isPhone = useContext(MobileDisplayContext);
+  const isTablet = useContext(TabletMediaContext);
+  return useCallback(
+    (originalUrl: string) => {
+      if (isPhone) return resolveMobileDisplayUrl(originalUrl, true);
+      return isTablet ? resolveTabletDisplayUrl(originalUrl) : originalUrl;
+    },
+    [isPhone, isTablet]
+  );
 }

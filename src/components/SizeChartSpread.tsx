@@ -7,7 +7,7 @@ import {
   CLOSING_TAILOR_VIGNETTE,
   ORDER_MINIMUMS,
 } from '../data/garments';
-import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
+import { useDisplayMediaUrl } from '../utils/mobileMedia';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ORDER_MINIMUMS_VI, SIZE_CHART_VI, THANK_YOU_VI } from '../i18n/catalogueVi';
 
@@ -209,7 +209,7 @@ export const ColophonLeafBody: React.FC<{
 }> = ({ meta, isPrintSheet = false }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
-  const isMobileDisplay = useMobileDisplayMode();
+  const displayMediaUrl = useDisplayMediaUrl();
   const [plateError, setPlateError] = useState(false);
 
   const specRows = isVi
@@ -227,7 +227,7 @@ export const ColophonLeafBody: React.FC<{
       ];
 
   const orderMinimums = isVi ? ORDER_MINIMUMS_VI : ORDER_MINIMUMS;
-  const plateSrc = resolveMobileDisplayUrl(CLOSING_ATELIER_ILLUSTRATION, isMobileDisplay);
+  const plateSrc = displayMediaUrl(CLOSING_ATELIER_ILLUSTRATION);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-2.5 py-0.5">
@@ -370,7 +370,7 @@ export const ThankYouLeafBody: React.FC<{
 }> = ({ meta, canInteract }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
-  const isMobileDisplay = useMobileDisplayMode();
+  const displayMediaUrl = useDisplayMediaUrl();
   const [vignetteError, setVignetteError] = useState(false);
   const phone = meta.contactPhone ?? '0392 52 68 52';
   const email = meta.contactEmail || 'contact@dtuniforms.com';
@@ -397,7 +397,7 @@ export const ThankYouLeafBody: React.FC<{
         },
       ];
 
-  const vignetteSrc = resolveMobileDisplayUrl(CLOSING_TAILOR_VIGNETTE, isMobileDisplay);
+  const vignetteSrc = displayMediaUrl(CLOSING_TAILOR_VIGNETTE);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between py-2">

@@ -50,6 +50,8 @@ import { SpreadPages } from './SpreadPages';
 import { MobileCatalogueView } from './MobileCatalogueView';
 import { ProductShowcasePage } from './ProductShowcasePage';
 import type { SpreadLeafSide } from './GarmentSpread';
+import { TabletMediaContext } from '../utils/mobileMedia';
+import { useStableHandlers } from '../hooks/useStableHandlers';
 import { useSwipeTurn } from '../hooks/useSwipeTurn';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -496,6 +498,28 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     }
   };
 
+  const pageHandlers = useStableHandlers({
+    onGoToPage: onChangeBookPage,
+    onChangeMetallicTheme,
+    onDropCoverImage,
+    onReplaceFile,
+    onUpdateCrop,
+    onReplaceFabricColorImage,
+    onImageUploadError,
+    onToggleShortlist,
+    onInspectMedia,
+    onInspectFabric,
+    onOpenEditor,
+    onOpenVideo,
+    onExportCurrentPdf,
+    onSelectFabricCode,
+    onExportCsv,
+    onExportJson,
+    onTriggerImportCsv,
+    onTriggerImportJson,
+    onOpenFabricColorPicker,
+  });
+
   const renderSpread = useCallback(
     (pageIndex: number, side: SpreadLeafSide, isPreviewLayer: boolean) => (
       <SpreadPages
@@ -514,26 +538,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         showSafeZones={isWorkbench ? showSafeZones : false}
         side={side}
         isPreviewLayer={isPreviewLayer}
-        onGoToPage={onChangeBookPage}
-        onChangeMetallicTheme={onChangeMetallicTheme}
-        onDropCoverImage={onDropCoverImage}
-        onReplaceFile={onReplaceFile}
-        onUpdateCrop={onUpdateCrop}
         fabricColorImages={fabricColorImages}
-        onReplaceFabricColorImage={onReplaceFabricColorImage}
-        onImageUploadError={onImageUploadError}
-        onToggleShortlist={onToggleShortlist}
-        onInspectMedia={onInspectMedia}
-        onInspectFabric={onInspectFabric}
-        onOpenEditor={onOpenEditor}
-        onOpenVideo={onOpenVideo}
-        onExportCurrentPdf={onExportCurrentPdf}
-        onSelectFabricCode={onSelectFabricCode}
-        onExportCsv={onExportCsv}
-        onExportJson={onExportJson}
-        onTriggerImportCsv={onTriggerImportCsv}
-        onTriggerImportJson={onTriggerImportJson}
-        onOpenFabricColorPicker={onOpenFabricColorPicker}
+        {...pageHandlers}
       />
     ),
     [
@@ -549,26 +555,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
       shortlist,
       coverCustomImage,
       showSafeZones,
-      onChangeBookPage,
-      onChangeMetallicTheme,
-      onDropCoverImage,
-      onReplaceFile,
-      onUpdateCrop,
       fabricColorImages,
-      onReplaceFabricColorImage,
-      onImageUploadError,
-      onToggleShortlist,
-      onInspectMedia,
-      onInspectFabric,
-      onOpenEditor,
-      onOpenVideo,
-      onExportCurrentPdf,
-      onSelectFabricCode,
-      onExportCsv,
-      onExportJson,
-      onTriggerImportCsv,
-      onTriggerImportJson,
-      onOpenFabricColorPicker,
+      pageHandlers,
     ]
   );
 
@@ -1540,19 +1528,22 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
 
             <div className="flex min-w-0 items-start justify-center">
               <div className="min-w-0">
-                <PageCurlBook
-                  bookPage={bookPage}
-                  totalSpreads={totalSpreads}
-                  zoom={zoom}
-                  fitScale={computedFitScale}
-                  classicMode={isPaperback}
-                  curlEnabled
-                  turnRequest={turnRequest}
-                  onCommitPage={onChangeBookPage}
-                  onBookSizeChange={setNaturalBookSize}
-                  onBookElementChange={setBookElement}
-                  renderSpread={renderSpread}
-                />
+                {/* Zooming in switches back to the full-size photos */}
+                <TabletMediaContext.Provider value={isTouch && zoom <= 1}>
+                  <PageCurlBook
+                    bookPage={bookPage}
+                    totalSpreads={totalSpreads}
+                    zoom={zoom}
+                    fitScale={computedFitScale}
+                    classicMode={isPaperback}
+                    curlEnabled
+                    turnRequest={turnRequest}
+                    onCommitPage={onChangeBookPage}
+                    onBookSizeChange={setNaturalBookSize}
+                    onBookElementChange={setBookElement}
+                    renderSpread={renderSpread}
+                  />
+                </TabletMediaContext.Provider>
               </div>
               {!isPaperback && (
                 <BookThumbIndexRail
