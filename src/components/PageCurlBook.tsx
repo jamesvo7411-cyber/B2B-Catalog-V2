@@ -697,7 +697,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
             {/* Persistent Center Binding Spine Crease */}
             <div
               aria-hidden="true"
-              className="book-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-20 hidden w-1.5 -translate-x-1/2 md:block"
+              className="book-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-20 w-1.5 -translate-x-1/2"
             />
           </div>
 

@@ -20,6 +20,13 @@ export function resolveMobileDisplayUrl(
   useMobileMedia: boolean
 ): string {
   if (!useMobileMedia || !originalUrl) return originalUrl;
+  // Tablets show the page large enough to need the full-resolution photos
+  if (window.innerWidth >= 768) return originalUrl;
+  return phoneCopyUrl(originalUrl);
+}
+
+/** The phone-sized copy of a bundled image, or the original where there is none. */
+function phoneCopyUrl(originalUrl: string): string {
   if (
     originalUrl.startsWith('data:') ||
     originalUrl.startsWith('blob:') ||
@@ -58,7 +65,7 @@ export function resolveMobileDisplayUrl(
 
 /** ~1200px copies built by scripts/build_tablet_media.py. Swatches and drapes are already small. */
 function resolveTabletDisplayUrl(originalUrl: string): string {
-  const phoneUrl = resolveMobileDisplayUrl(originalUrl, true);
+  const phoneUrl = phoneCopyUrl(originalUrl);
   const hasTabletCopy = /mobile-media\/(catalogue-media|atelier|aistudio)\//.test(phoneUrl);
   return hasTabletCopy ? phoneUrl.replace('mobile-media/', 'tablet-media/') : originalUrl;
 }
