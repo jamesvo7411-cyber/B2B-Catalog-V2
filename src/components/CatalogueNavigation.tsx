@@ -137,13 +137,13 @@ export const SectionWayfinderBar: React.FC<SectionWayfinderBarProps> = ({
       }
       className={`${
         showSections
-          ? 'mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-[#E2E0DA] pb-2.5 text-[11px]'
+          ? 'mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-[#E2E0DA] pb-2.5 text-[11px] [@media(max-height:480px)]:mb-0 [@media(max-height:480px)]:gap-y-0.5 [@media(max-height:480px)]:border-b-0 [@media(max-height:480px)]:pb-1'
           : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pb-2 text-[11px]'
       }`}
     >
       {/* Optional 5 Understated Color-Coded Sections */}
       {showSections && (
-        <nav aria-label={isVi ? 'Các chương catalogue' : 'Catalogue sections'} className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <nav aria-label={isVi ? 'Các chương catalogue' : 'Catalogue sections'} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 [@media(max-height:480px)]:gap-x-2.5">
           {navMap.sections.map((section) => {
             const isActive = activeSection === section.id;
             const secLabel = translateSectionLabel(section.id, lang, section.label);
@@ -331,6 +331,7 @@ interface CatalogueProgressSliderProps {
   onSelectSpread: (pageIndex: number) => void;
   getSpreadLabel?: (pageIndex: number) => string;
   compact?: boolean;
+  viewControls?: React.ReactNode;
   onOpenMenu?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -348,6 +349,7 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
   onSelectSpread,
   getSpreadLabel,
   compact = false,
+  viewControls,
   onOpenMenu,
   isFullscreen = false,
   onToggleFullscreen,
@@ -408,12 +410,12 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
             className="flex h-9 shrink-0 items-center gap-1.5 border border-[#DCDAD3] bg-white px-3 text-xs font-medium text-[#111111] active:bg-[#F3F2EE]"
           >
             <Menu className="h-4 w-4" />
-            <span>Menu</span>
+            <span className="hidden sm:inline">Menu</span>
           </button>
         )}
 
         {/* Active Chapter & Spread Readout */}
-        <div className="flex max-w-[210px] shrink-0 items-center gap-1.5 sm:max-w-[280px]">
+        <div className="hidden max-w-[210px] shrink-0 items-center gap-1.5 sm:flex lg:max-w-[280px]">
           <span
             aria-hidden="true"
             className="h-2.5 w-[2.5px] shrink-0"
@@ -520,7 +522,7 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
                   ? 'Bật/tắt Thứ Tự Demo (ưu tiên trang đủ ảnh lên trước)'
                   : 'Toggle Demo Order (image-complete pages first; pages missing images last)'
               }
-              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-sans text-[9.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`hidden sm:inline-flex items-center gap-1 border px-1.5 py-0.5 font-sans text-[9.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 demoMode
                   ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                   : 'border-[#DCDAD3] bg-white text-[#4A4843] hover:border-[#0A0A0A] hover:text-[#0A0A0A]'
@@ -539,6 +541,7 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
           <span className="font-semibold text-[#171715]">
             {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}
           </span>
+          {viewControls}
           {onToggleFullscreen && (
             <button
               type="button"

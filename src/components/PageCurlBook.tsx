@@ -626,7 +626,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
               PERSISTENT TWO-PAGE SPREAD (ZERO UNMOUNTING ON HOVER/DRAG)
               Left Page (Verso) | Center Spine | Right Page (Recto)
               ================================================================ */}
-          <div className="relative grid h-full grid-cols-1 bg-white md:grid-cols-2">
+          <div className="relative grid h-full grid-cols-2 bg-white">
             {/* LEFT HALF (VERSO) */}
             <div className="relative overflow-hidden bg-white">
               {geom && curl && curl.side === 'left' && (
@@ -676,7 +676,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
             {/* Persistent Center Binding Spine Crease */}
             <div
               aria-hidden="true"
-              className="book-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-20 hidden w-1.5 -translate-x-1/2 md:block"
+              className="book-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-20 w-1.5 -translate-x-1/2"
             />
           </div>
 

@@ -44,6 +44,7 @@ import {
   SectionWayfinderBar,
 } from './CatalogueNavigation';
 import { PageTurnArrow } from './PageTurnArrow';
+import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
 import { PageCurlBook } from './PageCurlBook';
 import { SpreadPages } from './SpreadPages';
 import { MobileCatalogueView } from './MobileCatalogueView';
@@ -60,7 +61,10 @@ interface FlipbookStageProps {
   navMap?: CatalogueNavigationMap;
   demoMode?: boolean;
   onToggleDemoMode?: () => void;
+  /** One-page view, on any device */
   isMobile: boolean;
+  pageLayout: PageLayout;
+  onChangePageLayout: (layout: PageLayout) => void;
   /** Touch tablet or phone: the stage fills the locked viewport and turns on swipe */
   isTouch?: boolean;
   mode: FlipbookStageMode;
@@ -114,6 +118,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   demoMode = false,
   onToggleDemoMode,
   isMobile,
+  pageLayout,
+  onChangePageLayout,
   isTouch = false,
   mode,
   buyerViewStyle = 'book',
@@ -334,7 +340,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     if (!fitToScreen || zoom !== 1) return 1;
     const hasThumbRail = !isPaperback && slotSize.w >= 1220;
     const thumbRailAllowance = hasThumbRail ? 80 : 0;
-    const availW = Math.max(360, slotSize.w - 4 - thumbRailAllowance);
+    const availW = Math.max(isTouch ? 200 : 360, slotSize.w - 4 - thumbRailAllowance);
     const availH = Math.max(isTouch ? 120 : 260, slotSize.h - (isFullscreen ? 2 : 4));
     const scaleW = availW / Math.max(640, naturalBookSize.w);
     const scaleH = availH / Math.max(360, naturalBookSize.h);
@@ -607,6 +613,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         initialSide={mobileSide}
         onSideChange={onMobileSideChange}
         onCopyShareLink={onCopyShareLink}
+        pageLayout={pageLayout}
+        onChangePageLayout={onChangePageLayout}
+        isTouch={isTouch}
       />
     );
   }
@@ -666,7 +675,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     </div>
   ) : (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-2.5 text-xs [@media(max-height:480px)]:gap-1.5 [@media(max-height:480px)]:pb-1.5">
         <div className="flex flex-wrap items-center gap-2.5">
           {!showBuyerFocusCard && (
             <>
@@ -1128,22 +1137,28 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         : 'Copy direct share link to this exact style / spread'
                     }
                     aria-label={isVi ? 'Sao chép liên kết chia sẻ' : 'Copy share link'}
-                    className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
+                    className={`pointer-events-auto inline-flex h-7 w-7 items-center justify-center border backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                       linkCopied
                         ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
-                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] opacity-80 hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
+                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
                     }`}
                   >
-                    {linkCopied ? <Check className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
-                    <span className="hidden xl:inline">
-                      {linkCopied ? (isVi ? 'Đã Chép' : 'Copied') : isVi ? 'Chia Sẻ' : 'Share'}
-                    </span>
+                    {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
                   </button>
                 )}
+
+                <div className="pointer-events-auto">
+                  <PageLayoutToggle value={pageLayout} onChange={onChangePageLayout} />
+                </div>
 
                 <button
                   type="button"
                   onClick={toggleFitMode}
+                  aria-label={
+                    fitToScreen && zoom === 1
+                      ? isVi ? 'Xem 100%' : 'View at 100%'
+                      : isVi ? 'Vừa màn hình' : 'Fit to screen'
+                  }
                   title={
                     fitToScreen && zoom === 1
                       ? isVi
@@ -1153,20 +1168,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ? 'Nhấn để tự động thu vừa trang đôi vào màn hình'
                         : 'Click to auto-fit spread inside screen'
                   }
-                  className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
+                  className={`pointer-events-auto inline-flex h-7 w-7 items-center justify-center border backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                     fitToScreen && zoom === 1
                       ? isPaperback
-                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] opacity-80 hover:border-[#22201C] hover:opacity-100'
-                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] opacity-80 hover:border-[#0A0A0A] hover:opacity-100'
+                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] hover:border-[#22201C] hover:opacity-100'
+                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] hover:border-[#0A0A0A] hover:opacity-100'
                       : 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                   }`}
                 >
-                  <Scan className="h-3 w-3" />
-                  <span className="tabular-nums">
-                    {fitToScreen && zoom === 1
-                      ? `${isVi ? 'Vừa' : 'Fit'} ${Math.round(computedFitScale * 100)}%`
-                      : `${Math.round(zoom * 100)}%`}
-                  </span>
+                  {fitToScreen && zoom === 1 ? <ZoomIn className="h-3.5 w-3.5" /> : <ZoomOut className="h-3.5 w-3.5" />}
                 </button>
 
                 <button
@@ -1190,18 +1200,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ? 'Vào chế độ toàn màn hình'
                         : 'Enter Fullscreen'
                   }
-                  className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
+                  className={`pointer-events-auto inline-flex h-7 w-7 items-center justify-center border backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                     isFullscreen
                       ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                       : isPaperback
-                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] opacity-80 hover:border-[#22201C] hover:text-[#22201C] hover:opacity-100'
-                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] opacity-80 hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
+                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] hover:border-[#22201C] hover:text-[#22201C] hover:opacity-100'
+                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
                   }`}
                 >
-                  {isFullscreen ? <Minimize className="h-3 w-3" /> : <Maximize className="h-3 w-3" />}
-                  <span className="hidden sm:inline">
-                    {isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
-                  </span>
+                  {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
                 </button>
               </div>
             )}
@@ -1227,11 +1234,11 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               className={`${
                 isWorkbench && topControlsPinned
                   ? 'relative mb-2 shrink-0'
-                  : 'absolute inset-x-4 top-2 z-40 sm:inset-x-6 lg:inset-x-10'
+                  : 'absolute inset-x-2 top-2 z-40 max-h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain sm:inset-x-6 lg:inset-x-10'
               } border backdrop-blur-md transition-all duration-150 ${
                 isPaperback
                   ? 'border-[#D4CFC3] bg-[#FAF8F3]/95 px-4 py-2.5 shadow-[0_12px_30px_rgba(28,25,20,0.09)]'
-                  : 'border-[#DCDAD3] bg-white/95 px-4 pt-3 pb-0.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)]'
+                  : 'border-[#DCDAD3] bg-white/95 px-4 pt-3 pb-0.5 [@media(max-height:480px)]:pt-1.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)]'
               } ${
                 topControlsVisible
                   ? 'translate-y-0 opacity-100 pointer-events-auto'
@@ -1565,6 +1572,29 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               paperback={isPaperback}
               demoMode={demoMode}
               compact={isFullscreen || isTouch}
+              viewControls={
+                isTouch ? (
+                  <>
+                    <PageLayoutToggle value={pageLayout} onChange={onChangePageLayout} large />
+                    <button
+                      type="button"
+                      onClick={toggleFitMode}
+                      aria-label={
+                        fitToScreen && zoom === 1
+                          ? isVi ? 'Xem 100%' : 'View at 100%'
+                          : isVi ? 'Vừa màn hình' : 'Fit to screen'
+                      }
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
+                        fitToScreen && zoom === 1
+                          ? 'border-[#DCDAD3] bg-white text-[#111111] active:bg-[#F3F2EE]'
+                          : 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
+                      }`}
+                    >
+                      {fitToScreen && zoom === 1 ? <ZoomIn className="h-4 w-4" /> : <ZoomOut className="h-4 w-4" />}
+                    </button>
+                  </>
+                ) : undefined
+              }
               onOpenMenu={isTouch ? revealTopControls : undefined}
               isFullscreen={isFullscreen}
               onToggleFullscreen={isTouch ? () => void toggleFullscreen() : undefined}

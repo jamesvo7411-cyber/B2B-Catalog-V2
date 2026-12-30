@@ -54,9 +54,9 @@ import { FlipbookStage } from './components/FlipbookStage';
 import { FabricSwatchBoard } from './components/FabricSwatchBoard';
 import { CatalogueIndex } from './components/CatalogueIndex';
 import { PrintSheetPreview } from './components/PrintSheetPreview';
-import { useIsMobile } from './hooks/useIsMobile';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useTouchDevice } from './hooks/useTouchDevice';
+import type { PageLayout } from './components/PageLayoutToggle';
 import { useViewportLock } from './hooks/useViewportLock';
 import { SlotEditorDrawer } from './components/SlotEditorDrawer';
 import { FabricColorPickerModal } from './components/FabricColorPickerModal';
@@ -254,13 +254,25 @@ function loadSavedState(): SavedState | null {
   }
 }
 
+const PAGE_LAYOUT_KEY = 'dt-catalogue-page-layout';
+
+function readPageLayoutChoice(): PageLayout | null {
+  try {
+    const saved = localStorage.getItem(PAGE_LAYOUT_KEY);
+    return saved === 'single' || saved === 'double' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const initialSaved = useMemo(() => loadSavedState(), []);
   const isTouch = useTouchDevice();
-  const isPortrait = useMediaQuery('(orientation: portrait)');
-  const isNarrow = useIsMobile();
-  // An upright tablet shows one large page; two pages side by side would leave half the screen empty
-  const isMobile = isNarrow || (isTouch && isPortrait);
+  const isPhoneWidth = useMediaQuery('(max-width: 699px)');
+  const [pageLayoutChoice, setPageLayoutChoice] = useState<PageLayout | null>(readPageLayoutChoice);
+  // Two pages by default; upright phones start on one page because two are too small to read
+  const pageLayout: PageLayout = pageLayoutChoice ?? (isPhoneWidth ? 'single' : 'double');
+  const isMobile = pageLayout === 'single';
   const { lang, setLang } = useLanguage();
   const isVi = lang === 'vi';
   const activeMeta = isVi ? CATALOGUE_META_VI : DEFAULT_CATALOGUE_META;
@@ -601,6 +613,18 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [demoMode, navMap, orderedGarments, studioRevealed]);
 
+  const handleChangePageLayout = (layout: PageLayout) => {
+    if (layout === 'single') setMobileSide('verso');
+    // A page turn already played in the other view must not replay in this one
+    setTurnRequest(null);
+    setPageLayoutChoice(layout);
+    try {
+      localStorage.setItem(PAGE_LAYOUT_KEY, layout);
+    } catch {
+      // Private browsing: the choice lasts for this visit only
+    }
+  };
+
   const triggerTurn = (dir: 'next' | 'prev') => {
     setTurnRequest((prev) => ({ dir, nonce: (prev?.nonce ?? 0) + 1 }));
   };
@@ -634,14 +658,24 @@ export default function App() {
       } else if (e.key === 'ArrowRight') {
         if (isMobile) {
           e.preventDefault();
-          setBookPage((page) => (page + 1) % totalBookPages);
+          if (mobileSide === 'verso') {
+            setMobileSide('recto');
+          } else if (bookPage < totalBookPages - 1) {
+            setMobileSide('verso');
+            setBookPage(bookPage + 1);
+          }
         } else {
           triggerTurn('next');
         }
       } else if (e.key === 'ArrowLeft') {
         if (isMobile) {
           e.preventDefault();
-          setBookPage((page) => (page - 1 + totalBookPages) % totalBookPages);
+          if (mobileSide === 'recto') {
+            setMobileSide('verso');
+          } else if (bookPage > 0) {
+            setMobileSide('recto');
+            setBookPage(bookPage - 1);
+          }
         } else {
           triggerTurn('prev');
         }
@@ -649,7 +683,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [section, viewMode, buyerViewStyle, isMobile, orderedGarments.length, productSpreadOffset, totalBookPages, editorState, lightboxItem, fabricInspectTarget, videoGarmentId, fabricPickerGarmentId, cropPresetModalOpen, exportModalOpen]);
+  }, [section, viewMode, buyerViewStyle, isMobile, mobileSide, bookPage, orderedGarments.length, productSpreadOffset, totalBookPages, editorState, lightboxItem, fabricInspectTarget, videoGarmentId, fabricPickerGarmentId, cropPresetModalOpen, exportModalOpen]);
 
   const currentGarment =
     bookPage >= productSpreadOffset && bookPage < productSpreadOffset + orderedGarments.length
@@ -1612,6 +1646,8 @@ export default function App() {
           {section === 'flipbook' && (
             <FlipbookStage
               isMobile={isMobile}
+              pageLayout={pageLayout}
+              onChangePageLayout={handleChangePageLayout}
               isTouch={isTouch}
               mode={viewMode}
               buyerViewStyle={buyerViewStyle}

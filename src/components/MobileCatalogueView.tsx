@@ -28,6 +28,7 @@ import { MobileDisplayContext, resolveMobileDisplayUrl } from '../utils/mobileMe
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { PageTurnArrow } from './PageTurnArrow';
+import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateCategory, translateSectionLabel } from '../i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
@@ -64,6 +65,9 @@ interface MobileCatalogueViewProps {
   initialSide?: 'verso' | 'recto';
   onSideChange?: (side: 'verso' | 'recto') => void;
   onCopyShareLink?: () => void;
+  pageLayout: PageLayout;
+  onChangePageLayout: (layout: PageLayout) => void;
+  isTouch: boolean;
 }
 
 interface MobilePageEntry {
@@ -100,6 +104,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   initialSide,
   onSideChange,
   onCopyShareLink,
+  pageLayout,
+  onChangePageLayout,
+  isTouch,
 }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
@@ -859,6 +866,51 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       ]
     : [];
 
+  // Touch: finger-sized in the bottom bar. Mouse: top right, where the two-page view has them.
+  const controlHeight = isTouch ? 'h-9 min-w-9' : 'h-7 min-w-7';
+  const viewControls = (
+    <>
+      <PageLayoutToggle value={pageLayout} onChange={onChangePageLayout} large={isTouch} />
+            <div className="flex shrink-0 items-center border border-[#E5E3DD] bg-white">
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => (z > 1.02 ? 1 : 1.75))}
+                aria-label={isZoomed ? (isVi ? 'Thu vừa trang' : 'Fit page to screen') : isVi ? 'Phóng to để đọc' : 'Zoom in to read'}
+                title={isZoomed ? (isVi ? 'Vừa Trang' : 'Fit Page') : isVi ? 'Phóng To' : 'Zoom In'}
+                className={`flex ${controlHeight} items-center justify-center gap-1 border-r border-[#EAE8E2] px-1.5 transition-colors ${
+                  isZoomed ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
+                }`}
+              >
+                {isZoomed ? (
+                  <ZoomOut className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <ZoomIn className="h-3.5 w-3.5 shrink-0" />
+                )}
+                {isZoomed && (
+                  <span className="font-mono text-[10px] font-medium tabular-nums">
+                    {Math.round(zoomScale * 100)}%
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                aria-label={isFullscreen ? (isVi ? 'Thu nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn màn hình' : 'Enter Fullscreen'}
+                title={isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
+                className={`flex ${controlHeight} items-center justify-center transition-colors ${
+                  isFullscreen ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
+                }`}
+              >
+                {isFullscreen ? (
+                  <Minimize className="h-3.5 w-3.5" />
+                ) : (
+                  <Maximize className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+    </>
+  );
+
   return (
     <MobileDisplayContext.Provider value={true}>
     <section
@@ -951,6 +1003,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         </div>
       </div>
 
+        {!isTouch && (
+          <div className="absolute top-1 right-2 z-30 flex items-center gap-1.5 sm:right-3 lg:right-5">
+            {viewControls}
+          </div>
+        )}
         <PageTurnArrow
           dir="prev"
           label={isVi ? 'Trang trước' : 'Previous page'}
@@ -1072,44 +1129,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             />
           </div>
 
-            {/* Right: Zoom & Fullscreen */}
-            <div className="flex shrink-0 items-center border border-[#E5E3DD] bg-white">
-              <button
-                type="button"
-                onClick={() => setZoomScale((z) => (z > 1.02 ? 1 : 1.75))}
-                aria-label={isZoomed ? (isVi ? 'Thu vừa trang' : 'Fit page to screen') : isVi ? 'Phóng to để đọc' : 'Zoom in to read'}
-                title={isZoomed ? (isVi ? 'Vừa Trang' : 'Fit Page') : isVi ? 'Phóng To' : 'Zoom In'}
-                className={`flex h-9 min-w-9 items-center justify-center gap-1 border-r border-[#EAE8E2] px-1.5 transition-colors ${
-                  isZoomed ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
-                }`}
-              >
-                {isZoomed ? (
-                  <ZoomOut className="h-3.5 w-3.5 shrink-0" />
-                ) : (
-                  <ZoomIn className="h-3.5 w-3.5 shrink-0" />
-                )}
-                {isZoomed && (
-                  <span className="font-mono text-[10px] font-medium tabular-nums">
-                    {Math.round(zoomScale * 100)}%
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => void toggleFullscreen()}
-                aria-label={isFullscreen ? (isVi ? 'Thu nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn màn hình' : 'Enter Fullscreen'}
-                title={isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
-                className={`flex h-9 w-9 items-center justify-center transition-colors ${
-                  isFullscreen ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
-                }`}
-              >
-                {isFullscreen ? (
-                  <Minimize className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
+            {isTouch && viewControls}
           </div>
         </div>
       </footer>
