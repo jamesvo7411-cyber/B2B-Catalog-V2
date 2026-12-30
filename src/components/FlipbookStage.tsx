@@ -185,7 +185,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   const [topControlsHovered, setTopControlsHovered] = useState<boolean>(false);
   const [topControlsFocused, setTopControlsFocused] = useState<boolean>(false);
   const [topControlsPinned, setTopControlsPinned] = useState<boolean>(false);
-  const [isNativeFullscreen, setIsNativeFullscreen] = useState<boolean>(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState<boolean>(() => Boolean(document.fullscreenElement));
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState<boolean>(false);
   const [slotSize, setSlotSize] = useState<{ w: number; h: number }>({ w: 1320, h: 720 });
   const [naturalBookSize, setNaturalBookSize] = useState<{ w: number; h: number }>({
@@ -228,7 +228,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
       setIsPseudoFullscreen(false);
       return;
     }
-    const target = fullscreenContainerRef.current;
+    // The whole document, so pop-ups opened from the book stay visible
+    const target = document.documentElement;
     if (target && typeof target.requestFullscreen === 'function') {
       try {
         await target.requestFullscreen();
@@ -1496,14 +1497,19 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             className={`relative flex min-h-0 min-w-0 flex-1 items-center ${
               fitToScreen && zoom === 1
                 ? 'justify-center overflow-hidden'
-                : `items-start justify-center pt-6 pb-4 ${
-                    isTouch ? 'overflow-auto overscroll-contain' : 'overflow-visible'
-                  }`
+                : isTouch
+                  ? 'items-start overflow-auto overscroll-contain'
+                  : 'items-start justify-center overflow-visible pt-6 pb-4'
             }`}
           >
 
-            <div className="flex min-w-0 items-start justify-center">
-              <div className="min-w-0">
+            {/* Zoomed on touch: keep full size and start at the left edge, so every part can be panned to */}
+            <div
+              className={`flex items-start justify-center ${
+                isTouch && !(fitToScreen && zoom === 1) ? 'mx-auto shrink-0' : 'min-w-0'
+              }`}
+            >
+              <div className={isTouch && !(fitToScreen && zoom === 1) ? 'shrink-0' : 'min-w-0'}>
                 {/* Zooming in switches back to the full-size photos */}
                 <ScreenMediaContext.Provider value={zoom > 1 ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
                   <PageCurlBook

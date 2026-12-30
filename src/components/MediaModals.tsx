@@ -342,17 +342,17 @@ export const ExportPdfModal: React.FC<{
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-6"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={isVi ? 'Xuất File PDF Độ Phân Giải Cao' : 'Export High-Resolution PDF'}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white border border-[#E5E5E5] shadow-2xl"
+        className="flex max-h-full w-full max-w-lg flex-col bg-white border border-[#E5E5E5] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-6 py-5">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] px-6 py-5 [@media(max-height:480px)]:py-2">
           <div>
             <div className="flex items-center gap-1.5">
               <p className="font-mono text-[11px] text-[var(--metallic-strong)]">
@@ -383,7 +383,7 @@ export const ExportPdfModal: React.FC<{
           </button>
         </div>
 
-        <div className="space-y-6 px-6 py-6">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-6">
           {/* Export Scope */}
           <div>
             <p className="mb-2.5 text-xs font-semibold text-[#0A0A0A]">
@@ -510,7 +510,7 @@ export const ExportPdfModal: React.FC<{
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E5E5] px-6 py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E5E5E5] px-6 py-4 [@media(max-height:480px)]:py-2">
           <div className="flex items-center gap-4">
             <button
               type="button"

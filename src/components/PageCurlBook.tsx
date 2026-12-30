@@ -610,8 +610,8 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
                     height: `${Math.round(842 * effectiveScale)}px`,
                   }
                 : {
-                    width: '100%',
-                    maxWidth: '1190px',
+                    // Fixed, because the wrappers shrink to fit and a percentage would collapse to nothing
+                    width: '1190px',
                     height: '842px',
                   }
             }

@@ -53,6 +53,7 @@ import type { PdfExportProgress } from './utils/pdfExport';
 import { lazyNamed } from './utils/lazyNamed';
 import { BilingualLabel } from './components/BilingualLabel';
 import { FlipbookStage } from './components/FlipbookStage';
+import { useCatalogueHistory, type CataloguePlace } from './hooks/useCatalogueHistory';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useTouchDevice } from './hooks/useTouchDevice';
 import type { PageLayout } from './components/PageLayoutToggle';
@@ -285,9 +286,11 @@ function loadSavedState(): SavedState | null {
 
 const PAGE_LAYOUT_KEY = 'dt-catalogue-page-layout';
 
-function readPageLayoutChoice(): PageLayout | null {
+const SIDEWAYS_PAGE_LAYOUT_KEY = 'dt-catalogue-page-layout-sideways';
+
+function readPageLayoutChoice(key: string): PageLayout | null {
   try {
-    const saved = localStorage.getItem(PAGE_LAYOUT_KEY);
+    const saved = localStorage.getItem(key);
     return saved === 'single' || saved === 'double' ? saved : null;
   } catch {
     return null;
@@ -297,10 +300,21 @@ function readPageLayoutChoice(): PageLayout | null {
 export default function App() {
   const initialSaved = useMemo(() => loadSavedState(), []);
   const isTouch = useTouchDevice();
-  const isPhoneWidth = useMediaQuery('(max-width: 699px)');
-  const [pageLayoutChoice, setPageLayoutChoice] = useState<PageLayout | null>(readPageLayoutChoice);
-  // Two pages by default; upright phones start on one page because two are too small to read
-  const pageLayout: PageLayout = pageLayoutChoice ?? (isPhoneWidth ? 'single' : 'double');
+  const isUprightPhone = useMediaQuery(
+    '(max-width: 699px) and (orientation: portrait), (max-width: 699px) and (min-height: 481px)'
+  );
+  const isSidewaysPhone = useMediaQuery('(orientation: landscape) and (max-height: 480px)');
+  const [uprightLayoutChoice, setUprightLayoutChoice] = useState<PageLayout | null>(() =>
+    readPageLayoutChoice(PAGE_LAYOUT_KEY)
+  );
+  const [sidewaysLayoutChoice, setSidewaysLayoutChoice] = useState<PageLayout | null>(() =>
+    readPageLayoutChoice(SIDEWAYS_PAGE_LAYOUT_KEY)
+  );
+  // Two pages by default; upright phones start on one page because two are too small to read.
+  // A sideways phone remembers its own choice, so turning the phone brings up the two-page spread.
+  const pageLayout: PageLayout = isSidewaysPhone
+    ? sidewaysLayoutChoice ?? 'double'
+    : uprightLayoutChoice ?? (isUprightPhone ? 'single' : 'double');
   const isMobile = pageLayout === 'single';
   const { lang, setLang } = useLanguage();
   const isVi = lang === 'vi';
@@ -436,7 +450,8 @@ export default function App() {
     scope: 'all',
     orientation: 'landscape',
     showCropMarks: true,
-    showBlankGuides: true,
+    // Adds internal data notes and empty photo frames; Studio's print preview can turn it on
+    showBlankGuides: false,
     showSafeZones: false,
     includeCover: true,
     includeIndex: true,
@@ -504,43 +519,7 @@ export default function App() {
     }
   }, [garments, metallicTheme, shortlist, coverCustomImage, fabricColorImages, demoMode]);
 
-  // Keep document title crisp and debounce shallow history.replaceState (~260ms) during fast swiping
-  const pendingShareUrlRef = useRef<string>('');
-  const urlSyncTimerRef = useRef<number | null>(null);
-
-  const flushShareUrl = useCallback((urlOverride?: string) => {
-    if (urlSyncTimerRef.current !== null) {
-      window.clearTimeout(urlSyncTimerRef.current);
-      urlSyncTimerRef.current = null;
-    }
-    const targetUrl = urlOverride ?? pendingShareUrlRef.current;
-    if (!targetUrl) return;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (targetUrl !== currentUrl) {
-      window.history.replaceState(null, '', targetUrl);
-    }
-  }, []);
-
   useEffect(() => {
-    const nextUrl = buildCatalogueShareUrl({
-      section,
-      viewMode,
-      buyerViewStyle,
-      bookPage,
-      navMap,
-      mobileSide,
-      isMobile,
-      lang,
-    });
-    pendingShareUrlRef.current = nextUrl;
-
-    if (urlSyncTimerRef.current !== null) {
-      window.clearTimeout(urlSyncTimerRef.current);
-    }
-    urlSyncTimerRef.current = window.setTimeout(() => {
-      flushShareUrl(nextUrl);
-    }, 260);
-
     if (section === 'flipbook') {
       if (
         bookPage >= productSpreadOffset &&
@@ -550,11 +529,7 @@ export default function App() {
         if (g) {
           const localizedTitle = getLocalizedGarmentCopy(g, lang).title;
           document.title = `${g.sku} — ${localizedTitle} | Dream Tomorrow`;
-          return () => {
-            if (urlSyncTimerRef.current !== null) {
-              window.clearTimeout(urlSyncTimerRef.current);
-            }
-          };
+          return;
         }
       }
       if (
@@ -564,37 +539,14 @@ export default function App() {
         const f = navMap.orderedFabrics[bookPage - navMap.fabricOffset];
         if (f) {
           document.title = `${isVi ? 'Chất Liệu' : 'Fabric'} ${f.fabricCode} | Dream Tomorrow`;
-          return () => {
-            if (urlSyncTimerRef.current !== null) {
-              window.clearTimeout(urlSyncTimerRef.current);
-            }
-          };
+          return;
         }
       }
     }
     document.title = isVi
       ? 'Dream Tomorrow — Catalogue Thời Trang & Chất Liệu B2B'
       : 'Dream Tomorrow — B2B Apparel & Textile Portfolio';
-
-    return () => {
-      if (urlSyncTimerRef.current !== null) {
-        window.clearTimeout(urlSyncTimerRef.current);
-      }
-    };
-  }, [
-    bookPage,
-    buyerViewStyle,
-    flushShareUrl,
-    isMobile,
-    isVi,
-    lang,
-    mobileSide,
-    navMap,
-    orderedGarments,
-    productSpreadOffset,
-    section,
-    viewMode,
-  ]);
+  }, [bookPage, isVi, lang, navMap, orderedGarments, productSpreadOffset, section]);
 
   // Mount hidden print portal only on native print dialog so mobile memory stays clean while browsing
   useEffect(() => {
@@ -612,43 +564,77 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    const onPopState = () => {
-      const parsed = parseCatalogueUrl(orderedGarments, navMap);
-      const effectiveDemo = parsed.demoMode ?? demoMode;
-      if (parsed.demoMode !== undefined) {
-        setDemoMode(parsed.demoMode);
-        if (parsed.demoMode) setStudioRevealed(false);
-      }
-      if (parsed.viewMode) {
-        if (parsed.viewMode === 'workbench' && (effectiveDemo || !studioRevealed)) {
-          setViewMode('buyer');
-        } else {
-          setViewMode(parsed.viewMode);
-        }
-      }
-      if (parsed.buyerViewStyle) setBuyerViewStyle(parsed.buyerViewStyle);
-      if (parsed.section) {
-        setSection(
-          parsed.section === 'print' && (effectiveDemo || !studioRevealed)
-            ? 'flipbook'
-            : parsed.section
-        );
-      }
-      if (parsed.bookPage !== undefined) setBookPage(parsed.bookPage);
-      if (parsed.mobileSide) setMobileSide(parsed.mobileSide);
+  const closeOverlays = () => {
+    setEditorState(null);
+    setLightboxItem(null);
+    setFabricInspectTarget(null);
+    setVideoGarmentId(null);
+    setFabricPickerGarmentId(null);
+    setCropPresetModalOpen(false);
+    setExportModalOpen(false);
+  };
+
+  const restoreFromUrl = (): CataloguePlace => {
+    const parsed = parseCatalogueUrl(orderedGarments, navMap);
+    const effectiveDemo = parsed.demoMode ?? demoMode;
+    const studioLocked = effectiveDemo || !studioRevealed;
+    if (parsed.demoMode !== undefined) {
+      setDemoMode(parsed.demoMode);
+      if (parsed.demoMode) setStudioRevealed(false);
+    }
+    // Shared links leave out default values, so a missing one means the default
+    const nextMode = parsed.viewMode ?? 'buyer';
+    const nextSection = parsed.section ?? 'flipbook';
+    const place: CataloguePlace = {
+      viewMode: nextMode === 'workbench' && studioLocked ? 'buyer' : nextMode,
+      section: nextSection === 'print' && studioLocked ? 'flipbook' : nextSection,
+      bookPage: parsed.bookPage ?? bookPage,
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [demoMode, navMap, orderedGarments, studioRevealed]);
+    // A page turn that already played must not replay on the restored page
+    setTurnRequest(null);
+    setViewMode(place.viewMode);
+    setSection(place.section);
+    setBookPage(place.bookPage);
+    if (place.section === 'flipbook') {
+      setBuyerViewStyle(parsed.buyerViewStyle ?? 'book');
+      setMobileSide(parsed.mobileSide ?? 'verso');
+    }
+    return place;
+  };
+
+  const { flushUrl } = useCatalogueHistory({
+    place: { section, viewMode, bookPage },
+    url: buildCatalogueShareUrl({
+      section,
+      viewMode,
+      buyerViewStyle,
+      bookPage,
+      navMap,
+      mobileSide,
+      isMobile,
+      lang,
+    }),
+    overlayOpen: Boolean(
+      editorState ||
+        lightboxItem ||
+        fabricInspectTarget ||
+        videoGarmentId ||
+        fabricPickerGarmentId ||
+        cropPresetModalOpen ||
+        exportModalOpen
+    ),
+    onCloseOverlays: closeOverlays,
+    onRestore: restoreFromUrl,
+  });
 
   const handleChangePageLayout = (layout: PageLayout) => {
     if (layout === 'single') setMobileSide('verso');
     // A page turn already played in the other view must not replay in this one
     setTurnRequest(null);
-    setPageLayoutChoice(layout);
+    if (isSidewaysPhone) setSidewaysLayoutChoice(layout);
+    else setUprightLayoutChoice(layout);
     try {
-      localStorage.setItem(PAGE_LAYOUT_KEY, layout);
+      localStorage.setItem(isSidewaysPhone ? SIDEWAYS_PAGE_LAYOUT_KEY : PAGE_LAYOUT_KEY, layout);
     } catch {
       // Private browsing: the choice lasts for this visit only
     }
@@ -1167,7 +1153,7 @@ export default function App() {
   };
 
   const handleCopyShareLink = useCallback(() => {
-    flushShareUrl();
+    flushUrl();
     const shareUrl = window.location.href;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
@@ -1177,7 +1163,7 @@ export default function App() {
     } else {
       showToast('URL updated — copy from your browser address bar.');
     }
-  }, [flushShareUrl, showToast]);
+  }, [flushUrl, showToast]);
 
   const handleExportCurrentProductPdf = (garmentIndex: number) => {
     const match = orderedGarments.find((g) => g.index === garmentIndex);
@@ -1342,7 +1328,7 @@ export default function App() {
           aria-label="Studio"
           aria-pressed={viewMode === 'workbench'}
           onClick={() => handleViewModeChange('workbench')}
-          className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
+          className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer md:px-3 md:py-1.5 md:text-[11px] ${
             viewMode === 'workbench'
               ? 'bg-[#0A0A0A] text-white'
               : 'text-[#555555] hover:text-[#0A0A0A]'
@@ -1356,14 +1342,14 @@ export default function App() {
         aria-label={isVi ? 'Ấn Bản Web' : 'Web Edition'}
         aria-pressed={viewMode === 'buyer'}
         onClick={() => handleViewModeChange('buyer')}
-        className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
+        className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer md:px-3 md:py-1.5 md:text-[11px] ${
           viewMode === 'buyer'
             ? 'bg-[#0A0A0A] text-white'
             : 'text-[#555555] hover:text-[#0A0A0A]'
         }`}
       >
-        <span className="sm:hidden">Web</span>
-        <span className="hidden sm:inline">
+        <span className="md:hidden">Web</span>
+        <span className="hidden md:inline">
           <BilingualLabel en="Web Edition" vi="Ấn Bản Web" />
         </span>
       </button>
@@ -1372,16 +1358,16 @@ export default function App() {
         aria-label={isVi ? 'Ấn Bản In' : 'Print Edition'}
         aria-pressed={viewMode === 'paperback'}
         onClick={() => handleViewModeChange('paperback')}
-        className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
+        className={`px-2 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer md:px-3 md:py-1.5 md:text-[11px] ${
           viewMode === 'paperback'
             ? 'bg-[#0A0A0A] text-white'
             : 'text-[#555555] hover:text-[#0A0A0A]'
         }`}
       >
-        <span className="sm:hidden">
+        <span className="md:hidden">
           <BilingualLabel en="Print" vi="Bản In" />
         </span>
-        <span className="hidden sm:inline">
+        <span className="hidden md:inline">
           <BilingualLabel en="Print Edition" vi="Ấn Bản In" />
         </span>
       </button>
