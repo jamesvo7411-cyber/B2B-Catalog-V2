@@ -3,7 +3,7 @@ import { publicAssetUrl } from './publicAssetUrl';
 
 export const MobileDisplayContext = createContext<boolean>(false);
 
-/** Tablet flipbook: desktop layout, with ~1200px photos in place of the full-size originals. */
+/** Touch flipbooks on wide screens: ~1200px photos in place of the full-size originals. */
 export const TabletMediaContext = createContext<boolean>(false);
 
 export function useMobileDisplayMode(): boolean {
@@ -20,7 +20,7 @@ export function resolveMobileDisplayUrl(
   useMobileMedia: boolean
 ): string {
   if (!useMobileMedia || !originalUrl) return originalUrl;
-  // Tablets show the page large enough to need the full-resolution photos
+  // Tablets show the page too large for phone copies; see useDisplayMediaUrl for theirs
   if (window.innerWidth >= 768) return originalUrl;
   return phoneCopyUrl(originalUrl);
 }
@@ -76,7 +76,8 @@ export function useDisplayMediaUrl(): (originalUrl: string) => string {
   const isTablet = useContext(TabletMediaContext);
   return useCallback(
     (originalUrl: string) => {
-      if (isPhone) return resolveMobileDisplayUrl(originalUrl, true);
+      // The one-page view shares the phone layout on every screen, but only phones get phone photos
+      if (isPhone && window.innerWidth < 768) return resolveMobileDisplayUrl(originalUrl, true);
       return isTablet ? resolveTabletDisplayUrl(originalUrl) : originalUrl;
     },
     [isPhone, isTablet]

@@ -1,5 +1,4 @@
 import React, {
-  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -7,6 +6,7 @@ import React, {
   useState,
 } from 'react';
 import type { SpreadLeafSide } from './GarmentSpread';
+import { useWarmPages } from '../hooks/useWarmPages';
 
 interface Pt {
   x: number;
@@ -54,26 +54,6 @@ interface CurlSession {
 
 const TURN_MS = 400;
 const MAX_FRAME_STEP_MS = 34;
-/** Lets the page that just landed paint before its neighbours start mounting */
-const NEIGHBOUR_WARMUP_DELAY_MS = 120;
-
-function neighbourhood(page: number, totalSpreads: number): number[] {
-  return [page - 1, page, page + 1].filter((p) => p >= 0 && p < totalSpreads);
-}
-
-/** Loads and decodes an image early, then has it paint in the same frame as its page. */
-function primeImage(img: HTMLImageElement) {
-  img.loading = 'eager';
-  img
-    .decode()
-    .then(() => {
-      img.decoding = 'sync';
-    })
-    .catch(() => {
-      // Broken or replaced image: the plate handles its own error state
-    });
-}
-
 type LeafState = 'current' | 'revealed' | 'flap' | 'hidden';
 
 interface BookLeafProps {
@@ -260,19 +240,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
   const isFileDraggingRef = useRef(false);
   const lastTurnNonceRef = useRef<number | null>(turnRequest?.nonce ?? null);
 
-  const [warmPages, setWarmPages] = useState<number[]>([]);
-
-  // Mount the pages on either side of the current one ahead of the next turn
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      startTransition(() => setWarmPages(neighbourhood(bookPage, totalSpreads)));
-    }, NEIGHBOUR_WARMUP_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [bookPage, totalSpreads]);
-
-  useEffect(() => {
-    bookRef.current?.querySelectorAll('img').forEach(primeImage);
-  }, [warmPages]);
+  const warmPages = useWarmPages(bookPage, totalSpreads, bookRef);
 
   useEffect(() => {
     if (!curlEnabled) setCurl(null);

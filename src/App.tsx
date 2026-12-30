@@ -50,6 +50,7 @@ import {
   type AppViewMode,
 } from './utils/urlSync';
 import { generateCataloguePdfFromContainer, type PdfExportProgress } from './utils/pdfExport';
+import { BilingualLabel } from './components/BilingualLabel';
 import { FlipbookStage } from './components/FlipbookStage';
 import { FabricSwatchBoard } from './components/FabricSwatchBoard';
 import { CatalogueIndex } from './components/CatalogueIndex';
@@ -1222,19 +1223,19 @@ export default function App() {
     showToast(isVi ? 'Đã mở khóa chế độ Studio.' : 'Studio tab unlocked.');
   };
 
-  const catalogueNavItems: { id: CatalogueSection; label: string }[] =
+  const catalogueNavItems: { id: CatalogueSection; en: string; vi: string }[] =
     viewMode === 'workbench'
       ? [
-          { id: 'flipbook', label: isVi ? 'Lật Trang' : 'Flipbook' },
-          { id: 'fabrics', label: isVi ? 'Thư Viện Vải' : 'Fabrics' },
-          { id: 'index', label: isVi ? 'Bộ Sưu Tập' : 'Collection' },
-          { id: 'print', label: isVi ? 'Bản In A4' : 'Print Sheet' },
+          { id: 'flipbook', en: 'Flipbook', vi: 'Lật Trang' },
+          { id: 'fabrics', en: 'Fabrics', vi: 'Thư Viện Vải' },
+          { id: 'index', en: 'Collection', vi: 'Bộ Sưu Tập' },
+          { id: 'print', en: 'Print Sheet', vi: 'Bản In A4' },
         ]
       : viewMode === 'buyer'
         ? [
-            { id: 'flipbook', label: isVi ? 'Lật Trang' : 'Flipbook' },
-            { id: 'fabrics', label: isVi ? 'Thư Viện Vải' : 'Fabrics' },
-            { id: 'index', label: isVi ? 'Bộ Sưu Tập' : 'Collection' },
+            { id: 'flipbook', en: 'Flipbook', vi: 'Lật Trang' },
+            { id: 'fabrics', en: 'Fabrics', vi: 'Thư Viện Vải' },
+            { id: 'index', en: 'Collection', vi: 'Bộ Sưu Tập' },
           ]
         : [];
 
@@ -1308,7 +1309,9 @@ export default function App() {
         }`}
       >
         <span className="sm:hidden">Web</span>
-        <span className="hidden sm:inline">{isVi ? 'Ấn Bản Web' : 'Web Edition'}</span>
+        <span className="hidden sm:inline">
+          <BilingualLabel en="Web Edition" vi="Ấn Bản Web" />
+        </span>
       </button>
       <button
         type="button"
@@ -1321,8 +1324,12 @@ export default function App() {
             : 'text-[#555555] hover:text-[#0A0A0A]'
         }`}
       >
-        <span className="sm:hidden">{isVi ? 'Bản In' : 'Print'}</span>
-        <span className="hidden sm:inline">{isVi ? 'Ấn Bản In' : 'Print Edition'}</span>
+        <span className="sm:hidden">
+          <BilingualLabel en="Print" vi="Bản In" />
+        </span>
+        <span className="hidden sm:inline">
+          <BilingualLabel en="Print Edition" vi="Ấn Bản In" />
+        </span>
       </button>
     </div>
   );
@@ -1401,7 +1408,7 @@ export default function App() {
                           : 'border-transparent text-[#525252] hover:border-[#A3A3A3] hover:text-[#0A0A0A]'
                       }`}
                     >
-                      {navItem.label}
+                      <BilingualLabel en={navItem.en} vi={navItem.vi} />
                     </button>
                   );
                 })}
@@ -1418,13 +1425,11 @@ export default function App() {
                   onClick={() => setExportModalOpen(true)}
                   className="hidden bg-[#0A0A0A] px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#262626] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer xl:block"
                 >
-                  {pdfExportJob
-                    ? isVi
-                      ? 'Đang xuất PDF…'
-                      : 'Exporting PDF…'
-                    : isVi
-                      ? 'In / Xuất PDF'
-                      : 'Print / Export PDF'}
+                  {pdfExportJob ? (
+                    <BilingualLabel en="Exporting PDF…" vi="Đang xuất PDF…" />
+                  ) : (
+                    <BilingualLabel en="Print / Export PDF" vi="In / Xuất PDF" />
+                  )}
                 </button>
               )}
               {viewMode === 'paperback' && (
@@ -1441,13 +1446,11 @@ export default function App() {
                   )}
                   <span className="sm:hidden">PDF</span>
                   <span className="hidden sm:inline">
-                    {pdfExportJob
-                      ? isVi
-                        ? 'Đang xuất…'
-                        : 'Exporting…'
-                      : isVi
-                        ? 'Tải PDF'
-                        : 'Download PDF'}
+                    {pdfExportJob ? (
+                      <BilingualLabel en="Exporting…" vi="Đang xuất…" />
+                    ) : (
+                      <BilingualLabel en="Download PDF" vi="Tải PDF" />
+                    )}
                   </span>
                 </button>
               )}
@@ -1474,7 +1477,7 @@ export default function App() {
                     : 'text-[#737373]'
                 }`}
               >
-                {navItem.label}
+                <BilingualLabel en={navItem.en} vi={navItem.vi} />
               </button>
             ))}
           </nav>
