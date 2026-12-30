@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
+  ChevronLeft,
   ChevronRight,
   Grid,
   Layers,
@@ -8,11 +9,9 @@ import {
   Menu,
   Minimize,
   Printer,
-  Redo2,
   Ruler,
   Share2,
   Sparkles,
-  Undo2,
   X,
   ZoomIn,
   ZoomOut,
@@ -279,7 +278,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     y: number;
     startTime: number;
     side: 'right' | 'left';
-    lock: 'none' | 'horizontal' | 'vertical';
+    lock: 'none' | 'horizontal';
   } | null>(null);
   const pinchSessionRef = useRef<{
     startDist: number;
@@ -404,14 +403,16 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   const fitScale = useMemo(() => {
     const availW = Math.max(220, slotSize.w - 4);
     const topBottomPad = isFullscreen ? 6 : 8;
-    const availH = Math.max(220, slotSize.h - topBottomPad);
+    const availH = Math.max(120, slotSize.h - topBottomPad);
     const raw = Math.min(availW / LEAF_W, availH / LEAF_H, 1.18);
-    return Math.round(Math.max(0.32, raw) * 1000) / 1000;
+    return Math.round(Math.max(0.14, raw) * 1000) / 1000;
   }, [slotSize.w, slotSize.h, isFullscreen]);
 
   const effectiveScale = Math.round(fitScale * zoomScale * 1000) / 1000;
   const scaledW = Math.round(LEAF_W * effectiveScale);
   const scaledH = Math.round(LEAF_H * effectiveScale);
+  // Small tablets leave a margin beside the page; phones use the arrows in the bottom bar
+  const showSideArrows = !isZoomed && (slotSize.w - scaledW) / 2 >= 44;
 
   const applyAnchoredZoom = useCallback(
     (nextScaleRaw: number, clientMidX?: number, clientMidY?: number, anchorOverride?: { normX: number; normY: number }) => {
@@ -686,7 +687,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         lastTapRef.current = { ts: now, x: touch.clientX, y: touch.clientY };
       }
 
-      if (zoomScaleRef.current > 1.02 || isInteractiveTarget) {
+      // Photos are buttons, so a swipe may start on one; only real drag controls opt out
+      const ownsGesture = Boolean(
+        target?.closest('input, select, textarea, [role="application"], [data-crop-controls]')
+      );
+      if (zoomScaleRef.current > 1.02 || ownsGesture) {
         swipeSessionRef.current = null;
         return;
       }
@@ -743,18 +748,12 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       if (sw.lock === 'none') {
         if (Math.hypot(dx, dy) < 10) return;
 
-        const isClearHorizontal = Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25;
-        if (!isClearHorizontal) {
-          sw.lock = 'vertical';
-          return;
-        }
+        // Nothing scrolls vertically here, so a slanted swipe can still become a page turn
+        if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy)) return;
 
         const side: 'right' | 'left' = dx < 0 ? 'right' : 'left';
         const nextIdx = side === 'right' ? activeMobileIndex + 1 : activeMobileIndex - 1;
-        if (nextIdx < 0 || nextIdx >= mobilePages.length) {
-          sw.lock = 'vertical';
-          return;
-        }
+        if (nextIdx < 0 || nextIdx >= mobilePages.length) return;
 
         sw.lock = 'horizontal';
         sw.side = side;
@@ -887,7 +886,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       <div
         ref={viewportSlotRef}
         style={{
-          touchAction: isZoomed ? 'pan-x pan-y' : 'pan-y',
+          touchAction: isZoomed ? 'pan-x pan-y' : 'none',
         }}
         className={`relative flex min-h-0 flex-1 overscroll-contain ${
           isZoomed
@@ -897,6 +896,27 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               : 'items-center justify-center overflow-hidden px-0.5 py-1'
         }`}
       >
+        {showSideArrows &&
+          (['prev', 'next'] as const).map((dir) => {
+            const isPrev = dir === 'prev';
+            const Icon = isPrev ? ChevronLeft : ChevronRight;
+            return (
+              <button
+                key={dir}
+                type="button"
+                disabled={isPrev ? activeMobileIndex <= 0 : activeMobileIndex >= mobilePages.length - 1}
+                onClick={() => triggerCurlTurn(dir)}
+                aria-label={
+                  isPrev ? (isVi ? 'Trang trước' : 'Previous page') : isVi ? 'Trang sau' : 'Next page'
+                }
+                className={`absolute top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center border border-[#E2E0DA] bg-white text-[#33322F] transition-colors active:bg-[#111111] active:text-white disabled:invisible ${
+                  isPrev ? 'left-0.5' : 'right-0.5'
+                }`}
+              >
+                <Icon className="h-6 w-6" />
+              </button>
+            );
+          })}
 
         {/* Scaled Physical A4 Page Wrapper (Single mounted leaf for rock-solid iOS WebKit stability) */}
         <div
@@ -905,7 +925,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           style={{
             width: `${scaledW}px`,
             height: `${scaledH}px`,
-            touchAction: isZoomed ? 'pan-x pan-y' : 'pan-y',
+            touchAction: isZoomed ? 'pan-x pan-y' : 'none',
           }}
         >
           <div
@@ -1006,9 +1026,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 disabled={activeMobileIndex <= 0}
                 onClick={() => triggerCurlTurn('prev')}
                 aria-label={isVi ? 'Trang trước' : 'Previous page'}
-                className="flex h-8 w-9 shrink-0 items-center justify-center text-[#111111] transition-opacity active:opacity-55 disabled:opacity-25"
+                className="flex h-9 w-12 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#111111] active:text-white disabled:opacity-25"
               >
-                <Undo2 className="h-4 w-4" />
+                <ChevronLeft className="h-5 w-5" />
               </button>
 
               <button
@@ -1030,9 +1050,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 disabled={activeMobileIndex >= mobilePages.length - 1}
                 onClick={() => triggerCurlTurn('next')}
                 aria-label={isVi ? 'Trang sau' : 'Next page'}
-                className="flex h-8 w-9 shrink-0 items-center justify-center text-[#111111] transition-opacity active:opacity-55 disabled:opacity-25"
+                className="flex h-9 w-12 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#111111] active:text-white disabled:opacity-25"
               >
-                <Redo2 className="h-4 w-4" />
+                <ChevronRight className="h-5 w-5" />
               </button>
             </div>
 
@@ -1266,10 +1286,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[82vh] overflow-y-auto border-t border-[#DCDAD3] bg-white px-4 pt-4 pb-8 shadow-2xl"
-            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+            className="max-h-[calc(100dvh-0.5rem)] overflow-y-auto overscroll-contain border-t border-[#DCDAD3] bg-white px-4 pt-3 shadow-2xl"
+            style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#EAE8E2] pb-3">
+            <div className="mb-2.5 flex items-center justify-between gap-3 border-b border-[#EAE8E2] pb-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 shrink-0 text-[#111111]" />
@@ -1277,7 +1297,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                     {isVi ? 'Mục Lục Catalogue' : 'Catalogue Contents'}
                   </span>
                 </div>
-                <p className="mt-1 truncate whitespace-nowrap font-mono text-[clamp(10px,2.5vw,11px)] text-[#77756F]">
+                <p className="mt-0.5 truncate whitespace-nowrap font-mono text-[clamp(10px,2.5vw,11px)] text-[#77756F]">
                   {isVi ? 'Đang xem:' : 'Now viewing:'} {currentPage.folioCode} · {currentPage.shortTitle}
                 </p>
               </div>
@@ -1285,45 +1305,43 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={isVi ? 'Đóng mục lục' : 'Close contents drawer'}
-                className="shrink-0 border border-[#DCDAD3] p-1.5 text-[#111111]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#DCDAD3] text-[#111111]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            {/* Everything fits without scrolling: two columns on landscape phones */}
+            <div className="grid grid-cols-1 gap-x-5 gap-y-3 [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:gap-y-1.5">
             {/* 5 Chapters */}
-            <div className="mb-4">
-              <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
+            <div className="min-w-0">
+              <p className="mb-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
                 {isVi ? 'Các Chương' : 'Chapters'}
               </p>
-              <div className="space-y-1.5">
-                {(navMap?.sections ?? []).map((sec, idx) => {
+              <div className="grid grid-cols-2 gap-1.5">
+                {(navMap?.sections ?? []).map((sec) => {
                   const isCurrent = currentPage?.sectionId === sec.id;
                   return (
                     <button
                       key={sec.id}
                       type="button"
                       onClick={() => jumpToSpread(sec.startSpreadPage, 'verso')}
-                      className={`flex w-full items-center justify-between border px-3 py-2.5 text-left text-xs ${
+                      className={`flex min-h-10 [@media(max-height:480px)]:min-h-9 w-full min-w-0 items-center justify-between gap-1 border px-2.5 py-1 text-left text-xs last:odd:col-span-2 ${
                         isCurrent
                           ? 'border-[#111111] bg-[#111111] text-white'
                           : 'border-[#E6E4DE] bg-[#FAF9F6] text-[#111111]'
                       }`}
                     >
-                      <span className="flex items-center gap-2 font-medium">
+                      <span className="flex min-w-0 items-center gap-2 font-medium leading-tight">
                         <span
                           aria-hidden="true"
-                          className="h-3 w-[3px]"
+                          className="h-3 w-[3px] shrink-0"
                           style={{ backgroundColor: sec.markerColor }}
                         />
-                        <span className="font-mono text-[10px] opacity-70 tabular-nums">
-                          0{idx + 1}
-                        </span>
                         <span>{translateSectionLabel(sec.id, lang, sec.label)}</span>
                       </span>
-                      <span className="flex items-center gap-1 font-mono text-[10px] opacity-75 tabular-nums">
+                      <span className="shrink-0 font-mono text-[10px] opacity-75 tabular-nums">
                         P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
-                        <ChevronRight className="h-3.5 w-3.5" />
                       </span>
                     </button>
                   );
@@ -1333,8 +1351,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
 
             {/* Categories Quick Jump */}
             {navMap && !isMobilePaperback && (
-              <div className="mb-4">
-                <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
+              <div className="min-w-0">
+                <p className="mb-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
                   {isVi ? 'Danh Mục' : 'Categories'}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1360,10 +1378,10 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             )}
 
             {/* Direct Spread / Style Jump */}
-            <div className="mb-4">
+            <div className="min-w-0">
               <label
                 htmlFor="mobile-drawer-jump"
-                className="mb-1.5 block font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]"
+                className="mb-1 block font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]"
               >
                 {isVi ? 'Chuyển Nhanh Đến Trang / Mẫu' : 'Jump to Page / Style'}
               </label>
@@ -1371,7 +1389,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 id="mobile-drawer-jump"
                 value={bookPage}
                 onChange={(e) => jumpToSpread(Number(e.target.value), 'verso')}
-                className="w-full border border-[#111111] bg-white px-3 py-2.5 font-mono text-xs text-[#111111]"
+                className="w-full border border-[#111111] bg-white px-3 py-2 font-mono text-xs text-[#111111]"
               >
                 {Array.from({ length: totalSpreads }, (_, index) => (
                   <option key={index} value={index}>
@@ -1383,13 +1401,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
 
             {/* View, Export, Demo Order & Studio Tools */}
             {(!isMobilePaperback || Boolean(onOpenPrintPdf) || Boolean(onCopyShareLink) || isMobileWorkbench) && (
-              <div className="border-t border-[#EAE8E2] pt-3">
-                <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
+              <div className="min-w-0">
+                <p className="mb-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#77756F]">
                   {isMobileWorkbench
                     ? isVi ? 'Hiển Thị & Studio' : 'View & Studio Tools'
                     : isVi ? 'Hiển Thị & Đặt Hàng' : 'View & Ordering'}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {onCopyShareLink && (
                     <button
                       type="button"
@@ -1511,6 +1529,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 </div>
               </div>
             )}
+            </div>
           </div>
         </div>
       )}

@@ -341,7 +341,12 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
         current.side === 'right'
           ? endPt.x < bookSize.w * 0.56
           : endPt.x > bookSize.w * 0.44;
-      const shouldCommit = isQuickClick || pastCenter;
+      // A short flick from the corner is enough on touch screens
+      const dragX = downInfo ? e.clientX - downInfo.x : 0;
+      const isTouchFlick =
+        e.pointerType === 'touch' && (current.side === 'right' ? dragX < -40 : dragX > 40);
+      const shouldCommit =
+        e.type !== 'pointercancel' && (isQuickClick || pastCenter || isTouchFlick);
 
       const destCorner: Pt = shouldCommit
         ? { x: current.side === 'right' ? 0 : bookSize.w, y: current.cornerY }
@@ -765,6 +770,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
               <div
                 key={`${zone.side}-${zone.cornerY}`}
                 role="button"
+                data-corner-zone="true"
                 tabIndex={0}
                 aria-label={zone.label}
                 onPointerEnter={() => startHoverCorner(zone.side, zone.cornerY)}
@@ -784,7 +790,7 @@ export const PageCurlBook: React.FC<PageCurlBookProps> = ({
                     onCommitPage(target);
                   }
                 }}
-                className={`group/corner absolute ${zone.pos} z-40 h-20 w-20 cursor-grab active:cursor-grabbing`}
+                className={`group/corner absolute ${zone.pos} z-40 h-20 w-20 touch-none cursor-grab active:cursor-grabbing`}
               >
                 {/* Whisper-subtle diagonal corner curl affordance indicator */}
                 <span
