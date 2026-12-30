@@ -24,7 +24,7 @@ import {
   type CatalogueNavigationMap,
   type SectionId,
 } from '../utils/catalogueOrder';
-import { MobileDisplayContext, TabletMediaContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
+import { MobileDisplayContext, ScreenMediaContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { PageTurnArrow } from './PageTurnArrow';
@@ -938,8 +938,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
 
   return (
     <MobileDisplayContext.Provider value={true}>
-    {/* Zooming in switches tablets back to the full-size photos */}
-    <TabletMediaContext.Provider value={isTouch && !isZoomed}>
+    {/* Zooming in switches back to the full-size photos */}
+    <ScreenMediaContext.Provider value={isZoomed ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
     <section
       ref={stageRootRef}
       aria-label={
@@ -1099,11 +1099,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                aria-label={isVi ? 'Chuyển đến chương hoặc mẫu' : 'Jump to chapter or style'}
+                aria-label={`${displayScrubIdx + 1} / ${mobilePages.length} – ${
+                  isVi ? 'Chuyển đến chương hoặc mẫu' : 'Jump to chapter or style'
+                }`}
                 className="flex h-9 shrink-0 items-center gap-1 px-1.5 text-center font-mono text-[11px] font-semibold text-[#111111] tabular-nums"
               >
                 <span>{displayScrubIdx + 1}</span>
-                <span className="text-[#9E9B93]">/ {mobilePages.length}</span>
+                <span className="text-[#6B6860]">/ {mobilePages.length}</span>
                 <span aria-hidden="true" className="hidden text-[#C8C5BE] sm:inline">·</span>
                 <span className="hidden font-sans text-[11px] font-medium text-[#55534E] sm:inline">
                   {(scrubPreviewPage ?? currentPage).folioCode}
@@ -1551,7 +1553,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         </div>
       )}
     </section>
-    </TabletMediaContext.Provider>
+    </ScreenMediaContext.Provider>
     </MobileDisplayContext.Provider>
   );
 };

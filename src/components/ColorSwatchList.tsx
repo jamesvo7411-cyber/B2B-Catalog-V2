@@ -232,7 +232,7 @@ export const ColorSwatchList: React.FC<ColorSwatchListProps> = ({
               </span>
               {shortRef && (
                 <span
-                  className={`font-mono font-normal text-[#7A7770] ${
+                  className={`font-mono font-normal text-[#6B6860] ${
                     isLongRef
                       ? 'min-w-0 truncate text-[7.5px]'
                       : 'shrink-0 text-[8.5px]'

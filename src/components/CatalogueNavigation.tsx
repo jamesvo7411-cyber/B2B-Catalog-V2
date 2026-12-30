@@ -63,7 +63,7 @@ export const RunningHeader: React.FC<RunningHeaderProps> = ({
             {sectionLabel}
           </span>
         )}
-        <span aria-hidden="true" className="shrink-0 text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770]">
+        <span aria-hidden="true" className="shrink-0 text-[clamp(9px,1.5vw,9.5px)] text-[#6B6860]">
           /
         </span>
         {onCategoryClick ? (
@@ -83,7 +83,7 @@ export const RunningHeader: React.FC<RunningHeaderProps> = ({
             {categoryLabel}
           </span>
         )}
-        <span aria-hidden="true" className="shrink-0 text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770]">
+        <span aria-hidden="true" className="shrink-0 text-[clamp(9px,1.5vw,9.5px)] text-[#6B6860]">
           /
         </span>
         <span className="shrink-0 whitespace-nowrap text-[clamp(9.5px,1.6vw,10px)] font-bold tracking-[0.06em] text-[#0A0A0A] tabular-nums">
@@ -165,7 +165,7 @@ export const SectionWayfinderBar: React.FC<SectionWayfinderBarProps> = ({
                   style={{ backgroundColor: section.markerColor }}
                 />
                 <span>{secLabel}</span>
-                <span className="font-mono text-[9px] text-[#8E8B82] tabular-nums">
+                <span className="font-mono text-[9px] text-[#6B6860] tabular-nums">
                   {String(section.startSpreadPage + 1).padStart(2, '0')}
                 </span>
                 {isActive && (
@@ -194,7 +194,7 @@ export const SectionWayfinderBar: React.FC<SectionWayfinderBarProps> = ({
             showSections && onToggleDemoMode ? 'border-r border-[#E2E0DA] pr-4' : ''
           }`}
         >
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#8E8B82]">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#6B6860]">
             {isVi ? 'Danh mục' : 'Categories'}
           </span>
           {navMap.categoryRanges.map((cat) => {
@@ -306,7 +306,7 @@ export const BookThumbIndexRail: React.FC<BookThumbIndexRailProps> = ({
               }`}
               style={{ backgroundColor: section.markerColor }}
             />
-            <span className="pl-1 font-mono text-[8px] tracking-[0.1em] text-[#8A877F] tabular-nums">
+            <span className="pl-1 font-mono text-[8px] tracking-[0.1em] text-[#6B6860] tabular-nums">
               0{idx + 1}·P{String(section.startSpreadPage + 1).padStart(2, '0')}
             </span>
             <span className="mt-0.5 pl-1 text-[9.5px] font-medium leading-tight">
@@ -592,12 +592,12 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
                         : 'font-medium text-[#6B6860] group-hover/chap:text-[#0A0A0A]'
                   }`}
                 >
-                  <span className="mr-1 font-mono text-[9px] text-[#8E8B82] tabular-nums">
+                  <span className="mr-1 font-mono text-[9px] text-[#6B6860] tabular-nums">
                     0{idx + 1}
                   </span>
                   {chapterLabel}
                 </span>
-                <span className="hidden font-mono text-[9px] text-[#8E8B82] tabular-nums sm:inline">
+                <span className="hidden font-mono text-[9px] text-[#6B6860] tabular-nums sm:inline">
                   P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
                 </span>
               </span>

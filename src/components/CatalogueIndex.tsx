@@ -255,13 +255,13 @@ export const CatalogueIndex: React.FC<CatalogueIndexProps> = ({
           <div className="flex flex-wrap items-center gap-4">
             <label className="relative block">
               <span className="sr-only">{isVi ? 'Tìm kiếm mẫu thiết kế' : 'Search styles'}</span>
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8A877F]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6B6860]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={isVi ? 'Tìm mã mẫu hoặc màu sắc' : 'Find a style or colour'}
-                className="w-64 border border-[#E5E2DC] bg-white py-2.5 pr-4 pl-10 text-sm text-[#171715] placeholder:text-[#A09D95] focus:border-[#77736D] focus:outline-none"
+                className="w-64 border border-[#E5E2DC] bg-white py-2.5 pr-4 pl-10 text-sm text-[#171715] placeholder:text-[#6B6860] focus:border-[#77736D] focus:outline-none"
               />
             </label>
             <button
@@ -317,7 +317,7 @@ export const CatalogueIndex: React.FC<CatalogueIndexProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#8A877F]">
+            <span className="text-xs text-[#6B6860]">
               {isVi
                 ? `Hiển thị ${filtered.length} / ${garments.length}`
                 : `Showing ${filtered.length} of ${garments.length}`}
@@ -432,7 +432,7 @@ export const CatalogueIndex: React.FC<CatalogueIndexProps> = ({
                   </button>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.15em] text-[#8A877F]">
+                <div className="mt-4 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.15em] text-[#6B6860]">
                   <span>{translateGender(item.gender, lang)}</span>
                   <span aria-hidden="true" className="h-px w-2 bg-[var(--metallic)]" />
                   <span>{translateCategory(item.category, lang)}</span>
@@ -458,7 +458,7 @@ export const CatalogueIndex: React.FC<CatalogueIndexProps> = ({
                   {fabricLabel}
                 </button>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#EAE8E3] pt-3 text-[11px] text-[#8A877F]">
+                <div className="mt-4 flex items-center justify-between border-t border-[#EAE8E3] pt-3 text-[11px] text-[#6B6860]">
                   <span className="inline-flex items-center gap-2 tabular-nums">
                     <span className="font-mono font-medium text-[#55534E]">{spreadLabel}</span>
                     {allowEdit && item.dataFlags && item.dataFlags.length > 0 && (

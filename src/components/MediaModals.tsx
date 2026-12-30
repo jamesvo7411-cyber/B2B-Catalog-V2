@@ -212,7 +212,7 @@ export const VideoStudyModal: React.FC<{
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder={isVi ? 'Dán liên kết YouTube, Vimeo hoặc MP4...' : 'Paste YouTube, Vimeo, or MP4 URL...'}
-              className="sm:col-span-2 border border-[#E5E5E5] px-3 py-2 font-mono text-xs text-[#0A0A0A] placeholder:text-[#A3A3A3] focus:border-[#0A0A0A] focus:outline-none"
+              className="sm:col-span-2 border border-[#E5E5E5] px-3 py-2 font-mono text-xs text-[#0A0A0A] placeholder:text-[#6B6860] focus:border-[#0A0A0A] focus:outline-none"
             />
           </div>
           <div className="flex items-center justify-between pt-1">

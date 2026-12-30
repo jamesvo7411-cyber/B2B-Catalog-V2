@@ -195,7 +195,7 @@ export const SlotEditorDrawer: React.FC<SlotEditorDrawerProps> = ({
                             className="fabric-weave-fallback h-full w-full"
                           />
                         ) : (
-                          <div className="plate-blueprint-bg flex h-full w-full items-center justify-center font-mono text-[10px] text-[#999999]">
+                          <div className="plate-blueprint-bg flex h-full w-full items-center justify-center font-mono text-[10px] text-[#6B6860]">
                             Blank
                           </div>
                         )}
@@ -267,7 +267,7 @@ export const SlotEditorDrawer: React.FC<SlotEditorDrawerProps> = ({
                                 ? 'Local image loaded (or paste image URL to replace)'
                                 : 'Or paste image URL...'
                             }
-                            className="w-full border border-[#E5E5E5] px-2.5 py-1.5 font-mono text-[11px] text-[#0A0A0A] placeholder:text-[#A3A3A3] focus:border-[#0A0A0A] focus:outline-none"
+                            className="w-full border border-[#E5E5E5] px-2.5 py-1.5 font-mono text-[11px] text-[#0A0A0A] placeholder:text-[#6B6860] focus:border-[#0A0A0A] focus:outline-none"
                           />
                         </div>
                       )}
@@ -307,7 +307,7 @@ export const SlotEditorDrawer: React.FC<SlotEditorDrawerProps> = ({
                     value={garment.videoUrl}
                     onChange={(e) => updateField('videoUrl', e.target.value)}
                     placeholder="https://vimeo.com/... or https://youtube.com/watch?v=... or .mp4"
-                    className="w-full border border-[#E5E5E5] px-3 py-2 font-mono text-xs text-[#0A0A0A] placeholder:text-[#A3A3A3] focus:border-[#0A0A0A] focus:outline-none"
+                    className="w-full border border-[#E5E5E5] px-3 py-2 font-mono text-xs text-[#0A0A0A] placeholder:text-[#6B6860] focus:border-[#0A0A0A] focus:outline-none"
                   />
                 </div>
               </div>

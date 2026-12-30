@@ -50,7 +50,7 @@ import { SpreadPages } from './SpreadPages';
 import { MobileCatalogueView } from './MobileCatalogueView';
 import { ProductShowcasePage } from './ProductShowcasePage';
 import type { SpreadLeafSide } from './GarmentSpread';
-import { TabletMediaContext } from '../utils/mobileMedia';
+import { ScreenMediaContext } from '../utils/mobileMedia';
 import { useStableHandlers } from '../hooks/useStableHandlers';
 import { useSwipeTurn } from '../hooks/useSwipeTurn';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -1505,7 +1505,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             <div className="flex min-w-0 items-start justify-center">
               <div className="min-w-0">
                 {/* Zooming in switches back to the full-size photos */}
-                <TabletMediaContext.Provider value={isTouch && zoom <= 1}>
+                <ScreenMediaContext.Provider value={zoom > 1 ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
                   <PageCurlBook
                     bookPage={bookPage}
                     totalSpreads={totalSpreads}
@@ -1519,7 +1519,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                     onBookElementChange={setBookElement}
                     renderSpread={renderSpread}
                   />
-                </TabletMediaContext.Provider>
+                </ScreenMediaContext.Provider>
               </div>
               {!isPaperback && (
                 <BookThumbIndexRail

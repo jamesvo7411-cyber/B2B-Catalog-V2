@@ -3,8 +3,12 @@ import { publicAssetUrl } from './publicAssetUrl';
 
 export const MobileDisplayContext = createContext<boolean>(false);
 
-/** Touch flipbooks on wide screens: ~1200px photos in place of the full-size originals. */
-export const TabletMediaContext = createContext<boolean>(false);
+/**
+ * Which copies the on-screen flipbook uses in place of the full-size originals:
+ * tablets get ~1200px copies of everything, desktops only of the decorative illustrations.
+ * Print, PDF export and zoomed-in pages use the originals.
+ */
+export const ScreenMediaContext = createContext<'originals' | 'desktop' | 'tablet'>('originals');
 
 export function useMobileDisplayMode(): boolean {
   return useContext(MobileDisplayContext);
@@ -70,16 +74,23 @@ function resolveTabletDisplayUrl(originalUrl: string): string {
   return hasTabletCopy ? phoneUrl.replace('mobile-media/', 'tablet-media/') : originalUrl;
 }
 
-/** Picks the phone, tablet or original file for the surface the image is rendered on. */
-export function useDisplayMediaUrl(): (originalUrl: string) => string {
-  const isPhone = useContext(MobileDisplayContext);
-  const isTablet = useContext(TabletMediaContext);
+/** Picks the phone, tablet or original file; `small` marks art that is only ever shown small. */
+export function useDisplayMediaUrl(): (originalUrl: string, size?: 'small') => string {
+  const isPhoneLayout = useContext(MobileDisplayContext);
+  const screen = useContext(ScreenMediaContext);
   return useCallback(
-    (originalUrl: string) => {
+    (originalUrl: string, size?: 'small') => {
       // The one-page view shares the phone layout on every screen, but only phones get phone photos
-      if (isPhone && window.innerWidth < 768) return resolveMobileDisplayUrl(originalUrl, true);
-      return isTablet ? resolveTabletDisplayUrl(originalUrl) : originalUrl;
+      if (isPhoneLayout && window.innerWidth < 768) {
+        return resolveMobileDisplayUrl(originalUrl, true);
+      }
+      if (screen === 'originals') return originalUrl;
+      if (size === 'small') return phoneCopyUrl(originalUrl);
+      const isIllustration = originalUrl.includes('src/assets/images/');
+      return screen === 'tablet' || isIllustration
+        ? resolveTabletDisplayUrl(originalUrl)
+        : originalUrl;
     },
-    [isPhone, isTablet]
+    [isPhoneLayout, screen]
   );
 }

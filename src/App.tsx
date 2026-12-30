@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   ChevronDown,
@@ -49,31 +49,59 @@ import {
   parseDemoFlagFromLocation,
   type AppViewMode,
 } from './utils/urlSync';
-import { generateCataloguePdfFromContainer, type PdfExportProgress } from './utils/pdfExport';
+import type { PdfExportProgress } from './utils/pdfExport';
+import { lazyNamed } from './utils/lazyNamed';
 import { BilingualLabel } from './components/BilingualLabel';
 import { FlipbookStage } from './components/FlipbookStage';
-import { FabricSwatchBoard } from './components/FabricSwatchBoard';
-import { CatalogueIndex } from './components/CatalogueIndex';
-import { PrintSheetPreview } from './components/PrintSheetPreview';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useTouchDevice } from './hooks/useTouchDevice';
 import type { PageLayout } from './components/PageLayoutToggle';
 import { useViewportLock } from './hooks/useViewportLock';
-import { SlotEditorDrawer } from './components/SlotEditorDrawer';
-import { FabricColorPickerModal } from './components/FabricColorPickerModal';
-import { CropPresetModal } from './components/CropPresetModal';
-import {
-  ExportPdfModal,
-  MacroLightboxModal,
-  VideoStudyModal,
-} from './components/MediaModals';
-import {
-  FabricInspectModal,
-  type FabricInspectTarget,
-} from './components/FabricInspectModal';
+import type { FabricInspectTarget } from './components/FabricInspectModal';
 import { useLanguage } from './i18n/LanguageContext';
 import { CATALOGUE_META_VI, translateMetallicThemeLabel } from './i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from './i18n/garmentsVi';
+
+// Everything the first page does not need downloads after it has loaded
+const FabricSwatchBoard = lazyNamed(() =>
+  import('./components/FabricSwatchBoard').then((m) => m.FabricSwatchBoard)
+);
+const CatalogueIndex = lazyNamed(() =>
+  import('./components/CatalogueIndex').then((m) => m.CatalogueIndex)
+);
+const PrintSheetPreview = lazyNamed(() =>
+  import('./components/PrintSheetPreview').then((m) => m.PrintSheetPreview)
+);
+const SlotEditorDrawer = lazyNamed(() =>
+  import('./components/SlotEditorDrawer').then((m) => m.SlotEditorDrawer)
+);
+const FabricColorPickerModal = lazyNamed(() =>
+  import('./components/FabricColorPickerModal').then((m) => m.FabricColorPickerModal)
+);
+const CropPresetModal = lazyNamed(() =>
+  import('./components/CropPresetModal').then((m) => m.CropPresetModal)
+);
+const ExportPdfModal = lazyNamed(() =>
+  import('./components/MediaModals').then((m) => m.ExportPdfModal)
+);
+const MacroLightboxModal = lazyNamed(() =>
+  import('./components/MediaModals').then((m) => m.MacroLightboxModal)
+);
+const VideoStudyModal = lazyNamed(() =>
+  import('./components/MediaModals').then((m) => m.VideoStudyModal)
+);
+const FabricInspectModal = lazyNamed(() =>
+  import('./components/FabricInspectModal').then((m) => m.FabricInspectModal)
+);
+
+const PRELOAD_AFTER_FIRST_PAGE = [
+  MacroLightboxModal,
+  FabricInspectModal,
+  FabricSwatchBoard,
+  CatalogueIndex,
+  PrintSheetPreview,
+  ExportPdfModal,
+];
 
 const STORAGE_KEY = 'dream-tomorrow-catalogue-v3';
 const FACTORY_DATA_VERSION = 6;
@@ -1007,6 +1035,22 @@ export default function App() {
     showToast('Catalogue reset to clean 43-style DT template.');
   };
 
+  // Fetch the rest of the app in the background, so opening it later is instant
+  useEffect(() => {
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        PRELOAD_AFTER_FIRST_PAGE.forEach((part) => part.preload().catch(() => {}));
+      }, 1500);
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    return () => {
+      window.removeEventListener('load', schedule);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   const startPdfExport = useCallback(
     (fileName: string, orientation: PrintConfig['orientation']) => {
       if (pdfExportJob) return;
@@ -1026,16 +1070,20 @@ export default function App() {
     let active = true;
 
     const run = async () => {
-      // Allow two frames for the offscreen PrintSheetPreview capture tree to mount & size
-      await new Promise((r) => window.requestAnimationFrame(() => r(undefined)));
-      await new Promise((r) => window.requestAnimationFrame(() => r(undefined)));
-      if (!active || !pdfCaptureRef.current) {
-        setPdfExportJob(null);
-        setPdfProgress(null);
-        return;
-      }
-
+      const nextFrame = () => new Promise((r) => window.requestAnimationFrame(r));
       try {
+        const [{ generateCataloguePdfFromContainer }] = await Promise.all([
+          import('./utils/pdfExport'),
+          PrintSheetPreview.preload(),
+        ]);
+        // Let the offscreen PrintSheetPreview capture tree mount, then size
+        for (let i = 0; i < 120 && !pdfCaptureRef.current?.querySelector('.print-sheet'); i++) {
+          await nextFrame();
+        }
+        await nextFrame();
+        await nextFrame();
+        if (!active || !pdfCaptureRef.current) return;
+
         const res = await generateCataloguePdfFromContainer({
           container: pdfCaptureRef.current,
           orientation: pdfExportJob.orientation,
@@ -1089,7 +1137,13 @@ export default function App() {
     startPdfExport(fileName, printConfig.orientation);
   };
 
-  const handleSystemPrint = () => {
+  const handleSystemPrint = async () => {
+    try {
+      await PrintSheetPreview.preload();
+    } catch {
+      showToast('Could not load the print sheets. Check your connection and try again.');
+      return;
+    }
     flushSync(() => {
       setExportModalOpen(false);
       setPrintPortalArmed(true);
@@ -1249,7 +1303,7 @@ export default function App() {
     >
       <button
         type="button"
-        aria-label="English"
+        aria-label="EN – English"
         aria-pressed={lang === 'en'}
         onClick={() => setLang('en')}
         className={`px-1.5 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-2 sm:py-1.5 sm:text-[11px] ${
@@ -1262,7 +1316,7 @@ export default function App() {
       </button>
       <button
         type="button"
-        aria-label="Tiếng Việt"
+        aria-label="VI – Tiếng Việt"
         aria-pressed={lang === 'vi'}
         onClick={() => setLang('vi')}
         className={`px-1.5 py-1 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:px-2 sm:py-1.5 sm:text-[11px] ${
@@ -1382,7 +1436,7 @@ export default function App() {
               />
               <span
                 className={`font-sans text-sm font-semibold tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0 sm:text-base ${
-                  viewMode === 'paperback' ? 'hidden min-[420px]:inline' : ''
+                  viewMode === 'paperback' ? 'hidden min-[420px]:inline' : 'max-[349px]:hidden'
                 }`}
               >
                 Dream Tomorrow
@@ -1416,8 +1470,6 @@ export default function App() {
             )}
 
             <div className="flex items-center gap-1.5 shrink-0 sm:gap-2.5">
-              {languageToggle}
-              {viewModeToggle}
               {viewMode === 'workbench' && section === 'flipbook' && (
                 <button
                   type="button"
@@ -1454,6 +1506,9 @@ export default function App() {
                   </span>
                 </button>
               )}
+              {/* Last, so buttons that come and go never move the two switches */}
+              {languageToggle}
+              {viewModeToggle}
             </div>
           </div>
 
@@ -1721,6 +1776,7 @@ export default function App() {
             />
           )}
 
+          <Suspense fallback={<div className="min-h-[80vh]" />}>
           {section === 'fabrics' && (
             <FabricSwatchBoard
               garments={orderedGarments}
@@ -1789,6 +1845,7 @@ export default function App() {
               onTriggerPrint={handleExecutePrint}
             />
           )}
+          </Suspense>
         </main>
 
         {/* QUIET MONOCHROME EDITORIAL FOOTER (Hidden in Print Edition, Mobile Flipbook, & Desktop 2-Page Fit Flipbook) */}
@@ -1836,6 +1893,7 @@ export default function App() {
       {/* ====================================================================
           DEDICATED HIGH-RESOLUTION PRINT / PDF DOCUMENT TREE (ARMED LAZILY ON PRINT)
           ==================================================================== */}
+      <Suspense fallback={null}>
       {printPortalArmed && (
         <PrintSheetPreview
           garments={printGarments}
@@ -1847,78 +1905,107 @@ export default function App() {
           isPrintOnlyPortal
         />
       )}
+      </Suspense>
 
       {/* ====================================================================
           SLIDE-OVER EDITOR & INTERACTIVE MODALS
           ==================================================================== */}
-      <SlotEditorDrawer
-        garment={editorGarment}
-        initialFocusSlot={editorState?.focusSlot}
-        onClose={() => setEditorState(null)}
-        onUpdateGarment={handleUpdateGarment}
-        onOpenFabricColorPicker={(garment) => setFabricPickerGarmentId(garment.id)}
-      />
+      <Suspense fallback={null}>
+        {editorGarment && (
+          <SlotEditorDrawer
+            garment={editorGarment}
+            initialFocusSlot={editorState?.focusSlot}
+            onClose={() => setEditorState(null)}
+            onUpdateGarment={handleUpdateGarment}
+            onOpenFabricColorPicker={(garment) => setFabricPickerGarmentId(garment.id)}
+          />
+        )}
+      </Suspense>
 
-      <FabricColorPickerModal
-        garment={fabricPickerGarment}
-        fabricColorImages={fabricColorImages}
-        onClose={() => setFabricPickerGarmentId(null)}
-        onSelectColor={handleSelectProductFabricColor}
-        onResetToDefault={handleResetProductFabricColor}
-        onUploadCustomSwatch={handleUploadProductCustomSwatch}
-        onInspectSwatch={(slot, label, garmentTitle) =>
-          setLightboxItem({ slot, titleLabel: label, garmentTitle })
-        }
-        onError={showToast}
-      />
+      <Suspense fallback={null}>
+        {fabricPickerGarment && (
+          <FabricColorPickerModal
+            garment={fabricPickerGarment}
+            fabricColorImages={fabricColorImages}
+            onClose={() => setFabricPickerGarmentId(null)}
+            onSelectColor={handleSelectProductFabricColor}
+            onResetToDefault={handleResetProductFabricColor}
+            onUploadCustomSwatch={handleUploadProductCustomSwatch}
+            onInspectSwatch={(slot, label, garmentTitle) =>
+              setLightboxItem({ slot, titleLabel: label, garmentTitle })
+            }
+            onError={showToast}
+          />
+        )}
+      </Suspense>
 
-      <CropPresetModal
-        open={cropPresetModalOpen}
-        garments={presentationGarments}
-        onClose={() => setCropPresetModalOpen(false)}
-        onApplyBundle={handleApplyFramingBundle}
-        onResetAllCrops={handleResetAllCrops}
-      />
+      <Suspense fallback={null}>
+        {cropPresetModalOpen && (
+          <CropPresetModal
+            open={cropPresetModalOpen}
+            garments={presentationGarments}
+            onClose={() => setCropPresetModalOpen(false)}
+            onApplyBundle={handleApplyFramingBundle}
+            onResetAllCrops={handleResetAllCrops}
+          />
+        )}
+      </Suspense>
 
-      <MacroLightboxModal
-        item={lightboxItem}
-        onClose={() => setLightboxItem(null)}
-      />
+      <Suspense fallback={null}>
+        {lightboxItem && (
+          <MacroLightboxModal
+            item={lightboxItem}
+            onClose={() => setLightboxItem(null)}
+          />
+        )}
+      </Suspense>
 
-      <FabricInspectModal
-        target={fabricInspectTarget}
-        fabricColorImages={fabricColorImages}
-        onClose={() => setFabricInspectTarget(null)}
-      />
+      <Suspense fallback={null}>
+        {fabricInspectTarget && (
+          <FabricInspectModal
+            target={fabricInspectTarget}
+            fabricColorImages={fabricColorImages}
+            onClose={() => setFabricInspectTarget(null)}
+          />
+        )}
+      </Suspense>
 
-      <VideoStudyModal
-        garment={videoGarment}
-        onClose={() => setVideoGarmentId(null)}
-        onSaveVideo={handleSaveVideo}
-      />
+      <Suspense fallback={null}>
+        {videoGarment && (
+          <VideoStudyModal
+            garment={videoGarment}
+            onClose={() => setVideoGarmentId(null)}
+            onSaveVideo={handleSaveVideo}
+          />
+        )}
+      </Suspense>
 
-      <ExportPdfModal
-        open={exportModalOpen}
-        config={printConfig}
-        totalCount={garments.length}
-        categoryName={activeCategory}
-        categoryCount={categoryGarments.length}
-        shortlistCount={shortlist.length}
-        currentGarmentSku={currentGarment.sku}
-        isExporting={Boolean(pdfExportJob)}
-        canRevealStudio={!demoMode && !studioRevealed}
-        onRevealStudio={handleRevealStudio}
-        onUpdateConfig={(patch) =>
-          setPrintConfig((prev) => ({ ...prev, ...patch }))
-        }
-        onClose={() => setExportModalOpen(false)}
-        onPreviewSheets={() => {
-          setExportModalOpen(false);
-          navigateSection('print');
-        }}
-        onExecutePrint={handleExecutePrint}
-        onSystemPrint={handleSystemPrint}
-      />
+      <Suspense fallback={null}>
+        {exportModalOpen && (
+          <ExportPdfModal
+            open={exportModalOpen}
+            config={printConfig}
+            totalCount={garments.length}
+            categoryName={activeCategory}
+            categoryCount={categoryGarments.length}
+            shortlistCount={shortlist.length}
+            currentGarmentSku={currentGarment.sku}
+            isExporting={Boolean(pdfExportJob)}
+            canRevealStudio={!demoMode && !studioRevealed}
+            onRevealStudio={handleRevealStudio}
+            onUpdateConfig={(patch) =>
+              setPrintConfig((prev) => ({ ...prev, ...patch }))
+            }
+            onClose={() => setExportModalOpen(false)}
+            onPreviewSheets={() => {
+              setExportModalOpen(false);
+              navigateSection('print');
+            }}
+            onExecutePrint={handleExecutePrint}
+            onSystemPrint={handleSystemPrint}
+          />
+        )}
+      </Suspense>
 
       {/* Offscreen DOM Capture Tree for Reliable Cross-Browser PDF Export */}
       {pdfExportJob && (
@@ -1927,15 +2014,17 @@ export default function App() {
           aria-hidden="true"
           className="no-print pointer-events-none fixed -left-[99999px] top-0 z-[-1] bg-white"
         >
-          <PrintSheetPreview
-            garments={printGarments}
-            allGarments={orderedGarments}
-            navMap={navMap}
-            meta={activeMeta}
-            config={printConfig}
-            coverCustomImage={coverCustomImage}
-            captureOnly
-          />
+          <Suspense fallback={null}>
+            <PrintSheetPreview
+              garments={printGarments}
+              allGarments={orderedGarments}
+              navMap={navMap}
+              meta={activeMeta}
+              config={printConfig}
+              coverCustomImage={coverCustomImage}
+              captureOnly
+            />
+          </Suspense>
         </div>
       )}
 

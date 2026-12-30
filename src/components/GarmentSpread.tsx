@@ -569,7 +569,7 @@ export const GarmentSpread: React.FC<GarmentSpreadProps> = React.memo(({
                 highlightBullets.length === 3 && idx === 2 ? 'col-span-2' : ''
               }`}
             >
-              <span aria-hidden="true" className="shrink-0 font-mono text-[10px] text-[#8E8B84]">
+              <span aria-hidden="true" className="shrink-0 font-mono text-[10px] text-[#6B6860]">
                 —
               </span>
               <span className="min-w-0">{feat}</span>
