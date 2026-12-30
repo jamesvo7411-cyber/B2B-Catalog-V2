@@ -5,8 +5,6 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Crop,
   Grid,
   LayoutGrid,
@@ -45,13 +43,14 @@ import {
   CatalogueProgressSlider,
   SectionWayfinderBar,
 } from './CatalogueNavigation';
+import { PageTurnArrow } from './PageTurnArrow';
+import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
 import { PageCurlBook } from './PageCurlBook';
 import { SpreadPages } from './SpreadPages';
 import { MobileCatalogueView } from './MobileCatalogueView';
 import { ProductShowcasePage } from './ProductShowcasePage';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { useSwipeTurn } from '../hooks/useSwipeTurn';
-import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
@@ -62,7 +61,10 @@ interface FlipbookStageProps {
   navMap?: CatalogueNavigationMap;
   demoMode?: boolean;
   onToggleDemoMode?: () => void;
+  /** One-page view, on any device */
   isMobile: boolean;
+  pageLayout: PageLayout;
+  onChangePageLayout: (layout: PageLayout) => void;
   /** Touch tablet or phone: the stage fills the locked viewport and turns on swipe */
   isTouch?: boolean;
   mode: FlipbookStageMode;
@@ -116,6 +118,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   demoMode = false,
   onToggleDemoMode,
   isMobile,
+  pageLayout,
+  onChangePageLayout,
   isTouch = false,
   mode,
   buyerViewStyle = 'book',
@@ -191,7 +195,6 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
 
   const fullscreenContainerRef = useRef<HTMLDivElement | null>(null);
   const bookViewportRef = useRef<HTMLDivElement | null>(null);
-  const topControlsRef = useRef<HTMLDivElement | null>(null);
   const hideTopTimerRef = useRef<number | null>(null);
   const wheelAccumRef = useRef<{ value: number; dir: 'next' | 'prev'; lastTs: number }>({
     value: 0,
@@ -201,7 +204,6 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   const wheelCooldownUntilRef = useRef<number>(0);
 
   const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
-  const isShortScreen = useMediaQuery('(max-height: 480px)') && isTouch;
   const showBuyerFocusCard = isBuyer && buyerViewStyle === 'card';
   const isToolbarDocked = showBuyerFocusCard || thumbnailView;
   const topControlsVisible =
@@ -337,14 +339,12 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   const computedFitScale = useMemo(() => {
     if (!fitToScreen || zoom !== 1) return 1;
     const hasThumbRail = !isPaperback && slotSize.w >= 1220;
-    const edgeArrowAllowance = isTouch ? 92 : slotSize.w >= 1024 ? 60 : 12;
     const thumbRailAllowance = hasThumbRail ? 80 : 0;
-    const availW = Math.max(360, slotSize.w - edgeArrowAllowance - thumbRailAllowance);
+    const availW = Math.max(isTouch ? 200 : 360, slotSize.w - 4 - thumbRailAllowance);
     const availH = Math.max(isTouch ? 120 : 260, slotSize.h - (isFullscreen ? 2 : 4));
     const scaleW = availW / Math.max(640, naturalBookSize.w);
     const scaleH = availH / Math.max(360, naturalBookSize.h);
-    const maxAllowed = isFullscreen ? 1.24 : 1.04;
-    const raw = Math.max(isTouch ? 0.15 : 0.4, Math.min(maxAllowed, Math.min(scaleW, scaleH)));
+    const raw = Math.max(isTouch ? 0.15 : 0.4, Math.min(2, scaleW, scaleH));
     return Math.round(raw * 1000) / 1000;
   }, [fitToScreen, zoom, isPaperback, slotSize.w, slotSize.h, naturalBookSize.w, naturalBookSize.h, isFullscreen, isTouch]);
 
@@ -424,18 +424,16 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     else onRequestTurn(dir);
   });
 
-  // Touch has no mouse-leave, so tapping outside closes the floating menu
+  const closeTopControls = useCallback(() => {
+    cancelHideTopControls();
+    setTopControlsHovered(false);
+    setTopControlsFocused(false);
+  }, [cancelHideTopControls]);
+
+  // Touch has no mouse-leave: don't reopen the floating menu after the grid or Focus Card closes
   useEffect(() => {
-    if (!isTouch || isMobile || !topControlsVisible) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (topControlsRef.current?.contains(e.target as Node)) return;
-      cancelHideTopControls();
-      setTopControlsHovered(false);
-      setTopControlsFocused(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [cancelHideTopControls, isMobile, isTouch, topControlsVisible]);
+    if (isTouch && isToolbarDocked) closeTopControls();
+  }, [closeTopControls, isToolbarDocked, isTouch]);
 
   const fabricOffset = effectiveNavMap.fabricOffset;
 
@@ -615,6 +613,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         initialSide={mobileSide}
         onSideChange={onMobileSideChange}
         onCopyShareLink={onCopyShareLink}
+        pageLayout={pageLayout}
+        onChangePageLayout={onChangePageLayout}
+        isTouch={isTouch}
       />
     );
   }
@@ -674,7 +675,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     </div>
   ) : (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E5] pb-2.5 text-xs [@media(max-height:480px)]:gap-1.5 [@media(max-height:480px)]:pb-1.5">
         <div className="flex flex-wrap items-center gap-2.5">
           {!showBuyerFocusCard && (
             <>
@@ -1030,7 +1031,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             activeCategory={activeProduct?.category ?? null}
             navMap={effectiveNavMap}
             demoMode={demoMode}
-            showSections={false}
+            showSections={isTouch}
             onToggleDemoMode={!isPaperback ? onToggleDemoMode : undefined}
             onSelectSpread={(page) => {
               setThumbnailView(false);
@@ -1048,10 +1049,6 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     window.setTimeout(() => setLinkCopied(false), 1800);
   };
 
-  // Always visible and finger-sized on touch; sticky keeps them centred while zoomed in
-  const edgeArrowClass = isTouch
-    ? 'sticky top-[calc(50%-2rem)] z-30 inline-flex h-16 w-10 active:bg-[#0A0A0A] active:text-white'
-    : 'hidden h-10 w-7 lg:inline-flex';
   const stageBg = isPaperback ? 'bg-[#EFECE5]' : isBuyer ? 'bg-[#F7F6F2]' : 'bg-white';
   const stageViewportClasses =
     isTouch && (!isFullscreen || isToolbarDocked)
@@ -1093,9 +1090,9 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                 : 'Studio page-curl catalogue'
         }
         className={`relative mx-auto flex w-full flex-1 min-h-0 flex-col justify-between ${
-          isFullscreen ? 'max-w-[1840px] px-1.5 sm:px-2.5 lg:px-3' : 'max-w-[1620px] px-2 sm:px-3 lg:px-5'
+          isFullscreen ? 'max-w-[1840px] px-1.5 sm:px-2.5 lg:px-3' : `${isToolbarDocked ? 'max-w-[1620px]' : 'max-w-[2200px]'} px-2 sm:px-3 lg:px-5`
         } ${
-          isToolbarDocked ? 'py-3 lg:py-4' : isFullscreen ? 'pt-0.5 pb-0.5' : 'pt-1 pb-1.5'
+          isToolbarDocked ? 'py-3 lg:py-4' : isTouch ? '' : isFullscreen ? 'pt-0.5 pb-0.5' : 'pt-1 pb-1.5'
         }`}
       >
         {/* ====================================================================
@@ -1106,34 +1103,29 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         ) : (
           <>
             {/* Dedicated Center-Top Arrow-Down Trigger Zone + Top-Right Quick Controls */}
-            {!topControlsVisible && (
+            {!topControlsVisible && !isTouch && (
               <div
                 onMouseEnter={revealTopControls}
                 onMouseLeave={() => scheduleHideTopControls(220)}
-                className={`pointer-events-auto absolute top-0 z-30 pt-1 ${
-                  isShortScreen ? 'left-2' : 'left-1/2 -translate-x-1/2 px-4 pb-2'
-                }`}
+                className="pointer-events-auto absolute top-0 left-1/2 z-30 -translate-x-1/2 px-4 pt-1 pb-2"
               >
                 <button
                   type="button"
                   onClick={revealTopControls}
                   title={isVi ? 'Di chuột hoặc nhấn để mở thanh điều khiển' : 'Hover or click to open menu'}
                   aria-label={isVi ? 'Mở menu điều khiển phía trên' : 'Open top catalogue menu'}
-                  className={`flex items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 shadow-sm cursor-pointer ${
-                    isTouch ? 'h-9 gap-1.5 px-4 text-xs font-medium' : 'h-6 w-6'
-                  } ${
+                  className={`flex items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 shadow-sm cursor-pointer h-6 w-6 ${
                     isPaperback
                       ? 'border-[#D4CFC3] bg-[#FAF8F3]/90 text-[#4A4740] hover:border-[#22201C] hover:text-[#22201C]'
                       : 'border-[#DCDAD3] bg-white/90 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A]'
                   }`}
                 >
-                  {isTouch && <span>Menu</span>}
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
 
-            {!topControlsVisible && (
+            {!topControlsVisible && !isTouch && (
               <div className="pointer-events-none absolute inset-x-0 top-1 z-30 mx-auto flex max-w-[1620px] justify-end gap-1.5 px-2 sm:px-3 lg:px-5">
                 {!isPaperback && onCopyShareLink && (
                   <button
@@ -1145,22 +1137,28 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         : 'Copy direct share link to this exact style / spread'
                     }
                     aria-label={isVi ? 'Sao chép liên kết chia sẻ' : 'Copy share link'}
-                    className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
+                    className={`pointer-events-auto inline-flex h-7 w-7 items-center justify-center border backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                       linkCopied
                         ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
-                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] opacity-80 hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
+                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
                     }`}
                   >
-                    {linkCopied ? <Check className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
-                    <span className="hidden xl:inline">
-                      {linkCopied ? (isVi ? 'Đã Chép' : 'Copied') : isVi ? 'Chia Sẻ' : 'Share'}
-                    </span>
+                    {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
                   </button>
                 )}
+
+                <div className="pointer-events-auto">
+                  <PageLayoutToggle value={pageLayout} onChange={onChangePageLayout} />
+                </div>
 
                 <button
                   type="button"
                   onClick={toggleFitMode}
+                  aria-label={
+                    fitToScreen && zoom === 1
+                      ? isVi ? 'Xem 100%' : 'View at 100%'
+                      : isVi ? 'Vừa màn hình' : 'Fit to screen'
+                  }
                   title={
                     fitToScreen && zoom === 1
                       ? isVi
@@ -1170,20 +1168,15 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ? 'Nhấn để tự động thu vừa trang đôi vào màn hình'
                         : 'Click to auto-fit spread inside screen'
                   }
-                  className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
+                  className={`pointer-events-auto inline-flex h-7 w-7 items-center justify-center border backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                     fitToScreen && zoom === 1
                       ? isPaperback
-                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] opacity-80 hover:border-[#22201C] hover:opacity-100'
-                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] opacity-80 hover:border-[#0A0A0A] hover:opacity-100'
+                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] hover:border-[#22201C] hover:opacity-100'
+                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] hover:border-[#0A0A0A] hover:opacity-100'
                       : 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                   }`}
                 >
-                  <Scan className="h-3 w-3" />
-                  <span className="tabular-nums">
-                    {fitToScreen && zoom === 1
-                      ? `${isVi ? 'Vừa' : 'Fit'} ${Math.round(computedFitScale * 100)}%`
-                      : `${Math.round(zoom * 100)}%`}
-                  </span>
+                  {fitToScreen && zoom === 1 ? <ZoomIn className="h-3.5 w-3.5" /> : <ZoomOut className="h-3.5 w-3.5" />}
                 </button>
 
                 <button
@@ -1207,25 +1200,26 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ? 'Vào chế độ toàn màn hình'
                         : 'Enter Fullscreen'
                   }
-                  className={`pointer-events-auto inline-flex items-center gap-1 border px-2 py-1 text-[10px] font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer ${
+                  className={`pointer-events-auto inline-flex h-7 w-7 items-center justify-center border backdrop-blur-sm transition-all duration-200 cursor-pointer ${
                     isFullscreen
                       ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                       : isPaperback
-                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] opacity-80 hover:border-[#22201C] hover:text-[#22201C] hover:opacity-100'
-                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] opacity-80 hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
+                        ? 'border-[#D4CFC3] bg-[#FAF8F3]/85 text-[#4A4740] hover:border-[#22201C] hover:text-[#22201C] hover:opacity-100'
+                        : 'border-[#DCDAD3] bg-white/85 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A] hover:opacity-100'
                   }`}
                 >
-                  {isFullscreen ? <Minimize className="h-3 w-3" /> : <Maximize className="h-3 w-3" />}
-                  <span className="hidden sm:inline">
-                    {isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
-                  </span>
+                  {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
                 </button>
               </div>
             )}
 
+            {/* Touch: a tap outside only closes the menu, without opening the photo beneath */}
+            {isTouch && topControlsVisible && !topControlsPinned && (
+              <div aria-hidden="true" onClick={closeTopControls} className="fixed inset-0 z-[39]" />
+            )}
+
             {/* Auto-Fading Floating Controls Overlay (Opens from center-top indicator; hides promptly on mouse leave) */}
             <div
-              ref={topControlsRef}
               onMouseEnter={revealTopControls}
               onMouseLeave={() => scheduleHideTopControls(220)}
               onFocusCapture={() => {
@@ -1240,11 +1234,11 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               className={`${
                 isWorkbench && topControlsPinned
                   ? 'relative mb-2 shrink-0'
-                  : 'absolute inset-x-4 top-2 z-40 sm:inset-x-6 lg:inset-x-10'
+                  : 'absolute inset-x-2 top-2 z-40 max-h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain sm:inset-x-6 lg:inset-x-10'
               } border backdrop-blur-md transition-all duration-150 ${
                 isPaperback
                   ? 'border-[#D4CFC3] bg-[#FAF8F3]/95 px-4 py-2.5 shadow-[0_12px_30px_rgba(28,25,20,0.09)]'
-                  : 'border-[#DCDAD3] bg-white/95 px-4 pt-3 pb-0.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)]'
+                  : 'border-[#DCDAD3] bg-white/95 px-4 pt-3 pb-0.5 [@media(max-height:480px)]:pt-1.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)]'
               } ${
                 topControlsVisible
                   ? 'translate-y-0 opacity-100 pointer-events-auto'
@@ -1508,35 +1502,17 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
             </div>
           </div>
         ) : (
+          <div className="relative flex min-h-0 flex-1">
           <div
             ref={bookViewportRef}
-            className={`relative flex min-h-0 flex-1 items-center ${
+            className={`relative flex min-h-0 min-w-0 flex-1 items-center ${
               fitToScreen && zoom === 1
-                ? `justify-center overflow-hidden ${
-                    // Keep the Menu button and quick controls off the page on tablets
-                    isTouch && !isShortScreen ? 'mt-11' : 'pt-0.5'
-                  }`
+                ? 'justify-center overflow-hidden'
                 : `items-start justify-center pt-6 pb-4 ${
                     isTouch ? 'overflow-auto overscroll-contain' : 'overflow-visible'
                   }`
             }`}
           >
-            {/* Left Side Turn Trigger */}
-            <button
-              type="button"
-              aria-label={isVi ? 'Trang đôi trước' : 'Previous spread'}
-              disabled={bookPage <= 0}
-              onClick={() => onRequestTurn('prev')}
-              className={`mr-1 shrink-0 items-center justify-center border transition-all ${edgeArrowClass} ${
-                bookPage <= 0
-                  ? 'border-transparent text-transparent pointer-events-none'
-                  : isPaperback
-                    ? 'border-[#D4CFC3] bg-[#FAF8F3]/90 text-[#4A4740] hover:border-[#22201C] hover:text-[#22201C] cursor-pointer'
-                    : 'border-[#E2E0DA] bg-white/90 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A] cursor-pointer'
-              }`}
-            >
-              <ChevronLeft className={isTouch ? 'h-6 w-6' : 'h-4 w-4'} />
-            </button>
 
             <div className="flex min-w-0 items-start justify-center">
               <div className="min-w-0">
@@ -1566,22 +1542,19 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               )}
             </div>
 
-            {/* Right Side Turn Trigger */}
-            <button
-              type="button"
-              aria-label={isVi ? 'Trang đôi tiếp theo' : 'Next spread'}
+          </div>
+            <PageTurnArrow
+              dir="prev"
+              label={isVi ? 'Trang đôi trước' : 'Previous spread'}
+              disabled={bookPage <= 0}
+              onTurn={onRequestTurn}
+            />
+            <PageTurnArrow
+              dir="next"
+              label={isVi ? 'Trang đôi tiếp theo' : 'Next spread'}
               disabled={bookPage >= totalSpreads - 1}
-              onClick={() => onRequestTurn('next')}
-              className={`ml-1 shrink-0 items-center justify-center border transition-all ${edgeArrowClass} ${
-                bookPage >= totalSpreads - 1
-                  ? 'border-transparent text-transparent pointer-events-none'
-                  : isPaperback
-                    ? 'border-[#D4CFC3] bg-[#FAF8F3]/90 text-[#4A4740] hover:border-[#22201C] hover:text-[#22201C] cursor-pointer'
-                    : 'border-[#E2E0DA] bg-white/90 text-[#55534E] hover:border-[#0A0A0A] hover:text-[#0A0A0A] cursor-pointer'
-              }`}
-            >
-              <ChevronRight className={isTouch ? 'h-6 w-6' : 'h-4 w-4'} />
-            </button>
+              onTurn={onRequestTurn}
+            />
           </div>
         )}
 
@@ -1598,8 +1571,33 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               spreadLabel={getSpreadLabel(bookPage)}
               paperback={isPaperback}
               demoMode={demoMode}
-              compact={isFullscreen || isShortScreen}
-              isTouch={isTouch}
+              compact={isFullscreen || isTouch}
+              viewControls={
+                isTouch ? (
+                  <>
+                    <PageLayoutToggle value={pageLayout} onChange={onChangePageLayout} large />
+                    <button
+                      type="button"
+                      onClick={toggleFitMode}
+                      aria-label={
+                        fitToScreen && zoom === 1
+                          ? isVi ? 'Xem 100%' : 'View at 100%'
+                          : isVi ? 'Vừa màn hình' : 'Fit to screen'
+                      }
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
+                        fitToScreen && zoom === 1
+                          ? 'border-[#DCDAD3] bg-white text-[#111111] active:bg-[#F3F2EE]'
+                          : 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
+                      }`}
+                    >
+                      {fitToScreen && zoom === 1 ? <ZoomIn className="h-4 w-4" /> : <ZoomOut className="h-4 w-4" />}
+                    </button>
+                  </>
+                ) : undefined
+              }
+              onOpenMenu={isTouch ? revealTopControls : undefined}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={isTouch ? () => void toggleFullscreen() : undefined}
               onToggleDemoMode={!isPaperback ? onToggleDemoMode : undefined}
               onSelectSpread={(page) => {
                 setThumbnailView(false);
