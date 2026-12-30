@@ -55,6 +55,7 @@ import { FabricSwatchBoard } from './components/FabricSwatchBoard';
 import { CatalogueIndex } from './components/CatalogueIndex';
 import { PrintSheetPreview } from './components/PrintSheetPreview';
 import { useIsMobile } from './hooks/useIsMobile';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { useTouchDevice } from './hooks/useTouchDevice';
 import { useViewportLock } from './hooks/useViewportLock';
 import { SlotEditorDrawer } from './components/SlotEditorDrawer';
@@ -255,8 +256,11 @@ function loadSavedState(): SavedState | null {
 
 export default function App() {
   const initialSaved = useMemo(() => loadSavedState(), []);
-  const isMobile = useIsMobile();
   const isTouch = useTouchDevice();
+  const isPortrait = useMediaQuery('(orientation: portrait)');
+  const isNarrow = useIsMobile();
+  // An upright tablet shows one large page; two pages side by side would leave half the screen empty
+  const isMobile = isNarrow || (isTouch && isPortrait);
   const { lang, setLang } = useLanguage();
   const isVi = lang === 'vi';
   const activeMeta = isVi ? CATALOGUE_META_VI : DEFAULT_CATALOGUE_META;
@@ -1317,7 +1321,9 @@ export default function App() {
             section === 'fabrics' ? 'sticky top-0 z-30' : 'md:sticky md:top-0 md:z-30'
           }`}
         >
-          <div className="mx-auto flex h-14 max-w-[1620px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[52px] lg:gap-8 lg:px-8">
+          <div className={`mx-auto flex max-w-[1620px] items-center justify-between gap-3 px-4 sm:px-6 lg:gap-8 lg:px-8 ${
+              lockFlipbookViewport ? 'h-11' : 'h-14 md:h-[52px]'
+            }`}>
             {/* Zone 1: Single-line Brand Wordmark */}
             <button
               type="button"
@@ -1346,7 +1352,7 @@ export default function App() {
             {catalogueNavItems.length > 0 && (
               <nav
                 aria-label={isVi ? 'Điều hướng catalogue' : 'Catalogue navigation'}
-                className="hidden md:flex items-center gap-7 text-xs font-medium text-[#525252]"
+                className="hidden items-center gap-7 text-xs font-medium text-[#525252] md:flex [@media(max-height:480px)]:flex [@media(max-height:480px)]:gap-4"
               >
                 {catalogueNavItems.map((navItem) => {
                   const isActive = section === navItem.id;
@@ -1417,7 +1423,9 @@ export default function App() {
           {/* Mobile Single-Row Nav Strip */}
           <nav
             aria-label={isVi ? 'Điều hướng di động' : 'Mobile catalogue navigation'}
-            className={`items-center justify-around border-t border-[#F0F0F0] px-4 py-2 text-xs font-medium md:hidden ${
+            className={`items-center justify-around border-t border-[#F0F0F0] px-4 text-xs font-medium md:hidden [@media(max-height:480px)]:hidden ${
+              lockFlipbookViewport ? 'py-0.5' : 'py-2'
+            } ${
               catalogueNavItems.length > 0 ? 'flex' : 'hidden'
             }`}
           >

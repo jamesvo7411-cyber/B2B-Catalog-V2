@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { Maximize, Menu, Minimize, Sparkles } from 'lucide-react';
 import type { GarmentCategory } from '../types/catalogue';
 import {
   SECTION_THEME,
@@ -331,7 +331,9 @@ interface CatalogueProgressSliderProps {
   onSelectSpread: (pageIndex: number) => void;
   getSpreadLabel?: (pageIndex: number) => string;
   compact?: boolean;
-  isTouch?: boolean;
+  onOpenMenu?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = ({
@@ -346,7 +348,9 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
   onSelectSpread,
   getSpreadLabel,
   compact = false,
-  isTouch = false,
+  onOpenMenu,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
@@ -390,10 +394,24 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
     return (
       <div
         aria-label={isVi ? 'Thanh tiến trình trang thu gọn' : 'Compact catalogue progress slider'}
-        className={`mt-0.5 flex select-none items-center gap-2.5 border-t pt-1 pb-0.5 ${
+        className={`flex select-none items-center gap-2.5 border-t ${
+          onOpenMenu ? 'pt-0.5 pb-[max(0.125rem,env(safe-area-inset-bottom))]' : 'mt-0.5 pt-1 pb-0.5'
+        } ${
           paperback ? 'border-[#DCD7CC]' : 'border-[#E6E4DD]'
         }`}
       >
+        {onOpenMenu && (
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label={isVi ? 'Mở menu điều khiển phía trên' : 'Open top catalogue menu'}
+            className="flex h-9 shrink-0 items-center gap-1.5 border border-[#DCDAD3] bg-white px-3 text-xs font-medium text-[#111111] active:bg-[#F3F2EE]"
+          >
+            <Menu className="h-4 w-4" />
+            <span>Menu</span>
+          </button>
+        )}
+
         {/* Active Chapter & Spread Readout */}
         <div className="flex max-w-[210px] shrink-0 items-center gap-1.5 sm:max-w-[280px]">
           <span
@@ -408,7 +426,7 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
 
         {/* Sleek Single-Line Continuous Slider Track */}
         <div
-          className="relative flex h-4 min-w-0 flex-1 items-center"
+          className={`relative flex min-w-0 flex-1 items-center ${onOpenMenu ? 'h-9' : 'h-4'}`}
           onMouseMove={handleTrackPointerMove}
           onMouseLeave={() => {
             setHoverPage(null);
@@ -521,6 +539,20 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
           <span className="font-semibold text-[#171715]">
             {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}
           </span>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-label={
+                isFullscreen
+                  ? isVi ? 'Thoát toàn màn hình' : 'Exit Fullscreen'
+                  : isVi ? 'Vào chế độ toàn màn hình' : 'Enter Fullscreen'
+              }
+              className="flex h-9 w-9 items-center justify-center border border-[#DCDAD3] bg-white text-[#111111] active:bg-[#F3F2EE]"
+            >
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -725,13 +757,7 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
             </button>
           )}
           <span className="hidden lg:inline">
-            {isTouch
-              ? isVi
-                ? 'Vuốt trái / phải để lật trang'
-                : 'Swipe left or right to turn pages'
-              : isVi
-                ? 'Cuộn trong trang sách để lật trang'
-                : 'Scroll inside book to turn pages'}
+            {isVi ? 'Cuộn trong trang sách để lật trang' : 'Scroll inside book to turn pages'}
           </span>
           <span className="font-semibold text-[#171715]">
             {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}

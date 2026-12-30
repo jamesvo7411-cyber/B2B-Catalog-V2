@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
   Grid,
   Layers,
   Maximize,
@@ -29,6 +27,7 @@ import {
 import { MobileDisplayContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import type { SpreadLeafSide } from './GarmentSpread';
+import { PageTurnArrow } from './PageTurnArrow';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateCategory, translateSectionLabel } from '../i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
@@ -401,18 +400,15 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   }, [isFullscreen, mode]);
 
   const fitScale = useMemo(() => {
-    const availW = Math.max(220, slotSize.w - 4);
-    const topBottomPad = isFullscreen ? 6 : 8;
-    const availH = Math.max(120, slotSize.h - topBottomPad);
-    const raw = Math.min(availW / LEAF_W, availH / LEAF_H, 1.18);
+    const availW = Math.max(220, slotSize.w);
+    const availH = Math.max(120, slotSize.h - 2);
+    const raw = Math.min(availW / LEAF_W, availH / LEAF_H, 2);
     return Math.round(Math.max(0.14, raw) * 1000) / 1000;
-  }, [slotSize.w, slotSize.h, isFullscreen]);
+  }, [slotSize.w, slotSize.h]);
 
   const effectiveScale = Math.round(fitScale * zoomScale * 1000) / 1000;
   const scaledW = Math.round(LEAF_W * effectiveScale);
   const scaledH = Math.round(LEAF_H * effectiveScale);
-  // Small tablets leave a margin beside the page; phones use the arrows in the bottom bar
-  const showSideArrows = !isZoomed && (slotSize.w - scaledW) / 2 >= 44;
 
   const applyAnchoredZoom = useCallback(
     (nextScaleRaw: number, clientMidX?: number, clientMidY?: number, anchorOverride?: { normX: number; normY: number }) => {
@@ -883,41 +879,18 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       } ${isMobilePaperback ? 'bg-[#EFECE5]' : 'bg-[#F2F1ED]'}`}
     >
       {/* SINGLE-PAGE FLIPBOOK STAGE (Unobstructed corners; pinch/spread or double-tap enables 2D panning) */}
+      <div className="relative flex min-h-0 flex-1">
       <div
         ref={viewportSlotRef}
         style={{
           touchAction: isZoomed ? 'pan-x pan-y' : 'none',
         }}
-        className={`relative flex min-h-0 flex-1 overscroll-contain ${
+        className={`relative flex min-h-0 min-w-0 flex-1 overscroll-contain ${
           isZoomed
             ? 'items-start justify-start overflow-auto p-2 pb-4'
-            : isFullscreen
-              ? 'items-center justify-center overflow-hidden px-0.5 py-0.5'
-              : 'items-center justify-center overflow-hidden px-0.5 py-1'
+            : 'items-center justify-center overflow-hidden'
         }`}
       >
-        {showSideArrows &&
-          (['prev', 'next'] as const).map((dir) => {
-            const isPrev = dir === 'prev';
-            const Icon = isPrev ? ChevronLeft : ChevronRight;
-            return (
-              <button
-                key={dir}
-                type="button"
-                disabled={isPrev ? activeMobileIndex <= 0 : activeMobileIndex >= mobilePages.length - 1}
-                onClick={() => triggerCurlTurn(dir)}
-                aria-label={
-                  isPrev ? (isVi ? 'Trang trước' : 'Previous page') : isVi ? 'Trang sau' : 'Next page'
-                }
-                className={`absolute top-1/2 z-30 flex h-16 w-10 -translate-y-1/2 items-center justify-center border border-[#E2E0DA] bg-white text-[#33322F] transition-colors active:bg-[#111111] active:text-white disabled:invisible ${
-                  isPrev ? 'left-0.5' : 'right-0.5'
-                }`}
-              >
-                <Icon className="h-6 w-6" />
-              </button>
-            );
-          })}
-
         {/* Scaled Physical A4 Page Wrapper (Single mounted leaf for rock-solid iOS WebKit stability) */}
         <div
           ref={leafMotionRef}
@@ -978,14 +951,28 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         </div>
       </div>
 
-      {/* INTEGRATED BOTTOM FLIPBOOK BAR (HAMBURGER MENU · ARROWS & FOLIO · ZOOM · FULLSCREEN · LIVE SCRUBBER) */}
+        <PageTurnArrow
+          dir="prev"
+          label={isVi ? 'Trang trước' : 'Previous page'}
+          disabled={activeMobileIndex <= 0}
+          onTurn={triggerCurlTurn}
+        />
+        <PageTurnArrow
+          dir="next"
+          label={isVi ? 'Trang sau' : 'Next page'}
+          disabled={activeMobileIndex >= mobilePages.length - 1}
+          onTurn={triggerCurlTurn}
+        />
+      </div>
+
+      {/* INTEGRATED BOTTOM FLIPBOOK BAR (ONE ROW: MENU · FOLIO · LIVE SCRUBBER · ZOOM · FULLSCREEN) */}
       <footer
-        className={`relative sticky bottom-0 z-40 shrink-0 border-t px-2.5 pt-0.5 ${
+        className={`relative sticky bottom-0 z-40 shrink-0 border-t px-2 pt-0.5 ${
           isMobilePaperback
             ? 'border-[#DCD7CC] bg-[#FAF8F3]/96'
             : 'border-[#E3E1DB] bg-white/96'
         }`}
-        style={{ paddingBottom: 'max(0.3rem, env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'max(0.125rem, env(safe-area-inset-bottom))' }}
       >
         {/* Live Page/Style Preview Pill while Scrubbing (Omotenashi: see destination before releasing thumb) */}
         {scrubPreviewPage && (
@@ -1006,7 +993,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           </div>
         )}
 
-        <div className="mx-auto max-w-xl">
+        <div className="mx-auto max-w-3xl">
           <div className="flex items-center justify-between gap-1">
             {/* Left: Hamburger Menu */}
             <button
@@ -1014,90 +1001,28 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               onClick={() => setDrawerOpen(true)}
               aria-label={isVi ? 'Mở mục lục catalogue' : 'Open catalogue menu'}
               title={isVi ? 'Mục Lục & Các Chương' : 'Catalogue Menu & Chapters'}
-              className="flex h-8 w-8 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#F3F2EE]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#F3F2EE]"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Center: Prev · Page Counter · Next */}
-            <div className="flex min-w-0 items-center justify-center gap-0.5">
-              <button
-                type="button"
-                disabled={activeMobileIndex <= 0}
-                onClick={() => triggerCurlTurn('prev')}
-                aria-label={isVi ? 'Trang trước' : 'Previous page'}
-                className="flex h-9 w-12 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#111111] active:text-white disabled:opacity-25"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-
+            {/* Page Counter */}
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label={isVi ? 'Chuyển đến chương hoặc mẫu' : 'Jump to chapter or style'}
-                className="flex min-w-0 items-center gap-1.5 px-1.5 py-0.5 text-center font-mono text-[11px] font-semibold text-[#111111] tabular-nums"
+                className="flex h-9 shrink-0 items-center gap-1 px-1.5 text-center font-mono text-[11px] font-semibold text-[#111111] tabular-nums"
               >
                 <span>{displayScrubIdx + 1}</span>
                 <span className="text-[#9E9B93]">/ {mobilePages.length}</span>
-                <span aria-hidden="true" className="text-[#C8C5BE]">·</span>
-                <span className="truncate font-sans text-[11px] font-medium text-[#55534E]">
+                <span aria-hidden="true" className="hidden text-[#C8C5BE] sm:inline">·</span>
+                <span className="hidden font-sans text-[11px] font-medium text-[#55534E] sm:inline">
                   {(scrubPreviewPage ?? currentPage).folioCode}
                 </span>
               </button>
 
-              <button
-                type="button"
-                disabled={activeMobileIndex >= mobilePages.length - 1}
-                onClick={() => triggerCurlTurn('next')}
-                aria-label={isVi ? 'Trang sau' : 'Next page'}
-                className="flex h-9 w-12 shrink-0 items-center justify-center border border-[#E5E3DD] bg-white text-[#111111] transition-colors active:bg-[#111111] active:text-white disabled:opacity-25"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Right: Zoom & Fullscreen */}
-            <div className="flex shrink-0 items-center border border-[#E5E3DD] bg-white">
-              <button
-                type="button"
-                onClick={() => setZoomScale((z) => (z > 1.02 ? 1 : 1.75))}
-                aria-label={isZoomed ? (isVi ? 'Thu vừa trang' : 'Fit page to screen') : isVi ? 'Phóng to để đọc' : 'Zoom in to read'}
-                title={isZoomed ? (isVi ? 'Vừa Trang' : 'Fit Page') : isVi ? 'Phóng To' : 'Zoom In'}
-                className={`flex h-8 min-w-8 items-center justify-center gap-1 border-r border-[#EAE8E2] px-1.5 transition-colors ${
-                  isZoomed ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
-                }`}
-              >
-                {isZoomed ? (
-                  <ZoomOut className="h-3.5 w-3.5 shrink-0" />
-                ) : (
-                  <ZoomIn className="h-3.5 w-3.5 shrink-0" />
-                )}
-                {isZoomed && (
-                  <span className="font-mono text-[10px] font-medium tabular-nums">
-                    {Math.round(zoomScale * 100)}%
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => void toggleFullscreen()}
-                aria-label={isFullscreen ? (isVi ? 'Thu nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn màn hình' : 'Enter Fullscreen'}
-                title={isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
-                className={`flex h-8 w-8 items-center justify-center transition-colors ${
-                  isFullscreen ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
-                }`}
-              >
-                {isFullscreen ? (
-                  <Minimize className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
-
           {/* Slim Bottom Progress Scrubber (Smooth thumb preview + commit on release) */}
-          <div className="relative flex h-4 items-center">
+          <div className="relative mx-2 flex h-9 min-w-0 flex-1 items-center">
             <div className="relative h-[4px] w-full rounded-full bg-[#DFDDD6]">
               <div
                 className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-75"
@@ -1145,6 +1070,46 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               onBlur={flushScrubCommit}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
+          </div>
+
+            {/* Right: Zoom & Fullscreen */}
+            <div className="flex shrink-0 items-center border border-[#E5E3DD] bg-white">
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => (z > 1.02 ? 1 : 1.75))}
+                aria-label={isZoomed ? (isVi ? 'Thu vừa trang' : 'Fit page to screen') : isVi ? 'Phóng to để đọc' : 'Zoom in to read'}
+                title={isZoomed ? (isVi ? 'Vừa Trang' : 'Fit Page') : isVi ? 'Phóng To' : 'Zoom In'}
+                className={`flex h-9 min-w-9 items-center justify-center gap-1 border-r border-[#EAE8E2] px-1.5 transition-colors ${
+                  isZoomed ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
+                }`}
+              >
+                {isZoomed ? (
+                  <ZoomOut className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <ZoomIn className="h-3.5 w-3.5 shrink-0" />
+                )}
+                {isZoomed && (
+                  <span className="font-mono text-[10px] font-medium tabular-nums">
+                    {Math.round(zoomScale * 100)}%
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                aria-label={isFullscreen ? (isVi ? 'Thu nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn màn hình' : 'Enter Fullscreen'}
+                title={isFullscreen ? (isVi ? 'Thu Nhỏ' : 'Exit Fullscreen') : isVi ? 'Toàn Màn Hình' : 'Fullscreen'}
+                className={`flex h-9 w-9 items-center justify-center transition-colors ${
+                  isFullscreen ? 'bg-[#0A0A0A] text-white' : 'text-[#111111] active:bg-[#F3F2EE]'
+                }`}
+              >
+                {isFullscreen ? (
+                  <Minimize className="h-3.5 w-3.5" />
+                ) : (
+                  <Maximize className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </footer>
@@ -1289,7 +1254,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             className="max-h-[calc(100dvh-0.5rem)] overflow-y-auto overscroll-contain border-t border-[#DCDAD3] bg-white px-4 pt-3 shadow-2xl"
             style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="mb-2.5 flex items-center justify-between gap-3 border-b border-[#EAE8E2] pb-2">
+            <div className="mb-2.5 flex items-center justify-between gap-3 border-b border-[#EAE8E2] pb-2 [@media(max-height:480px)]:mb-1 [@media(max-height:480px)]:pb-0.5">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 shrink-0 text-[#111111]" />
@@ -1297,7 +1262,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                     {isVi ? 'Mục Lục Catalogue' : 'Catalogue Contents'}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate whitespace-nowrap font-mono text-[clamp(10px,2.5vw,11px)] text-[#77756F]">
+                <p className="mt-0.5 truncate whitespace-nowrap [@media(max-height:480px)]:hidden font-mono text-[clamp(10px,2.5vw,11px)] text-[#77756F]">
                   {isVi ? 'Đang xem:' : 'Now viewing:'} {currentPage.folioCode} · {currentPage.shortTitle}
                 </p>
               </div>

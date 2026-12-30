@@ -17,6 +17,8 @@ export function resolveMobileDisplayUrl(
   useMobileMedia: boolean
 ): string {
   if (!useMobileMedia || !originalUrl) return originalUrl;
+  // Tablets show the page large enough to need the full-resolution photos
+  if (window.innerWidth >= 768) return originalUrl;
   if (
     originalUrl.startsWith('data:') ||
     originalUrl.startsWith('blob:') ||
