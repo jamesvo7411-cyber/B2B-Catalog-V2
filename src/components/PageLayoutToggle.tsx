@@ -20,11 +20,16 @@ const iconProps = {
   'aria-hidden': true,
 } as const;
 
-/** A printed sheet: folded corner and text lines, so it does not read as a phone */
+/** A lookbook page: garment picture above a caption, so it reads as neither a phone nor a document */
 const OnePageIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg {...iconProps} className={className}>
-    <path d="M5 3h9.5L19 7.5V21H5z" />
-    <path d="M14.5 3v4.5H19M8.5 12h7M8.5 16h7" />
+    <path d="M4 2h16v20H4z" />
+    <path
+      d="M10 5.5c.6 1.3 3.4 1.3 4 0l3.2 1.7-1.2 2.6-1.2-.5v4.9H9.2V9.3L8 9.8 6.8 7.2z"
+      fill="currentColor"
+      strokeWidth={0.5}
+    />
+    <path d="M8.5 18h7" />
   </svg>
 );
 
