@@ -114,6 +114,11 @@ interface FlipbookStageProps {
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5] as const;
 
+/** Height the full bottom bar takes from the book when it sits below it, padding included */
+const DOCKED_BAR_HEIGHT = 67;
+/** Narrowest side margin that fits the page counter under the next arrow */
+const PAGE_COUNTER_MIN_MARGIN = 56;
+
 export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   garments,
   navMap,
@@ -188,6 +193,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   const [isNativeFullscreen, setIsNativeFullscreen] = useState<boolean>(() => Boolean(document.fullscreenElement));
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState<boolean>(false);
   const [slotSize, setSlotSize] = useState<{ w: number; h: number }>({ w: 1320, h: 720 });
+  /** Room for the book and the bottom bar together: stays the same whether the bar is docked or tucked away */
+  const [bookAndBarHeight, setBookAndBarHeight] = useState<number>(720);
   const [naturalBookSize, setNaturalBookSize] = useState<{ w: number; h: number }>({
     w: 1190,
     h: 842,
@@ -319,10 +326,18 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     const el = bookViewportRef.current;
     if (!el || isMobile || isToolbarDocked) return;
 
+    const measureBookAndBar = () => {
+      const stage = fullscreenContainerRef.current;
+      if (!stage) return;
+      setBookAndBarHeight(
+        Math.round(stage.getBoundingClientRect().bottom - el.getBoundingClientRect().top)
+      );
+    };
     const update = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 120 && rect.height > 120) {
         setSlotSize({ w: rect.width, h: rect.height });
+        measureBookAndBar();
       }
     };
     update();
@@ -332,6 +347,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         const cr = entry.contentRect;
         if (cr.width > 120 && cr.height > 120) {
           setSlotSize({ w: cr.width, h: cr.height });
+          measureBookAndBar();
         }
       }
     });
@@ -339,17 +355,31 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
     return () => ro.disconnect();
   }, [isMobile, isToolbarDocked, isFullscreen, topControlsPinned, mode]);
 
+  const hasThumbRail = !isPaperback && slotSize.w >= 1220;
+  const thumbRailAllowance = hasThumbRail ? 80 : 0;
+  const availW = Math.max(isTouch ? 200 : 360, slotSize.w - 4 - thumbRailAllowance);
+
   const computedFitScale = useMemo(() => {
     if (!fitToScreen || zoom !== 1) return 1;
-    const hasThumbRail = !isPaperback && slotSize.w >= 1220;
-    const thumbRailAllowance = hasThumbRail ? 80 : 0;
-    const availW = Math.max(isTouch ? 200 : 360, slotSize.w - 4 - thumbRailAllowance);
     const availH = Math.max(isTouch ? 120 : 260, slotSize.h - (isFullscreen ? 2 : 4));
     const scaleW = availW / Math.max(640, naturalBookSize.w);
     const scaleH = availH / Math.max(360, naturalBookSize.h);
     const raw = Math.max(isTouch ? 0.15 : 0.4, Math.min(2, scaleW, scaleH));
     return Math.round(raw * 1000) / 1000;
-  }, [fitToScreen, zoom, isPaperback, slotSize.w, slotSize.h, naturalBookSize.w, naturalBookSize.h, isFullscreen, isTouch]);
+  }, [fitToScreen, zoom, availW, slotSize.h, naturalBookSize.w, naturalBookSize.h, isFullscreen, isTouch]);
+
+  // The bottom bar only tucks away when it costs the book size. In a narrow window the width
+  // is the limit, so the full bar fits in space the book can't use.
+  const widestBookHeight =
+    naturalBookSize.h * Math.min(2, availW / Math.max(640, naturalBookSize.w));
+  const autoHideBottomBar =
+    !isTouch &&
+    fitToScreen &&
+    zoom === 1 &&
+    widestBookHeight > bookAndBarHeight - DOCKED_BAR_HEIGHT;
+  const bookSideMargin =
+    (slotSize.w - thumbRailAllowance - naturalBookSize.w * computedFitScale) / 2;
+  const showPageCounter = autoHideBottomBar && bookSideMargin >= PAGE_COUNTER_MIN_MARGIN;
 
   // Desktop mouse-wheel & trackpad scroll-to-turn-page (scoped strictly to the physical catalogue spread)
   useEffect(() => {
@@ -1053,15 +1083,16 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         ? 'min-h-[calc(100vh-3.25rem)] bg-[#F7F6F2] pb-5 pt-2'
         : 'pb-5 pt-2'
     : isFullscreen
-      ? `fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-hidden ${
+      ? `fixed inset-0 z-50 flex h-dvh w-screen flex-col ${isTouch ? 'overflow-hidden' : 'overflow-clip'} ${
           isPaperback ? 'bg-[#EFECE5]' : 'bg-[#F7F6F2]'
         }`
       : `flex flex-col ${
           fitToScreen && zoom === 1
-            ? `overflow-hidden ${isWorkbench ? 'h-[calc(100dvh-5.25rem)]' : 'h-[calc(100dvh-3.25rem)]'}`
+            ? `overflow-clip ${isWorkbench ? 'h-[calc(100dvh-5.25rem)]' : 'h-[calc(100dvh-3.25rem)]'}`
             : `min-h-[calc(100dvh-3.25rem)]`
         } ${stageBg}`;
 
+  // overflow-clip, not hidden: focusing a chapter in the tucked-away bottom bar must not scroll the stage
   return (
     <div ref={fullscreenContainerRef} className={stageViewportClasses}>
       <section
@@ -1081,7 +1112,13 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         className={`relative mx-auto flex w-full flex-1 min-h-0 flex-col justify-between ${
           isFullscreen ? 'max-w-[1840px] px-1.5 sm:px-2.5 lg:px-3' : `${isToolbarDocked ? 'max-w-[1620px]' : 'max-w-[2200px]'} px-2 sm:px-3 lg:px-5`
         } ${
-          isToolbarDocked ? 'py-3 lg:py-4' : isTouch ? '' : isFullscreen ? 'pt-0.5 pb-0.5' : 'pt-1 pb-1.5'
+          isToolbarDocked
+            ? 'py-3 lg:py-4'
+            : isTouch
+              ? ''
+              : `${isFullscreen ? 'pt-0.5' : 'pt-1'} ${
+                  autoHideBottomBar ? 'pb-0' : isFullscreen ? 'pb-0.5' : 'pb-1.5'
+                }`
         }`}
       >
         {/* ====================================================================
@@ -1552,6 +1589,11 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               disabled={bookPage >= totalSpreads - 1}
               onTurn={onRequestTurn}
             />
+            {showPageCounter && (
+              <span className="pointer-events-none absolute top-1/2 right-0.5 mt-9 whitespace-nowrap font-mono text-[10px] font-semibold text-[#171715] tabular-nums">
+                {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}
+              </span>
+            )}
           </div>
         )}
 
@@ -1569,6 +1611,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               paperback={isPaperback}
               demoMode={demoMode}
               compact={isFullscreen || isTouch}
+              autoHide={autoHideBottomBar}
               viewControls={
                 isTouch ? (
                   <>

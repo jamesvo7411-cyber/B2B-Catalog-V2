@@ -1420,7 +1420,7 @@ export default function App() {
           }`}
         >
           <div className={`mx-auto flex max-w-[1620px] items-center justify-between gap-3 px-4 sm:px-6 lg:gap-8 lg:px-8 ${
-              lockFlipbookViewport ? 'h-11' : 'h-14 md:h-[52px]'
+              lockFlipbookViewport ? 'h-11' : 'h-14 md:h-[51px]'
             }`}>
             {/* Zone 1: Single-line Brand Wordmark */}
             <button
