@@ -450,7 +450,8 @@ export default function App() {
     scope: 'all',
     orientation: 'landscape',
     showCropMarks: true,
-    showBlankGuides: true,
+    // Adds internal data notes and empty photo frames; Studio's print preview can turn it on
+    showBlankGuides: false,
     showSafeZones: false,
     includeCover: true,
     includeIndex: true,

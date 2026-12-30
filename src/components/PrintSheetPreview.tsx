@@ -214,7 +214,11 @@ const PrintPlateBox: React.FC<{
             ) : (
               <>
                 <span className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#55534E]">
-                  {label}
+                  {overlayMode === 'card'
+                    ? isVi
+                      ? 'Đang cập nhật ảnh studio'
+                      : 'Studio photo pending'
+                    : label}
                 </span>
                 {hint && (
                   <span className="mt-0.5 text-[8px] leading-snug text-[#77756F]">
@@ -222,6 +226,13 @@ const PrintPlateBox: React.FC<{
                   </span>
                 )}
               </>
+            )}
+            {/* A photo that failed to load must not take the style name with it */}
+            {imgError && topOverlay && (
+              <div className="absolute top-3 left-3 right-3 z-20 text-left">{topOverlay}</div>
+            )}
+            {imgError && imageOverlay && (
+              <div className="absolute inset-x-0 bottom-0 z-20 px-4 pb-2.5 text-left">{imageOverlay}</div>
             )}
           </div>
         )}
