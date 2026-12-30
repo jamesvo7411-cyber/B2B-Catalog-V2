@@ -136,6 +136,16 @@
   );
 }
 
+/* Flipbook on phones & tablets: the page itself never scrolls or rubber-bands */
+@media screen {
+  .viewport-locked,
+  .viewport-locked body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
 .cv-auto-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 190px;

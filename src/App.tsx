@@ -55,6 +55,8 @@ import { FabricSwatchBoard } from './components/FabricSwatchBoard';
 import { CatalogueIndex } from './components/CatalogueIndex';
 import { PrintSheetPreview } from './components/PrintSheetPreview';
 import { useIsMobile } from './hooks/useIsMobile';
+import { useTouchDevice } from './hooks/useTouchDevice';
+import { useViewportLock } from './hooks/useViewportLock';
 import { SlotEditorDrawer } from './components/SlotEditorDrawer';
 import { FabricColorPickerModal } from './components/FabricColorPickerModal';
 import { CropPresetModal } from './components/CropPresetModal';
@@ -254,6 +256,7 @@ function loadSavedState(): SavedState | null {
 export default function App() {
   const initialSaved = useMemo(() => loadSavedState(), []);
   const isMobile = useIsMobile();
+  const isTouch = useTouchDevice();
   const { lang, setLang } = useLanguage();
   const isVi = lang === 'vi';
   const activeMeta = isVi ? CATALOGUE_META_VI : DEFAULT_CATALOGUE_META;
@@ -1286,12 +1289,15 @@ export default function App() {
     </div>
   );
 
-  const lockMobileFlipbookViewport = isMobile && section === 'flipbook';
+  const lockFlipbookViewport = (isMobile || isTouch) && section === 'flipbook';
+  useViewportLock(lockFlipbookViewport);
 
   return (
     <div
       className={`bg-white text-[#0A0A0A] ${
-        lockMobileFlipbookViewport ? 'h-dvh overflow-hidden' : 'min-h-screen'
+        lockFlipbookViewport
+          ? 'h-dvh overflow-hidden print:h-auto print:overflow-visible'
+          : 'min-h-screen'
       }`}
     >
       {/* Dynamic @page print orientation rule */}
@@ -1302,7 +1308,7 @@ export default function App() {
           ==================================================================== */}
       <div
         className={`no-print flex flex-col ${
-          lockMobileFlipbookViewport ? 'h-dvh overflow-hidden' : 'min-h-screen'
+          lockFlipbookViewport ? 'h-dvh overflow-hidden' : 'min-h-screen'
         }`}
       >
         {/* TOP BAR CONTRACT: Strictly 1 row, 3 zones separated by gap-8 */}
@@ -1590,7 +1596,7 @@ export default function App() {
         {/* MAIN VIEWPORT CONTENT */}
         <main
           className={
-            lockMobileFlipbookViewport
+            lockFlipbookViewport
               ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
               : 'flex-1'
           }
@@ -1598,6 +1604,7 @@ export default function App() {
           {section === 'flipbook' && (
             <FlipbookStage
               isMobile={isMobile}
+              isTouch={isTouch}
               mode={viewMode}
               buyerViewStyle={buyerViewStyle}
               onChangeBuyerViewStyle={setBuyerViewStyle}
@@ -1741,7 +1748,7 @@ export default function App() {
         <footer
           className={
             viewMode !== 'paperback' &&
-            !(section === 'flipbook' && (isMobile || !(viewMode === 'buyer' && buyerViewStyle === 'card')))
+            !(section === 'flipbook' && (lockFlipbookViewport || !(viewMode === 'buyer' && buyerViewStyle === 'card')))
               ? 'border-t border-[#E5E5E5] bg-white'
               : 'hidden'
           }

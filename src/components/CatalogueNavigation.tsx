@@ -331,6 +331,7 @@ interface CatalogueProgressSliderProps {
   onSelectSpread: (pageIndex: number) => void;
   getSpreadLabel?: (pageIndex: number) => string;
   compact?: boolean;
+  isTouch?: boolean;
 }
 
 export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = ({
@@ -345,6 +346,7 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
   onSelectSpread,
   getSpreadLabel,
   compact = false,
+  isTouch = false,
 }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
@@ -723,7 +725,13 @@ export const CatalogueProgressSlider: React.FC<CatalogueProgressSliderProps> = (
             </button>
           )}
           <span className="hidden lg:inline">
-            {isVi ? 'Cuộn trong trang sách để lật trang' : 'Scroll inside book to turn pages'}
+            {isTouch
+              ? isVi
+                ? 'Vuốt trái / phải để lật trang'
+                : 'Swipe left or right to turn pages'
+              : isVi
+                ? 'Cuộn trong trang sách để lật trang'
+                : 'Scroll inside book to turn pages'}
           </span>
           <span className="font-semibold text-[#171715]">
             {String(bookPage + 1).padStart(2, '0')} / {String(totalSpreads).padStart(2, '0')}
