@@ -18,6 +18,7 @@ import type {
 import { CATEGORIES } from '../data/garments';
 import { formatSpreadPageCode, type CatalogueNavigationMap } from '../utils/catalogueOrder';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
+import { useDisplayMediaUrl } from '../utils/mobileMedia';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   translateCategory,
@@ -47,21 +48,26 @@ const IndexHeroImage: React.FC<{ item: GarmentItem }> = ({ item }) => {
   const locCopy = getLocalizedGarmentCopy(item, lang);
   const categoryLabel = translateCategory(item.category, lang);
   const [imgError, setImgError] = useState(false);
+  const [useOriginalUrl, setUseOriginalUrl] = useState(false);
+  const displayMediaUrl = useDisplayMediaUrl();
+  const heroUrl = item.media.hero.url;
+  const src = heroUrl && !useOriginalUrl ? displayMediaUrl(heroUrl) : heroUrl;
 
   useEffect(() => {
     setImgError(false);
-  }, [item.media.hero.url]);
+    setUseOriginalUrl(false);
+  }, [heroUrl]);
 
-  if (item.media.hero.url && !imgError) {
+  if (src && !imgError) {
     return (
       <>
         <img
-          src={item.media.hero.url}
+          src={src}
           alt={`${item.sku} ${locCopy.title}`}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={() => setImgError(true)}
+          onError={() => (src !== heroUrl ? setUseOriginalUrl(true) : setImgError(true))}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/60 via-black/15 to-transparent px-5 pb-5 pt-16">

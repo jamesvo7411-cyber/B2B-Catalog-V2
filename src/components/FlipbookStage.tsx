@@ -50,7 +50,7 @@ import { SpreadPages } from './SpreadPages';
 import { MobileCatalogueView } from './MobileCatalogueView';
 import { ProductShowcasePage } from './ProductShowcasePage';
 import type { SpreadLeafSide } from './GarmentSpread';
-import { ScreenMediaContext } from '../utils/mobileMedia';
+import { phoneCopyUrl, ScreenMediaContext } from '../utils/mobileMedia';
 import { useStableHandlers } from '../hooks/useStableHandlers';
 import { useSwipeTurn } from '../hooks/useSwipeTurn';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -1340,7 +1340,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ) : isSwatch ? (
                           swatchHero ? (
                             <img
-                              src={swatchHero.imageUrl}
+                              src={phoneCopyUrl(swatchHero.imageUrl)}
                               alt={`${swatchProgram?.fabricCode ?? 'Fabric'} swatch`}
                               loading="lazy"
                               className="h-full w-full object-cover"
@@ -1353,7 +1353,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ) : product ? (
                           product.media.hero.url ? (
                             <img
-                              src={product.media.hero.url}
+                              src={phoneCopyUrl(product.media.hero.url)}
                               alt={product.sku}
                               loading="lazy"
                               className="h-full w-full object-cover"
@@ -1369,7 +1369,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                           </span>
                         ) : (
                           <img
-                            src={CLOSING_ATELIER_ILLUSTRATION}
+                            src={phoneCopyUrl(CLOSING_ATELIER_ILLUSTRATION)}
                             alt={isVi ? 'Trang kết Atelier' : 'Closing Atelier Colophon'}
                             loading="lazy"
                             className="h-full w-full scale-[1.12] object-cover"
@@ -1400,7 +1400,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
                         ) : isSwatch ? (
                           colorImage ? (
                             <img
-                              src={colorImage}
+                              src={phoneCopyUrl(colorImage)}
                               alt={`${swatchProgram?.fabricCode ?? 'Fabric'} colorway`}
                               loading="lazy"
                               className="h-full w-full object-cover"

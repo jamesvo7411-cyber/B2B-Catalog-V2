@@ -42,6 +42,7 @@ import {
 import { buildCatalogueNavigationMap } from './utils/catalogueOrder';
 import { exportGarmentsToCsv, importGarmentsFromCsv } from './utils/dataTransfer';
 import { countCustomFramingEdits, applyFramingBundle, type CatalogueFramingBundle } from './utils/cropPresetIo';
+import { ScreenMediaContext } from './utils/mobileMedia';
 import { publicAssetUrl } from './utils/publicAssetUrl';
 import {
   buildCatalogueShareUrl,
@@ -1764,57 +1765,61 @@ export default function App() {
 
           <Suspense fallback={<div className="min-h-[80vh]" />}>
           {section === 'fabrics' && (
-            <FabricSwatchBoard
-              garments={orderedGarments}
-              navMap={navMap}
-              demoMode={demoMode}
-              onToggleDemoMode={viewMode !== 'paperback' ? handleToggleDemoMode : undefined}
-              fabricColorImages={fabricColorImages}
-              onReplaceFabricSwatch={handleReplaceFabricSwatch}
-              onReplaceFabricColorImage={handleReplaceFabricColorImage}
-              onImageUploadError={showToast}
-              onInspectFabric={(program, colorName) =>
-                setFabricInspectTarget({ program, colorName })
-              }
-              onSelectStyleIndex={(idx) => {
-                setTurnRequest(null);
-                const match = orderedGarments.find((g) => g.index === idx);
-                setBookPage(
-                  match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
-                );
-                if (viewMode === 'buyer') setBuyerViewStyle('book');
-                navigateSection('flipbook');
-              }}
-              interactive={viewMode === 'workbench'}
-            />
+            <ScreenMediaContext.Provider value="tablet">
+              <FabricSwatchBoard
+                garments={orderedGarments}
+                navMap={navMap}
+                demoMode={demoMode}
+                onToggleDemoMode={viewMode !== 'paperback' ? handleToggleDemoMode : undefined}
+                fabricColorImages={fabricColorImages}
+                onReplaceFabricSwatch={handleReplaceFabricSwatch}
+                onReplaceFabricColorImage={handleReplaceFabricColorImage}
+                onImageUploadError={showToast}
+                onInspectFabric={(program, colorName) =>
+                  setFabricInspectTarget({ program, colorName })
+                }
+                onSelectStyleIndex={(idx) => {
+                  setTurnRequest(null);
+                  const match = orderedGarments.find((g) => g.index === idx);
+                  setBookPage(
+                    match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
+                  );
+                  if (viewMode === 'buyer') setBuyerViewStyle('book');
+                  navigateSection('flipbook');
+                }}
+                interactive={viewMode === 'workbench'}
+              />
+            </ScreenMediaContext.Provider>
           )}
 
           {section === 'index' && (
-            <CatalogueIndex
-              garments={orderedGarments}
-              navMap={navMap}
-              activeCategory={activeCategory}
-              onCategoryChange={setActiveCategory}
-              shortlist={shortlist}
-              onToggleShortlist={handleToggleShortlist}
-              allowEdit={viewMode === 'workbench'}
-              onSelectGarment={(index) => {
-                setTurnRequest(null);
-                const match = orderedGarments.find((g) => g.index === index);
-                setBookPage(
-                  match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
-                );
-                navigateSection('flipbook');
-              }}
-              onSelectFabricCode={handleSelectFabricCode}
-              onEditGarment={(index) => {
-                const match = orderedGarments.find((g) => g.index === index);
-                setBookPage(
-                  match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
-                );
-                setEditorState({ garmentIndex: index });
-              }}
-            />
+            <ScreenMediaContext.Provider value="tablet">
+              <CatalogueIndex
+                garments={orderedGarments}
+                navMap={navMap}
+                activeCategory={activeCategory}
+                onCategoryChange={setActiveCategory}
+                shortlist={shortlist}
+                onToggleShortlist={handleToggleShortlist}
+                allowEdit={viewMode === 'workbench'}
+                onSelectGarment={(index) => {
+                  setTurnRequest(null);
+                  const match = orderedGarments.find((g) => g.index === index);
+                  setBookPage(
+                    match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
+                  );
+                  navigateSection('flipbook');
+                }}
+                onSelectFabricCode={handleSelectFabricCode}
+                onEditGarment={(index) => {
+                  const match = orderedGarments.find((g) => g.index === index);
+                  setBookPage(
+                    match ? navMap.garmentPageById.get(match.id) ?? productSpreadOffset : productSpreadOffset
+                  );
+                  setEditorState({ garmentIndex: index });
+                }}
+              />
+            </ScreenMediaContext.Provider>
           )}
 
           {section === 'print' && (

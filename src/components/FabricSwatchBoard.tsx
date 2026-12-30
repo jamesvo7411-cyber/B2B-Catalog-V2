@@ -16,7 +16,7 @@ import {
   hasIncompleteFabricComposition,
 } from '../utils/productDisplay';
 import { readImageFileAsDataUrl } from '../utils/media';
-import { resolveMobileDisplayUrl, useMobileDisplayMode } from '../utils/mobileMedia';
+import { useDisplayMediaUrl } from '../utils/mobileMedia';
 import { RunningHeader } from './CatalogueNavigation';
 import { ColorSwatchList } from './ColorSwatchList';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -70,13 +70,13 @@ export const FabricColorImageTile: React.FC<{
   const [dragging, setDragging] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [useOriginalUrl, setUseOriginalUrl] = useState(false);
-  const isMobileDisplay = useMobileDisplayMode();
+  const displayMediaUrl = useDisplayMediaUrl();
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
   const canEdit = interactive && Boolean(onReplace);
   const resolvedUrl = useOriginalUrl
     ? imageUrl
-    : resolveMobileDisplayUrl(imageUrl, isMobileDisplay);
+    : displayMediaUrl(imageUrl);
   const hasImage = Boolean(resolvedUrl && !imgError);
 
   useEffect(() => {

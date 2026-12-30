@@ -23,7 +23,7 @@ import {
   isLegacyFloatingSwatchProgram,
   type CareSymbolSpec,
 } from '../utils/fabricEditorial';
-import { resolveMobileDisplayUrl } from '../utils/mobileMedia';
+import { useDisplayMediaUrl } from '../utils/mobileMedia';
 import {
   displayBuyerProductTitle,
   getBuyerVisibleValue,
@@ -113,12 +113,13 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
 }) => {
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
+  const displayMediaUrl = useDisplayMediaUrl();
   const uid = useId().replace(/:/g, '');
   const clipId = `drape-mask-${uid}`;
 
   const heroImage = getPreferredFactoryFabricImage(program.fabricCode, fabricColorImages);
   const rawHeroUrl = heroImage
-    ? resolveMobileDisplayUrl(heroImage.imageUrl, isMobileDisplay)
+    ? displayMediaUrl(heroImage.imageUrl)
     : '';
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
@@ -505,6 +506,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
   onInspectFabric,
 }) => {
   const { lang } = useLanguage();
+  const displayMediaUrl = useDisplayMediaUrl();
   const isVi = lang === 'vi';
   const shadeCount = program.factoryColors.length;
   const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
@@ -555,9 +557,8 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
         >
           {program.factoryColors.map((color, idx) => {
             const imageKey = getFactoryColorImageKey(program.fabricCode, color.colorName);
-            const rawUrl = resolveMobileDisplayUrl(
-              fabricColorImages[imageKey] || color.swatchImageUrl || '',
-              isMobileDisplay
+            const rawUrl = displayMediaUrl(
+              fabricColorImages[imageKey] || color.swatchImageUrl || ''
             );
             const showPhoto = Boolean(rawUrl && !brokenKeys[imageKey]);
             const scale = getSwatchDisplayScale(program.fabricCode, rawUrl);
@@ -626,9 +627,8 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
       <section className={`grid min-h-0 flex-1 gap-1.5 ${gridColsClass} auto-rows-fr`}>
         {program.factoryColors.map((color: FactoryFabricColor, idx: number) => {
           const imageKey = getFactoryColorImageKey(program.fabricCode, color.colorName);
-          const rawUrl = resolveMobileDisplayUrl(
-            fabricColorImages[imageKey] || color.swatchImageUrl || '',
-            isMobileDisplay
+          const rawUrl = displayMediaUrl(
+            fabricColorImages[imageKey] || color.swatchImageUrl || ''
           );
           const showPhoto = Boolean(rawUrl && !brokenKeys[imageKey]);
           const measured = getMeasuredSwatchColor(program.fabricCode, color.colorName);
@@ -796,9 +796,9 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
           {linkedProducts.map(({ garment, sku }) => {
             const targetPage =
               navMap.garmentPageById.get(garment.id) ?? navMap.productOffset;
-            const thumbUrl = resolveMobileDisplayUrl(
+            const thumbUrl = displayMediaUrl(
               garment.media.hero.url || garment.media.hero.fallbackUrl || '',
-              isMobileDisplay
+              'small'
             );
             const locTitle = getLocalizedGarmentCopy(garment, lang).title;
             const titleText = !isWorkbench

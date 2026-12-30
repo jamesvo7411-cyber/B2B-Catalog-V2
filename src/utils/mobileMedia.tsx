@@ -4,8 +4,8 @@ import { publicAssetUrl } from './publicAssetUrl';
 export const MobileDisplayContext = createContext<boolean>(false);
 
 /**
- * Which copies the on-screen flipbook uses in place of the full-size originals:
- * tablets get ~1200px copies of everything, desktops only of the decorative illustrations.
+ * Which copies the on-screen catalogue uses in place of the full-size originals:
+ * tablets, and the Collection and Fabrics pages, get ~1200px copies of everything, desktops only of the decorative illustrations.
  * Print, PDF export and zoomed-in pages use the originals.
  */
 export const ScreenMediaContext = createContext<'originals' | 'desktop' | 'tablet'>('originals');
@@ -30,7 +30,7 @@ export function resolveMobileDisplayUrl(
 }
 
 /** The phone-sized copy of a bundled image, or the original where there is none. */
-function phoneCopyUrl(originalUrl: string): string {
+export function phoneCopyUrl(originalUrl: string): string {
   if (
     originalUrl.startsWith('data:') ||
     originalUrl.startsWith('blob:') ||
@@ -67,10 +67,10 @@ function phoneCopyUrl(originalUrl: string): string {
   return originalUrl;
 }
 
-/** ~1200px copies built by scripts/build_tablet_media.py. Swatches and drapes are already small. */
+/** Lighter copies built by scripts/build_tablet_media.py. Drapes are already small. */
 function resolveTabletDisplayUrl(originalUrl: string): string {
   const phoneUrl = phoneCopyUrl(originalUrl);
-  const hasTabletCopy = /mobile-media\/(catalogue-media|atelier|aistudio)\//.test(phoneUrl);
+  const hasTabletCopy = /mobile-media\/(catalogue-media|fabric-swatches|atelier|aistudio)\//.test(phoneUrl);
   return hasTabletCopy ? phoneUrl.replace('mobile-media/', 'tablet-media/') : originalUrl;
 }
 
