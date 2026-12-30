@@ -102,6 +102,8 @@ const PrintPlateBox: React.FC<{
   aspectClass: string;
   showBlankGuides: boolean;
   fullHeight?: boolean;
+  /** Show the whole photo instead of filling the frame */
+  uncropped?: boolean;
   displayScale?: number;
   hint?: string;
   topOverlay?: React.ReactNode;
@@ -114,6 +116,7 @@ const PrintPlateBox: React.FC<{
   aspectClass,
   showBlankGuides,
   fullHeight = false,
+  uncropped = false,
   displayScale = 1,
   hint,
   topOverlay,
@@ -170,7 +173,7 @@ const PrintPlateBox: React.FC<{
               }}
               style={scaledStyle}
               // Out of flow, so tall photos cannot stretch the sheet past A4
-              className={`h-full w-full object-cover ${fullHeight ? 'absolute inset-0' : ''}`}
+              className={`h-full w-full ${uncropped ? 'object-contain' : 'object-cover'} ${fullHeight ? 'absolute inset-0' : ''}`}
             />
             {topOverlay && (
               <div className="pointer-events-none absolute top-3 left-3 right-3 z-20">
@@ -793,7 +796,8 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
           <section key={item.id} className={sheetBaseClass}>
             {config.showCropMarks && <CropAndSpineMarks isLandscape={isLandscape} />}
 
-            <div className={`grid flex-1 ${isLandscape ? 'grid-cols-2' : 'grid-cols-1 gap-6'}`}>
+            {/* Portrait: details take only the height they need, so the garment photo gets the rest */}
+            <div className={`grid flex-1 ${isLandscape ? 'grid-cols-2' : 'grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-5'}`}>
               <div
                 className={
                   !config.showBlankGuides && isLandscape
@@ -815,6 +819,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       label={translateSlotBadgeLabel('Primary image', lang)}
                       aspectClass="h-full w-full flex-1"
                       fullHeight
+                      uncropped={!isLandscape}
                       showBlankGuides={config.showBlankGuides}
                       topOverlay={heroTopLockup}
                       imageOverlay={heroBottomCard}
@@ -1000,7 +1005,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       return (
                         <div
                           className={`grid w-full flex-1 ${duoCols} ${
-                            isLandscape ? 'min-h-0' : 'min-h-[260px]'
+                            isLandscape ? 'min-h-0' : 'h-[250px]'
                           }`}
                         >
                           {renderPrintTile(first.key, first.label, first.hint)}
@@ -1015,7 +1020,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       return (
                         <div
                           className={`grid w-full flex-1 grid-cols-12 grid-rows-[1.12fr_1fr] gap-2 ${
-                            isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                            isLandscape ? 'min-h-0' : 'h-[250px]'
                           }`}
                         >
                           <div className="col-span-6 row-span-2 min-h-0 min-w-0">
@@ -1034,11 +1039,13 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     if (variant === 'trio-top-banner') {
                       return (
                         <div
-                          className={`grid w-full flex-1 grid-cols-2 grid-rows-[1.15fr_1fr] gap-2 ${
-                            isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                          className={`grid w-full flex-1 gap-2 ${
+                            isLandscape
+                              ? 'min-h-0 grid-cols-2 grid-rows-[1.15fr_1fr]'
+                              : 'h-[250px] grid-cols-3'
                           }`}
                         >
-                          <div className="col-span-2 min-h-0 min-w-0">
+                          <div className={`min-h-0 min-w-0 ${isLandscape ? 'col-span-2' : ''}`}>
                             {renderPrintTile(primary.key, primary.label, primary.hint)}
                           </div>
                           <div className="min-h-0 min-w-0">
@@ -1055,7 +1062,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                       return (
                         <div
                           className={`grid w-full flex-1 grid-cols-12 grid-rows-2 gap-2 ${
-                            isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                            isLandscape ? 'min-h-0' : 'h-[250px]'
                           }`}
                         >
                           <div className="col-span-5 min-h-0 min-w-0">
@@ -1074,7 +1081,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                     return (
                       <div
                         className={`grid w-full flex-1 grid-cols-12 grid-rows-2 gap-2 ${
-                          isLandscape ? 'min-h-0' : 'min-h-[280px]'
+                          isLandscape ? 'min-h-0' : 'h-[250px]'
                         }`}
                       >
                         <div className="col-span-7 row-span-2 min-h-0 min-w-0">
