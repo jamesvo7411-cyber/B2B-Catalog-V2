@@ -279,7 +279,7 @@ export const ColophonLeafBody: React.FC<{
           />
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[8.5px] uppercase tracking-[0.15em] text-[#7A776F]">
+        <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[8.5px] uppercase tracking-[0.15em] text-[#6B6860]">
           <span>
             {isVi
               ? 'Hình 02 · Giá treo may đo & kho vải mẫu'
@@ -293,7 +293,7 @@ export const ColophonLeafBody: React.FC<{
       <div className="shrink-0 border-t border-[#E6E4DE] pt-3">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#7A776F]">
+            <p className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#6B6860]">
               {isVi ? 'Hồ Sơ Năng Lực & Ấn Phẩm' : 'Atelier Colophon & Capability'}
             </p>
             <h2 className="mt-0.5 font-serif text-[26px] font-normal leading-tight tracking-tight text-[#141413]">
@@ -316,7 +316,7 @@ export const ColophonLeafBody: React.FC<{
         <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#ECEAE3] pt-2">
           {specRows.map((row) => (
             <div key={row.label} className="min-w-0">
-              <dt className="font-mono text-[8px] uppercase tracking-[0.15em] text-[#838077]">
+              <dt className="font-mono text-[8px] uppercase tracking-[0.15em] text-[#6B6860]">
                 {row.label}
               </dt>
               <dd className="mt-0.5 truncate text-[10.5px] font-medium text-[#141413]">
@@ -327,7 +327,7 @@ export const ColophonLeafBody: React.FC<{
         </dl>
 
         <div className="mt-2.5 border-t border-[#ECEAE3] pt-2.5">
-          <p className="mb-1.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#838077]">
+          <p className="mb-1.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6B6860]">
             {isVi ? 'Số Lượng Đặt Hàng Tối Thiểu (MOQ)' : 'Order Minimums (MOQ)'}
           </p>
           <table className="w-full table-fixed border-collapse text-left text-[10px] leading-[1.45] tracking-[0.005em]">
@@ -336,7 +336,7 @@ export const ColophonLeafBody: React.FC<{
               <col className="w-[62%]" />
             </colgroup>
             <thead>
-              <tr className="border-b border-[#E3E0D8] font-mono text-[8px] uppercase tracking-[0.12em] text-[#7A776F]">
+              <tr className="border-b border-[#E3E0D8] font-mono text-[8px] uppercase tracking-[0.12em] text-[#6B6860]">
                 <th className="pt-0.5 pb-1 pr-5 font-medium">{isVi ? 'Trường Hợp' : 'Case'}</th>
                 <th className="pt-0.5 pb-1 font-medium">{isVi ? 'Tối Thiểu' : 'Minimum'}</th>
               </tr>
@@ -413,14 +413,14 @@ export const ThankYouLeafBody: React.FC<{
             {isVi ? THANK_YOU_VI.seriesLabel : 'D.T Apparel · Series 01'}
           </span>
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#7B7870]">
+        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#6B6860]">
           {isVi ? THANK_YOU_VI.closingFolio : 'Closing Folio'}
         </span>
       </div>
 
       {/* Asymmetric Editorial Closing Statement */}
       <div className="my-auto py-3">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#7A776F]">
+        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#6B6860]">
           {isVi ? THANK_YOU_VI.eyebrow : 'Dream Tomorrow · Manufacturing Partner'}
         </p>
         <h2 className="mt-2 max-w-[15ch] font-serif text-[32px] font-normal leading-[1.03] tracking-tight text-[#141413] sm:text-[38px]">
@@ -436,7 +436,7 @@ export const ThankYouLeafBody: React.FC<{
         <div className="mt-5 grid grid-cols-3 gap-3 border-y border-[#E7E4DC] py-3">
           {nextSteps.map((step) => (
             <div key={step.num} className="min-w-0">
-              <p className="font-mono text-[8.5px] font-semibold tracking-[0.14em] text-[#8B8880] tabular-nums">
+              <p className="font-mono text-[8.5px] font-semibold tracking-[0.14em] text-[#6B6860] tabular-nums">
                 {step.num}
               </p>
               <p className="mt-1 text-[10.5px] font-semibold leading-snug text-[#141413]">
@@ -482,7 +482,7 @@ export const ThankYouLeafBody: React.FC<{
                 className="pointer-events-none absolute bottom-2 right-2 h-2 w-2 border-b border-r border-[#141413]/25"
               />
             </div>
-            <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-[#848179]">
+            <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-[#6B6860]">
               <span>
                 {isVi
                   ? 'Chi Tiết May Đo · Cổ Áo, Kéo Rập & Bảng Vải'
@@ -498,7 +498,7 @@ export const ThankYouLeafBody: React.FC<{
       <div className="border-t border-[#141413]/15 pt-3">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5 text-[10.5px] text-[#2B2A27]">
-            <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#7B7870]">
+            <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#6B6860]">
               {isVi ? THANK_YOU_VI.deskLabel : 'Direct Merchandising Desk'}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

@@ -39,7 +39,7 @@ async function resolveEmbeddedFontCss(): Promise<string> {
 
   const links = Array.from(
     document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href]')
-  ).filter((el) => el.href.includes('fonts.googleapis.com'));
+  ).filter((el) => el.href.includes('/fonts/fonts.css'));
 
   if (links.length === 0) return '';
 
@@ -50,7 +50,10 @@ async function resolveEmbeddedFontCss(): Promise<string> {
     try {
       const res = await fetch(link.href, { mode: 'cors' });
       if (!res.ok) continue;
-      let cssText = await res.text();
+      let cssText = (await res.text()).replace(
+        /url\((['"]?)([^)'"]+)\1\)/g,
+        (_full, _q, file) => `url("${new URL(file, link.href).href}")`
+      );
       const urls = Array.from(cssText.matchAll(/url\((['"]?)(https?:\/\/[^)'"]+)\1\)/g));
       await Promise.all(
         urls.map(async (match) => {

@@ -245,7 +245,7 @@ export const CropPresetModal: React.FC<CropPresetModalProps> = ({
                 if (errorText) setErrorText(null);
               }}
               placeholder='Paste framing JSON here (e.g. { "format": "dream-tomorrow-framing-v1", "crops": { ... } })'
-              className="w-full border border-[#DCDAD3] bg-white p-3 font-mono text-[11px] leading-relaxed text-[#0A0A0A] placeholder:text-[#99968E] focus:border-[#0A0A0A] focus:outline-none"
+              className="w-full border border-[#DCDAD3] bg-white p-3 font-mono text-[11px] leading-relaxed text-[#0A0A0A] placeholder:text-[#6B6860] focus:border-[#0A0A0A] focus:outline-none"
             />
 
             {errorText && (

@@ -315,7 +315,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                   <article key={p.code} className="flex flex-col">
                     <div className="aspect-[16/10] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
                       <img
-                        src={displayMediaUrl(p.illustration)}
+                        src={displayMediaUrl(p.illustration, 'small')}
                         alt={`${p.code} — ${p.title}`}
                         decoding="async"
                         referrerPolicy="no-referrer"
@@ -768,7 +768,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         {translateSectionLabel(sec.id, lang, sec.shortLabel, true)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[#7A7770] tabular-nums">
+                    <span className="shrink-0 font-mono text-[9.5px] text-[#6B6860] tabular-nums">
                       P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
                     </span>
                   </button>
@@ -787,7 +787,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                         {translateSectionLabel(sec.id, lang, sec.shortLabel, true)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[#7A7770] tabular-nums">
+                    <span className="shrink-0 font-mono text-[9.5px] text-[#6B6860] tabular-nums">
                       P.{String(sec.startSpreadPage + 1).padStart(2, '0')}
                     </span>
                   </div>
@@ -810,9 +810,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="font-serif text-xl italic text-[var(--metallic-strong)]">{c.numeral}</span>
                       <span className="truncate text-[12px] font-medium text-[#22211E]">{catLabel}</span>
-                      <span className="shrink-0 text-[9.5px] text-[#7E7B73]">{countText}</span>
+                      <span className="shrink-0 text-[9.5px] text-[#6B6860]">{countText}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[#7E7B73] tabular-nums group-hover:text-[#171715]">
+                    <span className="shrink-0 font-mono text-[9.5px] text-[#6B6860] tabular-nums group-hover:text-[#171715]">
                       {c.label}
                     </span>
                   </button>
@@ -824,9 +824,9 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="font-serif text-xl italic text-[var(--metallic-strong)]">{c.numeral}</span>
                       <span className="truncate text-[12px] font-medium text-[#22211E]">{catLabel}</span>
-                      <span className="shrink-0 text-[9.5px] text-[#7E7B73]">{countText}</span>
+                      <span className="shrink-0 text-[9.5px] text-[#6B6860]">{countText}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[9.5px] text-[#7E7B73] tabular-nums">
+                    <span className="shrink-0 font-mono text-[9.5px] text-[#6B6860] tabular-nums">
                       {c.label}
                     </span>
                   </div>
@@ -857,7 +857,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     onClick={() => onGoToPage(targetSpread)}
                     className="group grid w-full grid-cols-[18px_minmax(0,1fr)_34px] items-baseline gap-1.5 border-b border-[#F2F0EB] py-[4.5px] text-left transition-colors hover:bg-[#F8F7F4] cursor-pointer"
                   >
-                    <span className="font-mono text-[9px] text-[#8E8B82] tabular-nums">
+                    <span className="font-mono text-[9px] text-[#6B6860] tabular-nums">
                       {String(item.index).padStart(2, '0')}
                     </span>
                     <span className="truncate text-[10.5px] font-medium text-[#171715]">
@@ -872,7 +872,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     key={item.id}
                     className="grid w-full grid-cols-[18px_minmax(0,1fr)_34px] items-baseline gap-1.5 border-b border-[#F2F0EB] py-[4.5px] text-left"
                   >
-                    <span className="font-mono text-[9px] text-[#8E8B82] tabular-nums">
+                    <span className="font-mono text-[9px] text-[#6B6860] tabular-nums">
                       {String(item.index).padStart(2, '0')}
                     </span>
                     <span className="truncate text-[10.5px] font-medium text-[#171715]">
@@ -929,7 +929,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     onClick={() => onGoToPage(targetSpread)}
                     className="group grid w-full grid-cols-[18px_minmax(0,1fr)_34px] items-baseline gap-1.5 border-b border-[#F2F0EB] py-[6.5px] text-left transition-colors hover:bg-[#F8F7F4] cursor-pointer"
                   >
-                    <span className="font-mono text-[9.5px] text-[#8E8B82] tabular-nums">
+                    <span className="font-mono text-[9.5px] text-[#6B6860] tabular-nums">
                       {String(item.index).padStart(2, '0')}
                     </span>
                     <span className="truncate font-sans text-[11px] font-medium text-[#171715]">
@@ -944,7 +944,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     key={item.id}
                     className="grid w-full grid-cols-[18px_minmax(0,1fr)_34px] items-baseline gap-1.5 border-b border-[#F2F0EB] py-[6.5px] text-left"
                   >
-                    <span className="font-mono text-[9.5px] text-[#8E8B82] tabular-nums">
+                    <span className="font-mono text-[9.5px] text-[#6B6860] tabular-nums">
                       {String(item.index).padStart(2, '0')}
                     </span>
                     <span className="truncate font-sans text-[11px] font-medium text-[#171715]">
@@ -964,7 +964,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
               <h4 className="font-mono text-[clamp(9.5px,1.6vw,10.5px)] font-semibold uppercase tracking-[0.14em] text-[#44423D]">
                 {isVi ? 'Danh Mục Thư Viện Vải' : 'Fabric Library Directory'}
               </h4>
-              <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] text-[#7A7770] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap font-mono text-[clamp(9px,1.5vw,9.5px)] text-[#6B6860] tabular-nums">
                 {swatchPrograms.length} {isVi ? 'chất liệu' : 'textiles'}
               </span>
             </div>

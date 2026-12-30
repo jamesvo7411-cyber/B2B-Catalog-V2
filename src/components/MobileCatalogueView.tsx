@@ -24,11 +24,12 @@ import {
   type CatalogueNavigationMap,
   type SectionId,
 } from '../utils/catalogueOrder';
-import { MobileDisplayContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
+import { MobileDisplayContext, ScreenMediaContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { PageTurnArrow } from './PageTurnArrow';
 import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
+import { useWarmPages } from '../hooks/useWarmPages';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateCategory, translateSectionLabel } from '../i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
@@ -78,6 +79,29 @@ interface MobilePageEntry {
   shortTitle: string;
   folioCode: string;
 }
+
+interface SingleLeafProps {
+  page: MobilePageEntry;
+  isCurrent: boolean;
+  renderStaticPage: MobileCatalogueViewProps['renderStaticPage'];
+}
+
+/** One page of the reader. The pages on either side stay mounted but hidden, ready to show. */
+const SingleLeaf = React.memo(
+  ({ page, isCurrent, renderStaticPage }: SingleLeafProps) => (
+    <div
+      aria-hidden={isCurrent ? undefined : true}
+      className={`absolute inset-0 overflow-hidden bg-white ${isCurrent ? 'z-10' : 'invisible z-0'}`}
+    >
+      {renderStaticPage(page.spreadIndex, page.side, !isCurrent)}
+    </div>
+  ),
+  // Hidden pages catch up on prop changes when they are next shown
+  (prev, next) =>
+    prev.page.id === next.page.id &&
+    prev.isCurrent === next.isCurrent &&
+    (!next.isCurrent || prev.renderStaticPage === next.renderStaticPage)
+);
 
 export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   garments,
@@ -824,10 +848,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     triggerCurlTurn,
   ]);
 
-  const currentLeafElement = useMemo(
-    () => renderStaticPage(currentPage.spreadIndex, currentPage.side, false),
-    [currentPage.side, currentPage.spreadIndex, renderStaticPage]
-  );
+  const warmPages = useWarmPages(activeMobileIndex, mobilePages.length, leafContainerRef);
+  // Sorted so that a turn never reorders the mounted pages
+  const mountedPages = [...new Set([activeMobileIndex, ...warmPages])]
+    .filter((idx) => idx < mobilePages.length)
+    .sort((a, b) => a - b);
   const displayScrubIdx = scrubPreviewIdx ?? activeMobileIndex;
   const scrubPreviewPage =
     scrubPreviewIdx !== null ? mobilePages[scrubPreviewIdx] ?? null : null;
@@ -913,6 +938,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
 
   return (
     <MobileDisplayContext.Provider value={true}>
+    {/* Zooming in switches back to the full-size photos */}
+    <ScreenMediaContext.Provider value={isZoomed ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
     <section
       ref={stageRootRef}
       aria-label={
@@ -943,7 +970,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             : 'items-center justify-center overflow-hidden'
         }`}
       >
-        {/* Scaled Physical A4 Page Wrapper (Single mounted leaf for rock-solid iOS WebKit stability) */}
+        {/* Scaled Physical A4 Page Wrapper (Only the neighbouring leaves stay mounted, to keep iOS memory low) */}
         <div
           ref={leafMotionRef}
           className={isZoomed ? 'mx-auto min-w-fit shrink-0' : 'shrink-0'}
@@ -964,10 +991,15 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
             }}
             className="relative overflow-hidden border border-[#DCDAD2] bg-white"
           >
-            {/* Single Active A4 Leaf (Keyed by page ID for clean DOM & image reclamation) */}
-            <div key={currentPage.id} className="relative z-10 h-full w-full overflow-hidden bg-white">
-              {currentLeafElement}
-            </div>
+            {/* Active A4 leaf, with its neighbours hidden behind it (keyed by page ID) */}
+            {mountedPages.map((idx) => (
+              <SingleLeaf
+                key={mobilePages[idx].id}
+                page={mobilePages[idx]}
+                isCurrent={idx === activeMobileIndex}
+                renderStaticPage={renderStaticPage}
+              />
+            ))}
 
             {/* Corner Tap Hot Zones */}
             {cornerHitZones.map((zone, idx) =>
@@ -1067,11 +1099,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                aria-label={isVi ? 'Chuyển đến chương hoặc mẫu' : 'Jump to chapter or style'}
+                aria-label={`${displayScrubIdx + 1} / ${mobilePages.length} – ${
+                  isVi ? 'Chuyển đến chương hoặc mẫu' : 'Jump to chapter or style'
+                }`}
                 className="flex h-9 shrink-0 items-center gap-1 px-1.5 text-center font-mono text-[11px] font-semibold text-[#111111] tabular-nums"
               >
                 <span>{displayScrubIdx + 1}</span>
-                <span className="text-[#9E9B93]">/ {mobilePages.length}</span>
+                <span className="text-[#6B6860]">/ {mobilePages.length}</span>
                 <span aria-hidden="true" className="hidden text-[#C8C5BE] sm:inline">·</span>
                 <span className="hidden font-sans text-[11px] font-medium text-[#55534E] sm:inline">
                   {(scrubPreviewPage ?? currentPage).folioCode}
@@ -1519,6 +1553,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         </div>
       )}
     </section>
+    </ScreenMediaContext.Provider>
     </MobileDisplayContext.Provider>
   );
 };

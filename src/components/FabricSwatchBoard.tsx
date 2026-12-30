@@ -474,7 +474,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                     ? 'Tìm mã vải, mã thiết kế, tên màu hoặc mã TCX'
                     : 'Search fabric, style, color, shade code, or TCX'
                 }
-                className="w-full bg-transparent text-sm text-[#171715] outline-none placeholder:text-[#99968E]"
+                className="w-full bg-transparent text-sm text-[#171715] outline-none placeholder:text-[#6B6860]"
                 aria-label={isVi ? 'Tìm dòng vải và bảng màu' : 'Search fabric programs and colors'}
               />
             </label>
@@ -674,7 +674,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                             }}
                           />
                           <p className="min-w-0 text-[10px] leading-snug text-[#55534E]">
-                            <span className="block text-[9px] uppercase tracking-wide text-[#88857D]">
+                            <span className="block text-[9px] uppercase tracking-wide text-[#6B6860]">
                               {isVi ? 'Mã màu xưởng' : 'Factory shade code'}
                             </span>
                             <span className="font-mono font-medium text-[#302F2B]">
@@ -697,7 +697,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                           <div className="grid grid-cols-2 gap-2 border-t border-[#F0EFEB] pt-2 text-[10px]">
                             {(interactive || getBuyerVisibleValue(color.lotWeightGsm)) && (
                               <p>
-                                <span className="block text-[9px] text-[#88857D]">Lot GSM</span>
+                                <span className="block text-[9px] text-[#6B6860]">Lot GSM</span>
                                 <span className="font-mono font-medium text-[#302F2B]">
                                   {getBuyerVisibleValue(color.lotWeightGsm) ||
                                     (interactive ? (isVi ? 'Chưa có' : 'Not listed') : '')}
@@ -706,7 +706,7 @@ export const FabricSwatchBoard: React.FC<FabricSwatchBoardProps> = ({
                             )}
                             {(interactive || getBuyerVisibleValue(color.lotWidth)) && (
                               <p>
-                                <span className="block text-[9px] text-[#88857D]">
+                                <span className="block text-[9px] text-[#6B6860]">
                                   {isVi ? 'Khổ lô vải' : 'Lot width'}
                                 </span>
                                 <span className="font-mono font-medium text-[#302F2B]">

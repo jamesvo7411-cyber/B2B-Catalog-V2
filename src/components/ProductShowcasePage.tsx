@@ -402,7 +402,7 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                         key={idx}
                         className="flex items-baseline gap-2 text-xs leading-snug text-[#292824]"
                       >
-                        <span aria-hidden="true" className="font-mono text-[10px] text-[#8E8B84]">
+                        <span aria-hidden="true" className="font-mono text-[10px] text-[#6B6860]">
                           —
                         </span>
                         <span>{feat}</span>

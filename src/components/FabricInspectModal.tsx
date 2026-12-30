@@ -368,7 +368,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                 <p className="mt-1 text-xs leading-relaxed text-[#262522]">{composition}</p>
                 <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono text-[9.5px] tabular-nums">
                   <div>
-                    <dt className="text-[8px] uppercase tracking-wider text-[#7A7770]">
+                    <dt className="text-[8px] uppercase tracking-wider text-[#6B6860]">
                       {isVi ? 'Định lượng' : 'Weight'}
                     </dt>
                     <dd className="font-medium text-[#171614]">
@@ -376,7 +376,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[8px] uppercase tracking-wider text-[#7A7770]">
+                    <dt className="text-[8px] uppercase tracking-wider text-[#6B6860]">
                       {isVi ? 'Khổ vải' : 'Width'}
                     </dt>
                     <dd className="font-medium text-[#171614]">
@@ -384,7 +384,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[8px] uppercase tracking-wider text-[#7A7770]">
+                    <dt className="text-[8px] uppercase tracking-wider text-[#6B6860]">
                       {isVi ? 'Mã màu xưởng' : 'Shade Code'}
                     </dt>
                     <dd className="font-medium text-[#171614]">
@@ -392,7 +392,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[8px] uppercase tracking-wider text-[#7A7770]">
+                    <dt className="text-[8px] uppercase tracking-wider text-[#6B6860]">
                       Pantone
                     </dt>
                     <dd className="font-medium text-[#171614]">{pantoneLabel}</dd>
@@ -414,7 +414,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                         style={{ backgroundColor: avgHex }}
                       />
                       <div className="min-w-0 leading-tight">
-                        <span className="block text-[8px] uppercase tracking-wider text-[#7A7770]">
+                        <span className="block text-[8px] uppercase tracking-wider text-[#6B6860]">
                           {isVi ? 'Màu trung bình' : 'Average Tone'}
                         </span>
                         <span className="font-medium text-[#171614]">{avgHex}</span>
@@ -429,7 +429,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                             style={{ backgroundColor: yarnDark }}
                           />
                           <div className="min-w-0 leading-tight">
-                            <span className="block text-[7.5px] uppercase text-[#7A7770]">
+                            <span className="block text-[7.5px] uppercase text-[#6B6860]">
                               {isVi ? 'Sợi đậm' : 'Yarn Dark'}
                             </span>
                             <span className="text-[9px] text-[#2B2926]">{yarnDark}</span>
@@ -442,7 +442,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                             style={{ backgroundColor: yarnLight }}
                           />
                           <div className="min-w-0 leading-tight">
-                            <span className="block text-[7.5px] uppercase text-[#7A7770]">
+                            <span className="block text-[7.5px] uppercase text-[#6B6860]">
                               {isVi ? 'Sợi sáng' : 'Yarn Light'}
                             </span>
                             <span className="text-[9px] text-[#2B2926]">{yarnLight}</span>
@@ -466,7 +466,7 @@ export const FabricInspectModal: React.FC<FabricInspectModalProps> = ({
                   <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.13em] text-[#4E4C47]">
                     {isVi ? 'Tất cả màu trong dòng' : 'All Shades'}
                   </p>
-                  <span className="font-mono text-[8.5px] text-[#7A7770] tabular-nums">
+                  <span className="font-mono text-[8.5px] text-[#6B6860] tabular-nums">
                     {activeIndex + 1} / {colors.length}
                   </span>
                 </div>

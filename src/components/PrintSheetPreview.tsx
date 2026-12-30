@@ -583,13 +583,13 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           key={item.id}
                           className="grid grid-cols-[18px_minmax(0,1fr)_auto_34px] items-baseline gap-2 py-1 text-[9.5px]"
                         >
-                          <span className="font-mono text-[8.5px] text-[#9A968E] tabular-nums">
+                          <span className="font-mono text-[8.5px] text-[#6B6860] tabular-nums">
                             {String(item.index).padStart(2, '0')}
                           </span>
                           <span className="truncate font-medium text-[#171715]">
                             {config.showBlankGuides ? locTitle : displayBuyerProductTitle(locTitle)}
                           </span>
-                          <span className="shrink-0 font-mono text-[8px] font-normal text-[#9A968E] tabular-nums">
+                          <span className="shrink-0 font-mono text-[8px] font-normal text-[#6B6860] tabular-nums">
                             {item.sku}
                           </span>
                           <span className="text-right font-mono text-[9px] text-[#0A0A0A] tabular-nums">
@@ -634,13 +634,13 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                           key={item.id}
                           className="grid grid-cols-[18px_minmax(0,1fr)_auto_34px] items-baseline gap-2 py-1 text-[9.5px]"
                         >
-                          <span className="font-mono text-[8.5px] text-[#9A968E] tabular-nums">
+                          <span className="font-mono text-[8.5px] text-[#6B6860] tabular-nums">
                             {String(item.index).padStart(2, '0')}
                           </span>
                           <span className="truncate font-medium text-[#171715]">
                             {config.showBlankGuides ? locTitle : displayBuyerProductTitle(locTitle)}
                           </span>
-                          <span className="shrink-0 font-mono text-[8px] font-normal text-[#9A968E] tabular-nums">
+                          <span className="shrink-0 font-mono text-[8px] font-normal text-[#6B6860] tabular-nums">
                             {item.sku}
                           </span>
                           <span className="text-right font-mono text-[9px] text-[#0A0A0A] tabular-nums">
@@ -1290,7 +1290,7 @@ export const PrintSheetPreview: React.FC<PrintSheetPreviewProps> = ({
                                     printHighlightBullets.length === 3 && idx === 2 ? 'col-span-2' : ''
                                   }`}
                                 >
-                                  <span aria-hidden="true" className="shrink-0 font-mono text-[9px] text-[#8E8B84]">
+                                  <span aria-hidden="true" className="shrink-0 font-mono text-[9px] text-[#6B6860]">
                                     —
                                   </span>
                                   <span className="min-w-0">{feat}</span>
