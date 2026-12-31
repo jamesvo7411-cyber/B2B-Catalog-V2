@@ -24,13 +24,20 @@ import {
   type CatalogueNavigationMap,
   type SectionId,
 } from '../utils/catalogueOrder';
-import { MobileDisplayContext, ScreenMediaContext, resolveMobileDisplayUrl } from '../utils/mobileMedia';
+import {
+  MobileDisplayContext,
+  ScreenMediaContext,
+  isPhoneWidth,
+  phoneCopyUrl,
+  tabletCopyUrl,
+} from '../utils/mobileMedia';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import { CataloguePhoto } from './CataloguePhoto';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { PageTurnArrow } from './PageTurnArrow';
 import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
 import { useWarmPages } from '../hooks/useWarmPages';
+import { ZoomPhotosProvider, useZoomPhotos } from '../hooks/useZoomPhotos';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateCategory, translateSectionLabel } from '../i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
@@ -91,6 +98,7 @@ interface SingleLeafProps {
 const SingleLeaf = React.memo(
   ({ page, isCurrent, renderStaticPage }: SingleLeafProps) => (
     <div
+      data-leaf-state={isCurrent ? 'current' : 'hidden'}
       aria-hidden={isCurrent ? undefined : true}
       className={`absolute inset-0 overflow-hidden bg-white ${isCurrent ? 'z-10' : 'invisible z-0'}`}
     >
@@ -850,6 +858,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   ]);
 
   const warmPages = useWarmPages(activeMobileIndex, mobilePages.length, leafContainerRef);
+  const thumbnailUrl = isPhoneWidth() ? phoneCopyUrl : tabletCopyUrl;
+  // Phones keep their small copies when zoomed, to spare mobile data
+  const zoomPhotos = useZoomPhotos(
+    viewportSlotRef,
+    isZoomed && !isPhoneWidth() ? zoomScale : null,
+    activeMobileIndex
+  );
   // Sorted so that a turn never reorders the mounted pages
   const mountedPages = [...new Set([activeMobileIndex, ...warmPages])]
     .filter((idx) => idx < mobilePages.length)
@@ -928,8 +943,8 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
 
   return (
     <MobileDisplayContext.Provider value={true}>
-    {/* Zooming in switches back to the full-size photos */}
-    <ScreenMediaContext.Provider value={isZoomed ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
+    <ScreenMediaContext.Provider value={isTouch ? 'tablet' : 'desktop'}>
+    <ZoomPhotosProvider value={zoomPhotos}>
     <section
       aria-label={
         isMobilePaperback
@@ -1231,7 +1246,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                     <div className="aspect-[16/10] w-full overflow-hidden border border-[#ECEAE3] bg-[#F7F6F2]">
                       {prod?.media.hero.url ? (
                         <CataloguePhoto
-                          src={resolveMobileDisplayUrl(prod.media.hero.url, true)}
+                          src={thumbnailUrl(prod.media.hero.url)}
                           alt={getLocalizedGarmentCopy(prod, lang).title}
                           loading="lazy"
                           decoding="async"
@@ -1239,7 +1254,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                         />
                       ) : swatchImg ? (
                         <CataloguePhoto
-                          src={resolveMobileDisplayUrl(swatchImg, true)}
+                          src={thumbnailUrl(swatchImg)}
                           alt={swatch?.fabricCode}
                           loading="lazy"
                           decoding="async"
@@ -1542,6 +1557,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         </div>
       )}
     </section>
+    </ZoomPhotosProvider>
     </ScreenMediaContext.Provider>
     </MobileDisplayContext.Provider>
   );

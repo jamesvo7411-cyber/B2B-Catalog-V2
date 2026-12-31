@@ -6,7 +6,7 @@ export const MobileDisplayContext = createContext<boolean>(false);
 /**
  * Which copies the on-screen catalogue uses in place of the full-size originals:
  * tablets, and the Collection and Fabrics pages, get ~1200px copies of everything, desktops only of the decorative illustrations.
- * Print, PDF export and zoomed-in pages use the originals.
+ * Print and PDF export use the originals, and so does a photo the reader zooms in on (see useZoomPhotos).
  */
 export const ScreenMediaContext = createContext<'originals' | 'desktop' | 'tablet'>('originals');
 
@@ -14,19 +14,9 @@ export function useMobileDisplayMode(): boolean {
   return useContext(MobileDisplayContext);
 }
 
-/**
- * Resolves lightweight mobile-sized JPEG display assets when rendering inside
- * the mobile 1-page flipbook reader. Desktop spreads, lightbox zoom inspection,
- * and PDF/print export always continue using the original high-resolution files.
- */
-export function resolveMobileDisplayUrl(
-  originalUrl: string,
-  useMobileMedia: boolean
-): string {
-  if (!useMobileMedia || !originalUrl) return originalUrl;
-  // Tablets show the page too large for phone copies; see useDisplayMediaUrl for theirs
-  if (window.innerWidth >= 768) return originalUrl;
-  return phoneCopyUrl(originalUrl);
+/** True for phone-sized windows. An upright iPad mini is 744px wide, and too large for phone copies. */
+export function isPhoneWidth(): boolean {
+  return window.innerWidth < 700;
 }
 
 /** The phone-sized copy of a bundled image, or the original where there is none. */
@@ -68,7 +58,7 @@ export function phoneCopyUrl(originalUrl: string): string {
 }
 
 /** Lighter copies built by scripts/build_tablet_media.py. Drapes are already small. */
-function resolveTabletDisplayUrl(originalUrl: string): string {
+export function tabletCopyUrl(originalUrl: string): string {
   const phoneUrl = phoneCopyUrl(originalUrl);
   const hasTabletCopy = /mobile-media\/(catalogue-media|fabric-swatches|atelier|aistudio)\//.test(phoneUrl);
   return hasTabletCopy ? phoneUrl.replace('mobile-media/', 'tablet-media/') : originalUrl;
@@ -81,14 +71,12 @@ export function useDisplayMediaUrl(): (originalUrl: string, size?: 'small') => s
   return useCallback(
     (originalUrl: string, size?: 'small') => {
       // The one-page view shares the phone layout on every screen, but only phones get phone photos
-      if (isPhoneLayout && window.innerWidth < 768) {
-        return resolveMobileDisplayUrl(originalUrl, true);
-      }
+      if (isPhoneLayout && isPhoneWidth()) return phoneCopyUrl(originalUrl);
       if (screen === 'originals') return originalUrl;
       if (size === 'small') return phoneCopyUrl(originalUrl);
       const isIllustration = originalUrl.includes('src/assets/images/');
       return screen === 'tablet' || isIllustration
-        ? resolveTabletDisplayUrl(originalUrl)
+        ? tabletCopyUrl(originalUrl)
         : originalUrl;
     },
     [isPhoneLayout, screen]

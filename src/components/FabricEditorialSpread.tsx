@@ -264,6 +264,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
             {hasHeroImg ? (
               <CataloguePhoto
                 src={rawHeroUrl}
+                fullSrc={heroImage?.imageUrl}
                 alt={`${program.fabricCode} unretouched macro swatch`}
                 loading="lazy"
                 decoding="async"
@@ -312,6 +313,7 @@ export const FabricEditorialVersoBody: React.FC<FabricEditorialProps> = ({
               {hasHeroImg ? (
                 <CataloguePhoto
                   src={rawHeroUrl}
+                  fullSrc={heroImage?.imageUrl}
                   alt={`${program.fabricCode} 1:1 weave grain`}
                   loading="lazy"
                   decoding="async"
@@ -558,9 +560,8 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
         >
           {program.factoryColors.map((color, idx) => {
             const imageKey = getFactoryColorImageKey(program.fabricCode, color.colorName);
-            const rawUrl = displayMediaUrl(
-              fabricColorImages[imageKey] || color.swatchImageUrl || ''
-            );
+            const fullUrl = fabricColorImages[imageKey] || color.swatchImageUrl || '';
+            const rawUrl = displayMediaUrl(fullUrl);
             const showPhoto = Boolean(rawUrl && !brokenKeys[imageKey]);
             const scale = getSwatchDisplayScale(program.fabricCode, rawUrl);
             const ladderLabel = color.shadeCode?.trim() || getDisplayColorName(color);
@@ -588,6 +589,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                   {showPhoto ? (
                     <CataloguePhoto
                       src={rawUrl}
+                      fullSrc={fullUrl}
                       alt={getDisplayColorName(color)}
                       loading="lazy"
                       decoding="async"
@@ -628,9 +630,8 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
       <section className={`grid min-h-0 flex-1 gap-1.5 ${gridColsClass} auto-rows-fr`}>
         {program.factoryColors.map((color: FactoryFabricColor, idx: number) => {
           const imageKey = getFactoryColorImageKey(program.fabricCode, color.colorName);
-          const rawUrl = displayMediaUrl(
-            fabricColorImages[imageKey] || color.swatchImageUrl || ''
-          );
+          const fullUrl = fabricColorImages[imageKey] || color.swatchImageUrl || '';
+          const rawUrl = displayMediaUrl(fullUrl);
           const showPhoto = Boolean(rawUrl && !brokenKeys[imageKey]);
           const measured = getMeasuredSwatchColor(program.fabricCode, color.colorName);
           const avgHex = measured?.avgHex ?? getColorSwatchHex(color.colorName) ?? '#B8B6B0';
@@ -684,6 +685,7 @@ export const FabricEditorialRectoBody: React.FC<FabricEditorialProps> = ({
                 {showPhoto ? (
                   <CataloguePhoto
                     src={rawUrl}
+                    fullSrc={fullUrl}
                     alt={`${program.fabricCode} ${localizedColorName}`}
                     loading="lazy"
                     decoding="async"

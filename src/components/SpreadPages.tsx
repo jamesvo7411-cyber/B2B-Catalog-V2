@@ -317,6 +317,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
                     <div className="aspect-[16/10] w-full overflow-hidden border border-[#E6E4DE] bg-[#FAF9F5]">
                       <CataloguePhoto
                         src={displayMediaUrl(p.illustration, 'small')}
+                        fullSrc={p.illustration}
                         alt={`${p.code} — ${p.title}`}
                         decoding="async"
                         referrerPolicy="no-referrer"
@@ -551,6 +552,7 @@ export const SpreadPages: React.FC<SpreadPagesProps> = React.memo(({
 
             <CataloguePhoto
               src={displayMediaUrl(activeCoverSrc)}
+              fullSrc={activeCoverSrc}
               alt={
                 coverCustomImage
                   ? 'Dream Tomorrow Custom Cover'

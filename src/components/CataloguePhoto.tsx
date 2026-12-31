@@ -1,8 +1,11 @@
 import React, { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { useZoomedSrc } from '../hooks/useZoomPhotos';
 
 type CataloguePhotoProps = React.ComponentProps<'img'> & {
   /** Shows the DT mark while loading; for frames large enough to carry it. */
   mark?: boolean;
+  /** The full-size original, where `src` is a light copy. Shown while the reader zooms in on it. */
+  fullSrc?: string;
 };
 
 /**
@@ -12,12 +15,15 @@ type CataloguePhotoProps = React.ComponentProps<'img'> & {
  */
 export const CataloguePhoto: React.FC<CataloguePhotoProps> = ({
   mark = false,
+  fullSrc,
+  src: lightSrc,
   ref,
   onLoad,
   onError,
   ...imgProps
 }) => {
   const imgRef = useRef<HTMLImageElement>(null);
+  const src = useZoomedSrc(imgRef, lightSrc, fullSrc);
   const [status, setStatus] = useState<'loading' | 'revealing' | 'ready' | 'failed'>('loading');
 
   useImperativeHandle(ref, () => imgRef.current as HTMLImageElement, []);
@@ -30,11 +36,12 @@ export const CataloguePhoto: React.FC<CataloguePhotoProps> = ({
       if (current === 'ready' || current === 'revealing') return current;
       return isHeld ? 'ready' : 'loading';
     });
-  }, [imgProps.src]);
+  }, [src]);
 
   return (
     <img
       {...imgProps}
+      src={src}
       ref={imgRef}
       data-photo={status}
       data-photo-mark={mark || undefined}

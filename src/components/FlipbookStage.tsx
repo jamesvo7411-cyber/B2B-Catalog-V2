@@ -54,6 +54,7 @@ import type { SpreadLeafSide } from './GarmentSpread';
 import { phoneCopyUrl, ScreenMediaContext } from '../utils/mobileMedia';
 import { useStableHandlers } from '../hooks/useStableHandlers';
 import { useSwipeTurn } from '../hooks/useSwipeTurn';
+import { ZoomPhotosProvider, useZoomPhotos } from '../hooks/useZoomPhotos';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
@@ -509,6 +510,8 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
       ? orderedGarments[bookPage - productOffset]
       : null;
   const activeSection = getActiveSectionForSpread(bookPage, effectiveNavMap);
+
+  const zoomPhotos = useZoomPhotos(bookViewportRef, !fitToScreen && zoom >= 1 ? zoom : null, bookPage);
 
   const stepZoom = (delta: number) => {
     setFitToScreen(false);
@@ -1548,21 +1551,22 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
               }`}
             >
               <div className={isTouch && !(fitToScreen && zoom === 1) ? 'shrink-0' : 'min-w-0'}>
-                {/* Zooming in switches back to the full-size photos */}
-                <ScreenMediaContext.Provider value={zoom > 1 ? 'originals' : isTouch ? 'tablet' : 'desktop'}>
-                  <PageCurlBook
-                    bookPage={bookPage}
-                    totalSpreads={totalSpreads}
-                    zoom={zoom}
-                    fitScale={computedFitScale}
-                    classicMode={isPaperback}
-                    curlEnabled
-                    turnRequest={turnRequest}
-                    onCommitPage={onChangeBookPage}
-                    onBookSizeChange={setNaturalBookSize}
-                    onBookElementChange={setBookElement}
-                    renderSpread={renderSpread}
-                  />
+                <ScreenMediaContext.Provider value={isTouch ? 'tablet' : 'desktop'}>
+                  <ZoomPhotosProvider value={zoomPhotos}>
+                    <PageCurlBook
+                      bookPage={bookPage}
+                      totalSpreads={totalSpreads}
+                      zoom={zoom}
+                      fitScale={computedFitScale}
+                      classicMode={isPaperback}
+                      curlEnabled
+                      turnRequest={turnRequest}
+                      onCommitPage={onChangeBookPage}
+                      onBookSizeChange={setNaturalBookSize}
+                      onBookElementChange={setBookElement}
+                      renderSpread={renderSpread}
+                    />
+                  </ZoomPhotosProvider>
                 </ScreenMediaContext.Provider>
               </div>
               {!isPaperback && (

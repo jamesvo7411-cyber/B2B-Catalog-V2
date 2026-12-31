@@ -366,6 +366,7 @@ export const MediaPlate: React.FC<MediaPlateProps> = React.memo(({
             key={rawUrl}
             ref={imgRef}
             src={activeUrl}
+            fullSrc={rawUrl}
             alt={`${titleLabel} — ${captionWithoutFileName(slot.caption)}`}
             mark={slotKey !== 'swatch'}
             loading="lazy"

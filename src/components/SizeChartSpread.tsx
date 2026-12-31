@@ -242,6 +242,7 @@ export const ColophonLeafBody: React.FC<{
           {!plateError ? (
             <CataloguePhoto
               src={plateSrc}
+              fullSrc={CLOSING_ATELIER_ILLUSTRATION}
               alt={
                 isVi
                   ? 'Minh họa xưởng may mẫu, giá treo trang phục và bảng vải Dream Tomorrow'
@@ -456,6 +457,7 @@ export const ThankYouLeafBody: React.FC<{
             <div className="relative h-[126px] w-full overflow-hidden border border-[#EAE8E3] bg-[#FAF9F5]">
               <CataloguePhoto
                 src={vignetteSrc}
+                fullSrc={CLOSING_TAILOR_VIGNETTE}
                 alt={
                   isVi
                     ? 'Minh họa cổ áo dệt kim, kéo cắt rập, thước dây, nút sừng và bảng mẫu vải'
