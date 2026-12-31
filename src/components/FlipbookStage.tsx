@@ -594,8 +594,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
   );
 
   const renderMobileStaticPage = useCallback(
-    (page: number, leafSide?: SpreadLeafSide, isPreviewLayer?: boolean) =>
-      renderSpread(page, leafSide ?? 'full', Boolean(isPreviewLayer)),
+    (page: number, leafSide?: SpreadLeafSide) => renderSpread(page, leafSide ?? 'full', false),
     [renderSpread]
   );
 
@@ -618,6 +617,7 @@ export const FlipbookStage: React.FC<FlipbookStageProps> = ({
         fabricColorImages={fabricColorImages}
         getSpreadLabel={getSpreadLabel}
         renderStaticPage={renderMobileStaticPage}
+        turnRequest={turnRequest}
         onChangeBookPage={onChangeBookPage}
         onToggleEditMode={onToggleEditMode}
         onOpenCropPresetModal={onOpenCropPresetModal}

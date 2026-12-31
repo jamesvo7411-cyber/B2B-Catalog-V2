@@ -31,11 +31,14 @@ import {
   phoneCopyUrl,
   tabletCopyUrl,
 } from '../utils/mobileMedia';
+import { FLAP_SHADE_CLASS, REVEALED_SHADE_CLASS } from '../utils/pageFold';
 import { displayBuyerProductTitle } from '../utils/productDisplay';
 import { CataloguePhoto } from './CataloguePhoto';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { PageTurnArrow } from './PageTurnArrow';
 import { PageLayoutToggle, type PageLayout } from './PageLayoutToggle';
+import { usePageTurn, type TurnDir, type TurnLayer } from '../hooks/usePageTurn';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useWarmPages } from '../hooks/useWarmPages';
 import { ZoomPhotosProvider, useZoomPhotos } from '../hooks/useZoomPhotos';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -44,6 +47,8 @@ import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 
 const LEAF_W = 595;
 const LEAF_H = 842;
+/** Bringing a pulled page back this far before letting go means the reader changed their mind */
+const PUT_BACK_PX = 24;
 
 interface MobileCatalogueViewProps {
   garments: GarmentItem[];
@@ -61,11 +66,9 @@ interface MobileCatalogueViewProps {
   customFramingCount?: number;
   fabricColorImages?: Record<string, string>;
   getSpreadLabel: (page: number) => string;
-  renderStaticPage: (
-    page: number,
-    side?: SpreadLeafSide,
-    isPreviewLayer?: boolean
-  ) => React.ReactNode;
+  renderStaticPage: (page: number, side?: SpreadLeafSide) => React.ReactNode;
+  /** Page turns asked for from outside the view, by the arrow keys */
+  turnRequest: { dir: TurnDir; nonce: number } | null;
   onChangeBookPage: (page: number) => void;
   onToggleEditMode: () => void;
   onOpenCropPresetModal?: () => void;
@@ -88,29 +91,76 @@ interface MobilePageEntry {
   folioCode: string;
 }
 
-interface SingleLeafProps {
+interface LeafContentProps {
   page: MobilePageEntry;
-  isCurrent: boolean;
+  isShown: boolean;
   renderStaticPage: MobileCatalogueViewProps['renderStaticPage'];
 }
 
-/** One page of the reader. The pages on either side stay mounted but hidden, ready to show. */
-const SingleLeaf = React.memo(
-  ({ page, isCurrent, renderStaticPage }: SingleLeafProps) => (
-    <div
-      data-leaf-state={isCurrent ? 'current' : 'hidden'}
-      aria-hidden={isCurrent ? undefined : true}
-      className={`absolute inset-0 overflow-hidden bg-white ${isCurrent ? 'z-10' : 'invisible z-0'}`}
-    >
-      {renderStaticPage(page.spreadIndex, page.side, !isCurrent)}
-    </div>
+/** Drawn the same whether or not the page is current, so nothing changes as a turn lands. */
+const LeafContent = React.memo(
+  ({ page, renderStaticPage }: LeafContentProps) => (
+    <>{renderStaticPage(page.spreadIndex, page.side)}</>
   ),
   // Hidden pages catch up on prop changes when they are next shown
   (prev, next) =>
     prev.page.id === next.page.id &&
-    prev.isCurrent === next.isCurrent &&
-    (!next.isCurrent || prev.renderStaticPage === next.renderStaticPage)
+    (!next.isShown || prev.renderStaticPage === next.renderStaticPage)
 );
+
+interface SingleLeafProps {
+  page: MobilePageEntry;
+  isCurrent: boolean;
+  /** Set while this page is part of a turn */
+  turnLayer?: TurnLayer;
+  isCurling: boolean;
+  renderStaticPage: MobileCatalogueViewProps['renderStaticPage'];
+}
+
+/**
+ * One page of the reader. The pages on either side stay mounted and drawn underneath, so a
+ * turn only has to move them; while zoomed in they are not drawn, which spares iOS memory.
+ */
+const SingleLeaf: React.FC<SingleLeafProps> = ({
+  page,
+  isCurrent,
+  turnLayer,
+  isCurling,
+  renderStaticPage,
+}) => {
+  const isResting = isCurrent && !turnLayer;
+  const layerClass =
+    turnLayer === 'later'
+      ? 'z-20'
+      : isCurrent || turnLayer
+        ? 'z-10'
+        : 'z-0 group-data-[zoomed=true]/frame:invisible';
+
+  return (
+    <div
+      data-leaf-state={isCurrent ? 'current' : turnLayer ? 'turning' : 'hidden'}
+      data-turn-layer={turnLayer}
+      aria-hidden={isCurrent ? undefined : true}
+      inert={!isCurrent}
+      className={`absolute inset-0 overflow-hidden ${layerClass} ${
+        isResting ? '' : 'book-leaf-moving will-change-transform'
+      } ${isCurrent ? '' : 'pointer-events-none'}`}
+    >
+      <div
+        className={`relative isolate h-full w-full overflow-hidden bg-white ${
+          isResting ? '' : 'will-change-transform'
+        }`}
+      >
+        <LeafContent
+          page={page}
+          isShown={isCurrent || Boolean(turnLayer)}
+          renderStaticPage={renderStaticPage}
+        />
+      </div>
+      {isCurling && turnLayer === 'later' && <div className={REVEALED_SHADE_CLASS} />}
+    </div>
+  );
+};
 
 export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   garments,
@@ -129,6 +179,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   fabricColorImages = {},
   getSpreadLabel,
   renderStaticPage,
+  turnRequest,
   onChangeBookPage,
   onToggleEditMode,
   onOpenCropPresetModal,
@@ -299,7 +350,6 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   });
 
   const viewportSlotRef = useRef<HTMLDivElement | null>(null);
-  const leafMotionRef = useRef<HTMLDivElement | null>(null);
   const leafContainerRef = useRef<HTMLDivElement | null>(null);
   const zoomScaleRef = useRef<number>(1);
   zoomScaleRef.current = zoomScale;
@@ -315,8 +365,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     x: number;
     y: number;
     startTime: number;
-    side: 'right' | 'left';
+    dir: TurnDir;
     lock: 'none' | 'horizontal';
+    /** Where the finger was when the page started to follow it */
+    grabX: number;
+    pageWidth: number;
+    /** The furthest the finger has pulled the page, to notice it being put back */
+    furthest: number;
   } | null>(null);
   const pinchSessionRef = useRef<{
     startDist: number;
@@ -328,7 +383,6 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   const lastTapRef = useRef<{ ts: number; x: number; y: number } | null>(null);
   const isScrubbingRef = useRef<boolean>(false);
   const scrubPreviewRef = useRef<number | null>(null);
-  const pendingTurnDirRef = useRef<'next' | 'prev' | null>(null);
 
   const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
 
@@ -393,17 +447,55 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     [bookPage, mobilePages, onChangeBookPage, onSideChange]
   );
 
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const {
+    turn,
+    turnPage,
+    grab: grabPage,
+    drag: dragPage,
+    release: releasePage,
+    finish: finishTurn,
+    cancel: cancelTurn,
+    isTurning,
+  } = usePageTurn({
+    page: activeMobileIndex,
+    pageCount: mobilePages.length,
+    frameRef: leafContainerRef,
+    getKind: (earlier) =>
+      mobilePages[earlier].spreadIndex === mobilePages[earlier + 1].spreadIndex ? 'glide' : 'curl',
+    animated: !isZoomed && !prefersReducedMotion,
+    onLand: commitMobileIndex,
+  });
+
+  // The arrow keys. A request made before this view opened was for the two-page book.
+  const lastTurnNonceRef = useRef(turnRequest?.nonce);
+  useEffect(() => {
+    if (!turnRequest || turnRequest.nonce === lastTurnNonceRef.current) return;
+    lastTurnNonceRef.current = turnRequest.nonce;
+    turnPage(turnRequest.dir);
+  }, [turnRequest, turnPage]);
+
+  /** Opens a page straight away, as when the reader picks one from a list. */
+  const jumpToIndex = useCallback(
+    (idx: number) => {
+      cancelTurn();
+      commitMobileIndex(idx);
+    },
+    [cancelTurn, commitMobileIndex]
+  );
+
   const flushScrubCommit = useCallback(() => {
     isScrubbingRef.current = false;
     const pendingIdx = scrubPreviewRef.current;
     if (pendingIdx !== null) {
       scrubPreviewRef.current = null;
       setScrubPreviewIdx(null);
-      commitMobileIndex(pendingIdx);
+      jumpToIndex(pendingIdx);
     }
-  }, [commitMobileIndex]);
+  }, [jumpToIndex]);
 
   const jumpToSpread = (spreadIdx: number, side: 'verso' | 'recto' = 'verso') => {
+    cancelTurn();
     const clampedSpread = Math.max(0, Math.min(totalSpreads - 1, spreadIdx));
     lastInternalSpreadRef.current = clampedSpread;
     prevInitialSideRef.current = side;
@@ -543,43 +635,6 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen, isPseudoFullscreen]);
 
-  // Lightweight single-layer GPU slide glide on page turns (no clip-path, no RAF React re-renders)
-  useEffect(() => {
-    const dir = pendingTurnDirRef.current;
-    pendingTurnDirRef.current = null;
-    const el = leafMotionRef.current;
-    if (!dir || !el || isZoomed) return;
-
-    try {
-      el.getAnimations().forEach((anim) => anim.cancel());
-      const startX = dir === 'next' ? 22 : -22;
-      el.animate(
-        [
-          { transform: `translate3d(${startX}px, 0, 0)`, opacity: 0.88 },
-          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
-        ],
-        {
-          duration: 170,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          fill: 'none',
-        }
-      );
-    } catch {
-      // Fallback safely without animation on older WebKit builds
-    }
-  }, [currentPage.id, isZoomed]);
-
-  const triggerCurlTurn = useCallback(
-    (dir: 'next' | 'prev') => {
-      const nextIdx =
-        dir === 'next' ? activeMobileIndex + 1 : activeMobileIndex - 1;
-      if (nextIdx < 0 || nextIdx >= mobilePages.length) return;
-      pendingTurnDirRef.current = dir;
-      commitMobileIndex(nextIdx);
-    },
-    [activeMobileIndex, commitMobileIndex, mobilePages.length]
-  );
-
   // Scoped Wheel Zone: wheel inside Catalogue frame flips page; outside scrolls the page normally
   useEffect(() => {
     const leafEl = leafContainerRef.current;
@@ -599,15 +654,16 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       const dominantDelta = absY >= absX ? e.deltaY : e.deltaX;
       if (Math.abs(dominantDelta) < 2) return;
 
-      const dir: 'next' | 'prev' = dominantDelta > 0 ? 'next' : 'prev';
+      const dir: TurnDir = dominantDelta > 0 ? 'next' : 'prev';
       if (dir === 'prev' && activeMobileIndex <= 0) return;
       if (dir === 'next' && activeMobileIndex >= mobilePages.length - 1) return;
 
       e.preventDefault();
       e.stopPropagation();
 
+      // One flick of the wheel turns one page: the rest of it must not cut the turn short
       const now = performance.now();
-      if (now < wheelCooldownUntilRef.current) return;
+      if (now < wheelCooldownUntilRef.current || isTurning()) return;
 
       const prev = wheelAccumRef.current;
       const gapTooLong = now - prev.lastTs > 180;
@@ -622,7 +678,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       if (nextValue >= 34) {
         wheelAccumRef.current = { value: 0, dir, lastTs: now };
         wheelCooldownUntilRef.current = now + 260;
-        triggerCurlTurn(dir);
+        turnPage(dir);
       }
     };
 
@@ -631,39 +687,20 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   }, [
     activeMobileIndex,
     drawerOpen,
+    isTurning,
     isZoomed,
     mobilePages.length,
     thumbnailView,
-    triggerCurlTurn,
+    turnPage,
   ]);
 
   // Touch gesture controller on the fitted stage:
   // - 2-finger pinch & spread smoothly zooms between 1.0x and 2.8x anchored to finger midpoint
   // - Double-tap toggles quick 1.75x reading zoom
-  // - 1-finger horizontal swipe flips pages with zero React re-renders during drag
+  // - 1-finger horizontal swipe carries the page along, with zero React re-renders during drag
   useEffect(() => {
     const slotEl = viewportSlotRef.current;
     if (!slotEl) return;
-
-    const resetSwipeTransform = (animateBack: boolean) => {
-      const motionEl = leafMotionRef.current;
-      if (!motionEl) return;
-      if (animateBack && motionEl.style.transform) {
-        try {
-          motionEl.animate(
-            [
-              { transform: motionEl.style.transform, opacity: Number(motionEl.style.opacity || 1) },
-              { transform: 'translate3d(0, 0, 0)', opacity: 1 },
-            ],
-            { duration: 150, easing: 'ease-out' }
-          );
-        } catch {
-          // Ignore animation error
-        }
-      }
-      motionEl.style.transform = '';
-      motionEl.style.opacity = '';
-    };
 
     const getTouchDistAndMid = (t1: Touch, t2: Touch) => ({
       dist: Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)),
@@ -677,7 +714,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       if (e.touches.length === 2) {
         if (e.cancelable) e.preventDefault();
         swipeSessionRef.current = null;
-        resetSwipeTransform(false);
+        finishTurn();
         const { dist, midX, midY } = getTouchDistAndMid(e.touches[0], e.touches[1]);
         const leafRect = leafContainerRef.current?.getBoundingClientRect();
         const normX = leafRect
@@ -714,7 +751,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         ) {
           lastTapRef.current = null;
           swipeSessionRef.current = null;
-          resetSwipeTransform(false);
+          finishTurn();
           if (e.cancelable) e.preventDefault();
           const targetZoom = zoomScaleRef.current > 1.05 ? 1 : 1.75;
           applyAnchoredZoom(targetZoom, touch.clientX, touch.clientY);
@@ -736,8 +773,11 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         x: touch.clientX,
         y: touch.clientY,
         startTime: performance.now(),
-        side: 'right',
+        dir: 'next',
         lock: 'none',
+        grabX: touch.clientX,
+        pageWidth: 1,
+        furthest: 0,
       };
     };
 
@@ -745,7 +785,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       if (e.touches.length === 2) {
         if (e.cancelable) e.preventDefault();
         swipeSessionRef.current = null;
-        resetSwipeTransform(false);
+        finishTurn();
 
         const { dist, midX, midY } = getTouchDistAndMid(e.touches[0], e.touches[1]);
         if (!pinchSessionRef.current) {
@@ -787,24 +827,23 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
         // Nothing scrolls vertically here, so a slanted swipe can still become a page turn
         if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy)) return;
 
-        const side: 'right' | 'left' = dx < 0 ? 'right' : 'left';
-        const nextIdx = side === 'right' ? activeMobileIndex + 1 : activeMobileIndex - 1;
+        const dir: TurnDir = dx < 0 ? 'next' : 'prev';
+        const nextIdx = dir === 'next' ? activeMobileIndex + 1 : activeMobileIndex - 1;
         if (nextIdx < 0 || nextIdx >= mobilePages.length) return;
 
         sw.lock = 'horizontal';
-        sw.side = side;
-        if (e.cancelable) e.preventDefault();
+        sw.dir = dir;
+        // Two quick swipes from the same spot are not a double-tap
+        lastTapRef.current = null;
+        sw.grabX = touch.clientX;
+        sw.pageWidth = leafContainerRef.current?.getBoundingClientRect().width || slotEl.clientWidth;
+        grabPage(dir);
       }
 
-      if (sw.lock === 'horizontal') {
-        if (e.cancelable) e.preventDefault();
-        const motionEl = leafMotionRef.current;
-        if (motionEl) {
-          const clampedDx = Math.max(-72, Math.min(72, dx * 0.42));
-          motionEl.style.transform = `translate3d(${clampedDx.toFixed(1)}px, 0, 0)`;
-          motionEl.style.opacity = String(Math.max(0.84, 1 - Math.abs(clampedDx) / 360));
-        }
-      }
+      if (e.cancelable) e.preventDefault();
+      const pulled = (touch.clientX - sw.grabX) * (sw.dir === 'next' ? -1 : 1);
+      sw.furthest = Math.max(sw.furthest, pulled);
+      dragPage(pulled / sw.pageWidth);
     };
 
     const onTouchEnd = (e: TouchEvent) => {
@@ -818,24 +857,20 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
 
       const sw = swipeSessionRef.current;
       swipeSessionRef.current = null;
-      if (!sw || sw.lock !== 'horizontal') {
-        resetSwipeTransform(false);
-        return;
-      }
+      if (!sw || sw.lock !== 'horizontal') return;
 
       const touch = e.changedTouches[0];
-      const dx = touch ? touch.clientX - sw.x : 0;
+      const towardsNext = sw.dir === 'next' ? -1 : 1;
+      const travel = touch ? (touch.clientX - sw.x) * towardsNext : 0;
+      const pulled = touch ? (touch.clientX - sw.grabX) * towardsNext : 0;
       const elapsedMs = performance.now() - sw.startTime;
-      const isDirectionalRight = sw.side === 'right' ? dx < 0 : dx > 0;
-      const shouldCommit =
-        isDirectionalRight && (Math.abs(dx) > 42 || (Math.abs(dx) > 20 && elapsedMs < 240));
+      const isPuttingBack = sw.furthest - pulled > PUT_BACK_PX;
+      const shouldTurn =
+        e.type !== 'touchcancel' &&
+        !isPuttingBack &&
+        (travel > 42 || (travel > 20 && elapsedMs < 240));
 
-      if (shouldCommit) {
-        resetSwipeTransform(false);
-        triggerCurlTurn(sw.side === 'right' ? 'next' : 'prev');
-      } else {
-        resetSwipeTransform(true);
-      }
+      if (!releasePage(shouldTurn) && shouldTurn) turnPage(sw.dir);
     };
 
     slotEl.addEventListener('touchstart', onTouchStart, { passive: false });
@@ -851,10 +886,14 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
   }, [
     activeMobileIndex,
     applyAnchoredZoom,
+    dragPage,
     drawerOpen,
+    finishTurn,
+    grabPage,
     mobilePages.length,
+    releasePage,
     thumbnailView,
-    triggerCurlTurn,
+    turnPage,
   ]);
 
   const warmPages = useWarmPages(activeMobileIndex, mobilePages.length, leafContainerRef);
@@ -866,7 +905,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
     activeMobileIndex
   );
   // Sorted so that a turn never reorders the mounted pages
-  const mountedPages = [...new Set([activeMobileIndex, ...warmPages])]
+  const mountedPages = [
+    ...new Set([activeMobileIndex, ...(turn ? [turn.earlier, turn.earlier + 1] : []), ...warmPages]),
+  ]
     .filter((idx) => idx < mobilePages.length)
     .sort((a, b) => a - b);
   const displayScrubIdx = scrubPreviewIdx ?? activeMobileIndex;
@@ -976,7 +1017,6 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
       >
         {/* Scaled Physical A4 Page Wrapper (Only the neighbouring leaves stay mounted, to keep iOS memory low) */}
         <div
-          ref={leafMotionRef}
           className={isZoomed ? 'mx-auto min-w-fit shrink-0' : 'shrink-0'}
           style={{
             width: `${scaledW}px`,
@@ -993,17 +1033,47 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
               transformOrigin: 'top left',
               boxShadow: '0 6px 18px rgba(0, 0, 0, 0.08)',
             }}
-            className="relative overflow-hidden border border-[#DCDAD2] bg-white"
+            data-zoomed={isZoomed}
+            className="group/frame relative isolate overflow-hidden border border-[#DCDAD2] bg-white"
           >
-            {/* Active A4 leaf, with its neighbours hidden behind it (keyed by page ID) */}
+            {/* Active A4 leaf, with its neighbours lying underneath it (keyed by page ID) */}
             {mountedPages.map((idx) => (
               <SingleLeaf
                 key={mobilePages[idx].id}
                 page={mobilePages[idx]}
                 isCurrent={idx === activeMobileIndex}
+                turnLayer={
+                  turn?.earlier === idx ? 'earlier' : turn?.earlier === idx - 1 ? 'later' : undefined
+                }
+                isCurling={turn?.kind === 'curl'}
                 renderStaticPage={renderStaticPage}
               />
             ))}
+
+            {/* The blank back of the sheet as it folds over */}
+            {turn?.kind === 'curl' && (
+              <div
+                aria-hidden="true"
+                data-turn-layer="paper"
+                className="pointer-events-none absolute top-0 z-30 h-full w-full overflow-hidden will-change-transform"
+              >
+                <div className="h-full w-full bg-[#FCFBF8] shadow-[0_0_18px_rgba(0,0,0,0.22)] will-change-transform" />
+                <div className={FLAP_SHADE_CLASS} />
+              </div>
+            )}
+
+            {/* The spine passing by between the two pages of a spread */}
+            {turn?.kind === 'glide' && (
+              <div
+                aria-hidden="true"
+                data-turn-layer="spine"
+                className="pointer-events-none absolute inset-y-0 left-0 z-30 will-change-transform"
+              >
+                <div className="spine-verso-shadow absolute inset-y-0 right-0 w-14" />
+                <div className="spine-recto-shadow absolute inset-y-0 left-0 w-14" />
+                <div className="book-spine-crease absolute inset-y-0 left-0 w-1.5 -translate-x-1/2" />
+              </div>
+            )}
 
             {/* Corner Tap Hot Zones */}
             {cornerHitZones.map((zone, idx) =>
@@ -1016,12 +1086,12 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                   aria-label={zone.label}
                   onClick={(e) => {
                     e.stopPropagation();
-                    triggerCurlTurn(zone.side === 'right' ? 'next' : 'prev');
+                    turnPage(zone.side === 'right' ? 'next' : 'prev');
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      triggerCurlTurn(zone.side === 'right' ? 'next' : 'prev');
+                      turnPage(zone.side === 'right' ? 'next' : 'prev');
                     }
                   }}
                   className={`absolute ${zone.pos} z-40 h-20 w-20 touch-manipulation`}
@@ -1029,7 +1099,9 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                   {zone.pos === 'bottom-0 right-0' && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-0 bottom-0 h-5 w-5 border-t border-l border-[#D0CEC7] bg-gradient-to-tl from-[#ECEAE3] via-white to-transparent opacity-70"
+                      className={`pointer-events-none absolute right-0 bottom-0 h-5 w-5 border-t border-l border-[#D0CEC7] bg-gradient-to-tl from-[#ECEAE3] via-white to-transparent ${
+                        turn ? 'opacity-0' : 'opacity-70'
+                      }`}
                     />
                   )}
                 </div>
@@ -1048,13 +1120,13 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
           dir="prev"
           label={isVi ? 'Trang trước' : 'Previous page'}
           disabled={activeMobileIndex <= 0}
-          onTurn={triggerCurlTurn}
+          onTurn={turnPage}
         />
         <PageTurnArrow
           dir="next"
           label={isVi ? 'Trang sau' : 'Next page'}
           disabled={activeMobileIndex >= mobilePages.length - 1}
-          onTurn={triggerCurlTurn}
+          onTurn={turnPage}
         />
       </div>
 
@@ -1155,7 +1227,7 @@ export const MobileCatalogueView: React.FC<MobileCatalogueViewProps> = ({
                 } else {
                   scrubPreviewRef.current = null;
                   setScrubPreviewIdx(null);
-                  commitMobileIndex(nextIdx);
+                  jumpToIndex(nextIdx);
                 }
               }}
               onPointerUp={flushScrubCommit}

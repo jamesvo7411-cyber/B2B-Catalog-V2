@@ -438,6 +438,7 @@ export default function App() {
     () => initialUrlState.mobileSide ?? 'verso'
   );
   const [turnRequest, setTurnRequest] = useState<{ dir: 'next' | 'prev'; nonce: number } | null>(null);
+  const turnNonceRef = useRef(0);
   const [activeCategory, setActiveCategory] = useState<GarmentCategory | 'All'>('All');
   const [editMode, setEditMode] = useState<boolean>(false);
 
@@ -658,7 +659,9 @@ export default function App() {
   };
 
   const triggerTurn = (dir: 'next' | 'prev') => {
-    setTurnRequest((prev) => ({ dir, nonce: (prev?.nonce ?? 0) + 1 }));
+    // Counts on after a reset, so the first turn afterwards is not taken for a repeat
+    turnNonceRef.current += 1;
+    setTurnRequest({ dir, nonce: turnNonceRef.current });
   };
 
   // Keyboard navigation in Diagonal Page-Curl Flipbook mode
@@ -687,35 +690,14 @@ export default function App() {
             ? page >= lastProductPage ? firstProductPage : page + 1
             : page <= firstProductPage ? lastProductPage : page - 1
         );
-      } else if (e.key === 'ArrowRight') {
-        if (isMobile) {
-          e.preventDefault();
-          if (mobileSide === 'verso') {
-            setMobileSide('recto');
-          } else if (bookPage < totalBookPages - 1) {
-            setMobileSide('verso');
-            setBookPage(bookPage + 1);
-          }
-        } else {
-          triggerTurn('next');
-        }
-      } else if (e.key === 'ArrowLeft') {
-        if (isMobile) {
-          e.preventDefault();
-          if (mobileSide === 'recto') {
-            setMobileSide('verso');
-          } else if (bookPage > 0) {
-            setMobileSide('recto');
-            setBookPage(bookPage - 1);
-          }
-        } else {
-          triggerTurn('prev');
-        }
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        if (isMobile) e.preventDefault();
+        triggerTurn(e.key === 'ArrowRight' ? 'next' : 'prev');
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [section, viewMode, buyerViewStyle, isMobile, mobileSide, bookPage, orderedGarments.length, productSpreadOffset, totalBookPages, editorState, lightboxItem, fabricInspectTarget, videoGarmentId, fabricPickerGarmentId, cropPresetModalOpen, exportModalOpen]);
+  }, [section, viewMode, buyerViewStyle, isMobile, orderedGarments.length, productSpreadOffset, editorState, lightboxItem, fabricInspectTarget, videoGarmentId, fabricPickerGarmentId, cropPresetModalOpen, exportModalOpen]);
 
   const currentGarment =
     bookPage >= productSpreadOffset && bookPage < productSpreadOffset + orderedGarments.length

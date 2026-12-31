@@ -7,11 +7,13 @@ import React, {
 } from 'react';
 import type { SpreadLeafSide } from './GarmentSpread';
 import { useWarmPages } from '../hooks/useWarmPages';
-
-interface Pt {
-  x: number;
-  y: number;
-}
+import {
+  FLAP_SHADE_CLASS,
+  REVEALED_SHADE_CLASS,
+  clearFoldLayer,
+  placeFoldLayer,
+  type Pt,
+} from '../utils/pageFold';
 
 interface TurnRequest {
   dir: 'next' | 'prev';
@@ -95,10 +97,10 @@ const BookLeaf = React.memo(
         </div>
       </div>
       {state === 'revealed' && (
-        <div className="absolute inset-y-0 left-0 w-[68px] bg-[linear-gradient(to_right,rgba(0,0,0,0.24),rgba(0,0,0,0.06)_38%,transparent)] will-change-transform" />
+        <div className={REVEALED_SHADE_CLASS} />
       )}
       {state === 'flap' && (
-        <div className="absolute inset-y-0 right-0 w-14 bg-[linear-gradient(to_left,rgba(0,0,0,0.16),rgba(255,255,255,0.48)_16%,rgba(0,0,0,0.04)_55%,transparent)] will-change-transform" />
+        <div className={FLAP_SHADE_CLASS} />
       )}
     </div>
   ),
@@ -110,90 +112,20 @@ const BookLeaf = React.memo(
     (next.state === 'hidden' || prev.renderSpread === next.renderSpread)
 );
 
-function clampToSpine(
-  p: Pt,
-  W: number,
-  H: number,
-  side: 'right' | 'left',
-  cornerY: number
-): Pt {
-  const halfW = W / 2;
-  let x = p.x;
-  let y = p.y;
-  const s1 = { x: halfW, y: cornerY };
-  const r1 = halfW;
-  const s2 = { x: halfW, y: H - cornerY };
-  const r2 = Math.hypot(halfW, H);
-
-  for (let i = 0; i < 4; i++) {
-    const d1 = Math.hypot(x - s1.x, y - s1.y);
-    if (d1 > r1 && d1 > 0.001) {
-      x = s1.x + ((x - s1.x) / d1) * r1;
-      y = s1.y + ((y - s1.y) / d1) * r1;
-    }
-    const d2 = Math.hypot(x - s2.x, y - s2.y);
-    if (d2 > r2 && d2 > 0.001) {
-      x = s2.x + ((x - s2.x) / d2) * r2;
-      y = s2.y + ((y - s2.y) / d2) * r2;
-    }
-  }
-
-  x = Math.max(0, Math.min(W, x));
-  if (side === 'right' && x > W - 0.5) x = W - 0.5;
-  if (side === 'left' && x < 0.5) x = 0.5;
-  return { x, y };
-}
-
-/** Moves the turning pages to match the pointer, using transforms only (no repainting). */
+/** Moves the turning pages to match the pointer. */
 function applyFold(
   leavesEl: HTMLElement,
   curl: CurlSession | null,
-  { w: W, h: H }: { w: number; h: number }
+  book: { w: number; h: number }
 ) {
-  const halfW = W / 2;
-  const right = curl?.side === 'right';
-  const P = curl ? clampToSpine(curl.pointer, W, H, curl.side, curl.cornerY) : null;
-  const C: Pt = { x: right ? W : 0, y: curl?.cornerY ?? 0 };
-  const dist = P ? Math.hypot(C.x - P.x, C.y - P.y) : 0;
-
   for (const leaf of leavesEl.children) {
     if (!(leaf instanceof HTMLElement) || !leaf.dataset.leafState) continue;
-    const page = leaf.firstElementChild as HTMLElement;
     const state = leaf.dataset.leafState as LeafState;
-    if (!P || (state !== 'revealed' && state !== 'flap')) {
-      leaf.style.cssText = '';
-      page.style.cssText = '';
-      continue;
+    if (curl && (state === 'revealed' || state === 'flap')) {
+      placeFoldLayer(leaf, state, { ...curl, book });
+    } else {
+      clearFoldLayer(leaf);
     }
-    leaf.style.visibility = dist < 2 ? 'hidden' : '';
-    if (dist < 2) continue;
-
-    // The fold passes through M; N points from it towards the lifted corner
-    const M: Pt = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
-    const N: Pt = { x: (C.x - P.x) / dist, y: (C.y - P.y) / dist };
-    const angle = Math.atan2(N.y, N.x);
-    const reach = Math.ceil(Math.hypot(W, H));
-    // The revealed page shows on the corner side of the fold, the flap on the other
-    const edgeX = state === 'flap' ? reach : 0;
-
-    let pageMatrix = `translate(${right ? halfW : 0}px, 0px)`;
-    if (state === 'flap') {
-      const a = N.x * N.x - N.y * N.y;
-      const b = 2 * N.x * N.y;
-      const originX = right ? W : halfW;
-      const k = (originX - M.x) * N.x - M.y * N.y;
-      pageMatrix = `matrix(${a}, ${b}, ${-b}, ${a}, ${originX - 2 * N.x * k}, ${-2 * N.y * k})`;
-    }
-
-    leaf.style.left = '0px';
-    leaf.style.width = `${reach}px`;
-    leaf.style.height = `${reach * 2}px`;
-    leaf.style.transformOrigin = '0 0';
-    leaf.style.transform = `translate(${M.x}px, ${M.y}px) rotate(${angle}rad) translate(${-edgeX}px, ${-reach}px)`;
-    page.style.width = `${halfW}px`;
-    page.style.height = `${H}px`;
-    page.style.transformOrigin = '0 0';
-    page.style.transform = `translate(${edgeX}px, ${reach}px) rotate(${-angle}rad) translate(${-M.x}px, ${-M.y}px) ${pageMatrix}`;
   }
 }
 
