@@ -12,7 +12,7 @@ import {
   getFactoryFabricColors,
   getPreferredFactoryFabricImage,
 } from './factoryFabricColors';
-import { getExpectedImageFile, PRODUCT_ASSETS } from './productAssets';
+import { PRODUCT_ASSETS } from './productAssets';
 import { PRODUCT_STUDIO_ASSETS } from './productStudioAssets';
 import { publicAssetUrl } from '../utils/publicAssetUrl';
 
@@ -1748,8 +1748,6 @@ export function buildDefaultKeyFeatures(specs: {
   ].filter(Boolean);
 }
 
-export const DEFAULT_COLORWAYS: string[] = ['Black', 'White', 'Grey', 'Navy'];
-
 /**
  * Editorial default hero framing per SKU so models and garments fill the portrait
  * leaf deliberately, with the model's crown grazing/overlapping the top hairline.
@@ -1837,11 +1835,8 @@ export function createInitialGarments(): GarmentItem[] {
     const slug = row.sku.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const assetMapping = PRODUCT_ASSETS[row.sku];
     const studioMapping = PRODUCT_STUDIO_ASSETS[row.sku];
-    const expectedHeroFile = assetMapping
-      ? getExpectedImageFile(assetMapping.sourceImage)
-      : undefined;
     const media = createBlankMedia(num, row);
-    const heroFile = studioMapping?.heroFile ?? assetMapping?.heroFile;
+    const heroFile = studioMapping?.heroFile;
 
     if (heroFile) {
       const defaultHeroCrop = DEFAULT_HERO_CROPS[row.sku];
@@ -1857,20 +1852,9 @@ export function createInitialGarments(): GarmentItem[] {
         note: `Local image file: ${heroFile}`,
         ...(defaultHeroCrop ? { crop: { ...defaultHeroCrop } } : {}),
       };
-    } else if (expectedHeroFile) {
-      media.hero.note = `Expected local image file: ${expectedHeroFile} (not found in the image folder; drop it here when available).`;
     }
 
-    const detailFiles = studioMapping
-      ? studioMapping.detailFiles
-      : Object.fromEntries(
-          (assetMapping?.followingFiles ?? [])
-            .slice(0, 3)
-            .map((fileName, fileIndex) => [
-              (['pocket', 'seam', 'custom'] as const)[fileIndex],
-              fileName,
-            ])
-        );
+    const detailFiles = studioMapping?.detailFiles ?? {};
     (['pocket', 'seam', 'custom'] as const).forEach((slotKey) => {
       const fileName = detailFiles[slotKey];
       if (!fileName) return;
@@ -1980,22 +1964,6 @@ export function buildFabricSwatchPrograms(garments: GarmentItem[]): FabricSwatch
   }
 
   return Array.from(map.values());
-}
-
-export function getFabricSwatchSpreadCount(garments: GarmentItem[]): number {
-  return buildFabricSwatchPrograms(garments).length;
-}
-
-export function getProductSpreadOffset(_garments: GarmentItem[]): number {
-  return 2;
-}
-
-export function getFabricSwatchSpreadPage(fabricCode: string, garments: GarmentItem[]): number {
-  const fabricOffset = 2 + garments.length;
-  const programIndex = buildFabricSwatchPrograms(garments).findIndex(
-    (program) => program.fabricCode === fabricCode
-  );
-  return programIndex < 0 ? fabricOffset : fabricOffset + programIndex;
 }
 
 export const METALLIC_THEMES = [

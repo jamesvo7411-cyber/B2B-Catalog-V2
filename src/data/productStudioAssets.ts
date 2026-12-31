@@ -3,7 +3,6 @@ export type ProductDetailAssetSlot = 'pocket' | 'seam' | 'custom';
 export interface ProductStudioAssetMapping {
   heroFile?: string;
   detailFiles: Partial<Record<ProductDetailAssetSlot, string>>;
-  fabricFile?: string;
 }
 
 export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = {
@@ -52,7 +51,6 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
       seam: 'MPOLO-MD1 Closeup2.jpg',
       custom: 'MPOLO-MD1 Closeup3.jpg',
     },
-    fabricFile: 'MPOLO-MD1 Fabric.jpg',
   },
   'MPOLO-MD2': {
     heroFile: 'MPOLO-MD2 Hero.jpg',
@@ -61,7 +59,6 @@ export const PRODUCT_STUDIO_ASSETS: Record<string, ProductStudioAssetMapping> = 
       seam: 'MPOLO-MD2 Closeup2.jpg',
       custom: 'MPOLO-MD2 Closeup3.jpg',
     },
-    fabricFile: 'MPOLO-MD2 Fabric.jpg',
   },
   'MPOLO-MD4': {
     heroFile: 'MPOLO-MD4 Hero.jpg',

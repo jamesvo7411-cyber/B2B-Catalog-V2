@@ -33,8 +33,8 @@ STUDIO_TS = ROOT / "src/data/productStudioAssets.ts"
 SEEN = ROOT / "scripts/website_photos_seen.json"
 REPORT = ROOT / "website-sync/report.html"
 
-SLOTS = {"hero": "Hero", "pocket": "Closeup1", "seam": "Closeup2", "custom": "Closeup3", "fabric": "Fabric"}
-LABELS = {"hero": "Main photo", "pocket": "Close-up 1", "seam": "Close-up 2", "custom": "Close-up 3", "fabric": "Fabric"}
+SLOTS = {"hero": "Hero", "pocket": "Closeup1", "seam": "Closeup2", "custom": "Closeup3"}
+LABELS = {"hero": "Main photo", "pocket": "Close-up 1", "seam": "Close-up 2", "custom": "Close-up 3"}
 # Copies of one photo score about 1.0, different photos of one garment well below
 SAME_PHOTO = 0.97
 
@@ -104,7 +104,7 @@ def entry_pattern(sku):
 def catalogue_files(sku, studio_ts):
     """{slot: file name} from productStudioAssets.ts."""
     entry = entry_pattern(sku).search(studio_ts)
-    pairs = re.findall(r"(heroFile|pocket|seam|custom|fabricFile): '([^']+)'", entry[1]) if entry else []
+    pairs = re.findall(r"(heroFile|pocket|seam|custom): '([^']+)'", entry[1]) if entry else []
     return {key.removesuffix("File"): name for key, name in pairs}
 
 
@@ -115,8 +115,6 @@ def with_files(studio_ts, sku, files):
     if "hero" in files:
         lines.append(f"    heroFile: '{files['hero']}',\n")
     lines.append(f"    detailFiles: {{\n{details}    }},\n" if details else "    detailFiles: {},\n")
-    if "fabric" in files:
-        lines.append(f"    fabricFile: '{files['fabric']}',\n")
     entry = "".join(lines) + "  },\n"
     if entry_pattern(sku).search(studio_ts):
         return entry_pattern(sku).sub(lambda _: entry, studio_ts, count=1)
@@ -232,7 +230,7 @@ update();
 
 
 def website_card(sku, photo, is_new):
-    options = "".join(f'<option value="{slot}">{LABELS[slot]}</option>' for slot in SLOTS if slot != "fabric")
+    options = "".join(f'<option value="{slot}">{LABELS[slot]}</option>' for slot in SLOTS)
     note = f'<span class="new">New</span> ' if is_new else ""
     colour = html.escape(photo["colour"].replace("-", " "))
     return (f'<div class="photo"><a href="{html.escape(photo["url"])}" target="_blank" rel="noopener">'

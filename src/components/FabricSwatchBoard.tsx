@@ -26,7 +26,6 @@ import {
   translateColorName,
   translateComposition,
   translateFabricFamilyName,
-  translateGender,
 } from '../i18n/catalogueVi';
 import { getLocalizedGarmentCopy } from '../i18n/garmentsVi';
 

@@ -5,12 +5,6 @@ export function displayFabricComposition(composition: string): string {
     .trim();
 }
 
-export function displayMoq(moq: string): string {
-  const trimmed = moq.trim();
-  if (!trimmed) return '—';
-  return trimmed.replace(/\s*\(Placeholder\)\s*$/i, ' · Est.');
-}
-
 export function hasIncompleteFabricComposition(dataFlags?: string[]): boolean {
   return Boolean(
     dataFlags?.some(

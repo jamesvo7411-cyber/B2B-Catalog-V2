@@ -124,18 +124,6 @@ export interface CatalogueMetadata {
   showroomUrl: string;
 }
 
-export interface PrintProductionSpec {
-  pageFormat: string;
-  spreadDimensionsMm: string;
-  bleedMm: number;
-  trimMarginMm: number;
-  innerGutterMm: number;
-  outerMarginMm: number;
-  targetDpi: number;
-  colorProfile: string;
-  bindingMethod: string;
-}
-
 export interface PrintConfig {
   scope: PrintScope;
   orientation: PrintOrientation;
